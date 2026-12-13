@@ -77,7 +77,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Store a secret.** Store a secret of the tenant by name, with the hosts it may be sent to. The value is sealed and never returned.
 
 - **Mode / effect:** act / writes
-- **Who:** person only
+- **Who:** person only. Needs: the tenant's owner
 - **CLI:** `missionctl access secret put --name <name> [--value-file <value>] --hosts <hosts>`
 - **MCP tool:** not an MCP tool
 - **HTTP:** `POST /v1/acts/access_secret_put`
@@ -151,7 +151,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Archive a secret.** Archive a secret: its value is purged and its name kept. It stops working at the next boundary.
 
 - **Mode / effect:** act / destructive
-- **Who:** person only
+- **Who:** person only. Needs: the tenant's owner
 - **CLI:** `missionctl access secret archive --name <name>`
 - **MCP tool:** `access_secret_archive` (group `access`)
 - **HTTP:** `POST /v1/acts/access_secret_archive`
@@ -179,7 +179,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Set the host ceiling.** Set the tenant's host ceiling: the hosts no grant may pass, or `*` for every public host.
 
 - **Mode / effect:** act / writes
-- **Who:** person only
+- **Who:** person only. Needs: the tenant's owner
 - **CLI:** `missionctl access host ceiling set --hosts <hosts>`
 - **MCP tool:** `access_host_ceiling_set` (group `access`)
 - **HTTP:** `POST /v1/acts/access_host_ceiling_set`
@@ -249,7 +249,7 @@ request id: <request id>
 **Give or take a right on a workflow.** Change one person's review, read or steer right on the displayed workflow.
 
 - **Mode / effect:** act / writes
-- **Who:** person only
+- **Who:** person only. Needs: a passkey confirmation on its page
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **Acts on:** a workflow, named by `workflow_id`
@@ -265,7 +265,7 @@ request id: <request id>
 
 Reply fields: `receipt`
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
 
@@ -274,7 +274,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Let someone read a run's record.** Grant or revoke a reader's live subtree or finished-run archive.
 
 - **Mode / effect:** act / writes
-- **Who:** person only
+- **Who:** person only. Needs: the person themself, with no agent acting for them
 - **CLI:** `missionctl access record grant --run-id <run_id> --reader <reader> --prefix <prefix> --enabled [--purpose <purpose>]`
 - **MCP tool:** not an MCP tool
 - **HTTP:** `POST /v1/acts/access_record_grant`

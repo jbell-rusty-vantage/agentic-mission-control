@@ -163,7 +163,7 @@ def build_refusal(item: Mapping[str, Any], kinds: Mapping[str, str]) -> Refusal:
         retry_safe=False,
         remedy=Remedy(text="the table's remedy"),
         see=f"refusal:{code}",
-        kind=kinds.get(code, "fixable"),  # type: ignore[arg-type]
+        kind=kinds.get(code, "fixable"),
         fingerprint=Hash("sha256:" + "0" * 64),
         detail_ref=None,
     )
@@ -492,3 +492,117 @@ async def test_an_owner_only_operation_checks_the_kind_before_the_owner(
         return
     (refusal,) = result.refusals
     assert (refusal.code, refusal.reason) == ("PERSON_ONLY", reason)
+
+
+def _needs_dispatcher(
+    item: Mapping[str, Any], call: CallContext, *, production: bool = True
+) -> OperationDispatcher:
+    operations = build_operations([dict(item)], Seen(), {}, "dev", list(edge_code_facts()))
+    verifier = AsyncMock()
+    verifier.verify.return_value = call
+    return OperationDispatcher(operations, verifier, {}, (), production=production)
+
+
+def _person_call(
+    transport: str, authority: Mapping[str, Any], *, chain: tuple[Actor, ...] | None = None
+) -> CallContext:
+    actors = chain if chain is not None else (Actor("subject", "person"),)
+    return CallContext(
+        "tenant",
+        "local",
+        "subject",
+        actors,
+        dict(authority),
+        "id",
+        transport,
+        None,
+    )
+
+
+SIGNED = {"grant": "owner", "passkey": "key", "act": "act"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("chain", "refused"),
+    [
+        ((Actor("subject", "person"),), False),
+        ((Actor("other", "person"),), True),
+        ((Actor("subject", "person"), Actor("agent", "agent")), True),
+    ],
+)
+async def test_needs_self_refuses_anyone_but_the_person_themself(
+    chain: tuple[Actor, ...], refused: bool
+) -> None:
+    """U23: `self` at the edge: one actor, a person, who is the subject; else PERSON_ONLY
+    `not_self`, with its own why and remedy."""
+    item = {"name": "answer_thing", "mode": "act", "principals": ["person", "agent"]}
+    item["needs"] = ["self"]
+    dispatcher = _needs_dispatcher(item, _person_call("api", {"grant": "owner"}, chain=chain))
+    result = await dispatcher.dispatch(
+        "answer_thing", "act", Presented("t", "api", None, None), {}, None
+    )
+    if not refused:
+        assert result.refusals == () and result.reply is not None
+        return
+    (refusal,) = result.refusals
+    assert (refusal.code, refusal.reason) == ("PERSON_ONLY", "not_self")
+    assert refusal.why == "This is done by a person for themself, with no agent acting for them."
+    assert refusal.remedy.text == "Ask the person to do it themself."
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("transport", "authority", "production", "refused"),
+    [
+        ("page", SIGNED, True, False),  # confirmed on the page
+        ("api", SIGNED, True, True),  # a passkey's words off the page are not a confirmation
+        ("page", {"grant": "owner", "passkey": "key"}, True, True),  # no act
+        ("api", {"grant": "owner"}, True, True),  # the person over the API, in production
+        ("api", {"grant": "owner"}, False, False),  # ... outside production (FV-D268)
+        ("mcp", {"grant": "owner"}, False, True),  # FV-D268 is the API alone
+    ],
+)
+async def test_needs_fresh_passkey_and_the_exception_outside_production(
+    transport: str, authority: Mapping[str, Any], production: bool, refused: bool
+) -> None:
+    """U23: `fresh_passkey` is the page, a passkey and an act; `self_outside_production` lets the
+    person themself over the API meet it on an installation not marked for production."""
+    item = {"name": "set_policy", "mode": "act", "principals": ["person"], "person_only": True}
+    item["needs"] = ["fresh_passkey", "self_outside_production"]
+    item["surfaces"] = ["api", "mcp", "page"]
+    call = _person_call(transport, authority)
+    dispatcher = _needs_dispatcher(item, call, production=production)
+    presented = Presented("t", transport, None, None)
+    result = await dispatcher.dispatch("set_policy", "act", presented, {}, None)
+    if not refused:
+        assert result.refusals == () and result.reply is not None
+        return
+    assert [refusal.code for refusal in result.refusals] == ["CONFIRMATION_REQUIRED"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("kind", "refused"), [("tell", False), ("raise_budget", True)])
+async def test_needs_by_kind_are_checked_once_the_request_is_read(kind: str, refused: bool) -> None:
+    """U23: `needs_by_kind` adds needs for one value of the request's `kind` (control_command's
+    raise_budget needs a fresh passkey; tell does not)."""
+    item = {
+        "name": "command_thing",
+        "mode": "act",
+        "principals": ["person", "agent"],
+        "request": {"dataclass": "Command", "fields": [{"name": "kind", "type": "str"}]},
+    }
+    operations = build_operations([item], Seen(), {}, "dev", list(edge_code_facts()))
+    operation = operations.by_name["command_thing"]
+    spec = replace(operation.spec, needs_by_kind={"raise_budget": ("fresh_passkey",)})
+    operations = replace(operations, by_name={"command_thing": replace(operation, spec=spec)})
+    verifier = AsyncMock()
+    verifier.verify.return_value = _person_call("api", {"grant": "owner"})
+    dispatcher = OperationDispatcher(operations, verifier, {}, ())
+    result = await dispatcher.dispatch(
+        "command_thing", "act", Presented("t", "api", None, None), {"kind": kind}, None
+    )
+    if not refused:
+        assert result.refusals == () and result.reply is not None
+        return
+    assert [refusal.code for refusal in result.refusals] == ["CONFIRMATION_REQUIRED"]

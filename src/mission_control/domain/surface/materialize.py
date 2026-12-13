@@ -116,8 +116,11 @@ def profile_operations(
 def edge_refusals(spec: OperationSpec) -> tuple[str, ...]:
     """List the edge refusals a call to this operation may receive."""
     codes = ["UNAUTHENTICATED", "KIND_NOT_ALLOWED", "REQUEST_INVALID"]
-    if spec.person_only or "owner" in spec.needs:
+    needs = {need for needed in (spec.needs, *spec.needs_by_kind.values()) for need in needed}
+    if spec.person_only or needs & {"owner", "self"}:
         codes.append("PERSON_ONLY")
+    if "fresh_passkey" in needs:
+        codes.append("CONFIRMATION_REQUIRED")
     if spec.mode == "act":
         codes.append("CLIENT_CONTRACT_CHANGED")
     codes.extend(("STORE_UNAVAILABLE", "SERVICE_UNAVAILABLE", "INTERNAL_ERROR"))

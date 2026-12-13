@@ -1,0 +1,18 @@
+# U23: an operation that needs the person as themself runs when the owner, a person, calls it
+# directly with no agent between (the refusal, PERSON_ONLY `not_self`, is in the runner's tests).
+group: kind
+entries:
+- name: answer_thing
+  mode: act
+  principals:
+  - person
+  person_only: true
+  needs:
+  - self
+call:
+  name: answer_thing
+  mode: act
+reply:
+  ok: true
+handler:
+  calls: 1

@@ -22,8 +22,6 @@ from mission_control.domain.engine.canonical_json import hash_bytes, hash_canoni
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.edge_types import CallContext
 
-# The ledger stores a round as a PostgreSQL integer.
-MAX_ROUND = 2**31 - 1
 # Keep the wire bound on revise fields (the edge holds the decision id to 128 characters).
 MAX_REVISION_FIELD_BYTES = 8192
 
@@ -83,10 +81,10 @@ def _payload_fits_action(decision: ReviewDecision) -> bool:
 
 
 def _valid_decision(request: ReviewDecision) -> bool:
+    """The payload fits its action, and `result_hash` is the hash of the two (the edge holds the
+    kind, purpose and round to their limits)."""
     return (
-        request.kind == "checkpoint"
-        and _payload_fits_action(request)
-        and request.purpose == "checkpoint"
+        _payload_fits_action(request)
         and hash_canonical({"action": request.action, "payload": request.payload})
         == request.result_hash
     )
@@ -104,26 +102,19 @@ class ReviewDesk:
         self.wake = wake
 
     async def resolve(self, call: CallContext, request: ReviewDecision) -> ReviewReply:
-        """Resolve a checkpoint after checking the page signature and decision.
+        """Resolve a checkpoint after checking the decision. The edge has checked the passkey
+        confirmation on the page (`needs`), so the authority names the passkey and the act.
 
         Args:
             call: Verified caller and page act authority.
             request: Displayed packet and signed checkpoint decision.
         """
-        actor_key = call.authority.get("passkey")
-        act_ref = call.authority.get("act")
-        if (
-            call.transport != "page"
-            or not isinstance(actor_key, str)
-            or not isinstance(act_ref, str)
-        ):
-            return ReviewReply(receipt={"state": "fresh_assertion_required"})
-
+        confirmed = call.authority_reader
         run, separator, address = request.task.partition("/")
-        if not separator or not address or not 0 < request.round <= MAX_ROUND:
+        if not separator or not address:
             return ReviewReply(receipt={"state": "invalid"})
         try:
-            run_id, key, act_id = UUID(run), UUID(actor_key), UUID(act_ref)
+            run_id, key, act_id = UUID(run), UUID(str(confirmed.passkey)), UUID(str(confirmed.act))
         except ValueError:
             return ReviewReply(receipt={"state": "invalid"})
         if not _valid_decision(request):

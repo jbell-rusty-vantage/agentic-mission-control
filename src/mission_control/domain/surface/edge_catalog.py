@@ -1,4 +1,4 @@
-"""The edge's ten registered refusal codes (01, 7.6)."""
+"""The edge's eleven registered refusal codes (01, 7.6; `CONFIRMATION_REQUIRED` from U23)."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -15,6 +15,7 @@ EDGE_WIRE: Mapping[str, tuple[int, int]] = MappingProxyType(
         "UNAUTHENTICATED": (401, 3),
         "KIND_NOT_ALLOWED": (403, 3),
         "PERSON_ONLY": (403, 3),
+        "CONFIRMATION_REQUIRED": (403, 3),
         "OPERATION_UNKNOWN": (404, 1),
         "REQUEST_INVALID": (400, 1),
         "CLIENT_CONTRACT_CHANGED": (409, 1),
@@ -62,9 +63,19 @@ _CODES = (
         "PERSON_ONLY",
         "needs_person",
         False,
-        ("not_tenant_owner",),
+        ("not_tenant_owner", "not_self"),
         "Only a person may do this.",
         "Ask a person to do it.",
+    ),
+    # A spec that `needs` `fresh_passkey`: the act takes effect only from its page, confirmed
+    # there. PERSON_ONLY would mislead a person who called directly; the remedy names the next step.
+    EdgeCode(
+        "CONFIRMATION_REQUIRED",
+        "needs_person",
+        False,
+        (),
+        "This act takes effect only when a person confirms it on its page with a passkey.",
+        "Stage it with access_request; the person confirms it on the page.",
     ),
     EdgeCode(
         "OPERATION_UNKNOWN",

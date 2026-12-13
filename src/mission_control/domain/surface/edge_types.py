@@ -59,15 +59,19 @@ class Authority:
     """Read the verified grant while preserving the original mapping for audit.
 
     The owner grant is held by every unscoped principal. A scoped grant names
-    the operations its principal may perform.
+    the operations its principal may perform. A call from a person's page that
+    confirmed its act with a passkey also carries the passkey and the act, which
+    the request verifier adds for the page transport alone.
     """
 
     grant: Literal["owner", "scoped"] | None
     operations: tuple[str, ...]
+    passkey: str | None = None  # the passkey that confirmed the act on its page
+    act: str | None = None  # the staged act that passkey confirmed
 
     @classmethod
     def read(cls, authority: Mapping[str, JsonValue]) -> Authority:
-        """Interpret the grant and its list of allowed operation names."""
+        """Interpret the grant, its list of allowed operation names and any page confirmation."""
         grant = authority.get("grant")
         names = authority.get("operations")
         operations = (
@@ -75,13 +79,18 @@ class Authority:
             if isinstance(names, list)
             else ()
         )
+        passkey, act = authority.get("passkey"), authority.get("act")
+        confirmation = {
+            "passkey": passkey if isinstance(passkey, str) and passkey else None,
+            "act": act if isinstance(act, str) and act else None,
+        }
         match grant:
             case "owner":
-                return cls(grant="owner", operations=operations)
+                return cls(grant="owner", operations=operations, **confirmation)
             case "scoped":
-                return cls(grant="scoped", operations=operations)
+                return cls(grant="scoped", operations=operations, **confirmation)
             case _:
-                return cls(grant=None, operations=operations)
+                return cls(grant=None, operations=operations, **confirmation)
 
     @property
     def is_scoped(self) -> bool:
@@ -150,6 +159,24 @@ class CallContext:
     def authority_reader(self) -> Authority:
         """Read this call's verified authority without altering its audit value."""
         return Authority.read(self.authority)
+
+    @property
+    def is_self(self) -> bool:
+        """Whether one person makes this call as themself, with no agent acting for them (a
+        spec's `needs` `self`)."""
+        caller = self.actor_chain[-1]
+        return (
+            len(self.actor_chain) == 1
+            and caller.kind == "person"
+            and (caller.principal == self.subject)
+        )
+
+    @property
+    def has_fresh_passkey(self) -> bool:
+        """Whether the act came from its page, confirmed there with a passkey (a spec's `needs`
+        `fresh_passkey`): the page transport, and a passkey and an act in the authority."""
+        reader = self.authority_reader
+        return self.transport == "page" and reader.passkey is not None and reader.act is not None
 
     @property
     def catalog_viewer(self) -> PrincipalId:

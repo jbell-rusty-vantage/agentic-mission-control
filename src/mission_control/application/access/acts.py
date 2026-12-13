@@ -37,7 +37,5 @@ class PersonActs:
         return PersonReply(await self.rows.act(call, "show", data.id, "", {}))
 
     async def change_workflow_right(self, call: CallContext, data: RightRequest) -> PersonReply:
-        """Change one workflow right after a signed page confirmation."""
-        if call.transport != "page" or not call.authority.get("passkey"):
-            return PersonReply({"state": "fresh_assertion_required"})
+        """Change one workflow right; the edge has checked its passkey confirmation (`needs`)."""
         return PersonReply(await self.rows.right(call, data))

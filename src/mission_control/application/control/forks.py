@@ -19,21 +19,12 @@ from mission_control.domain.engine.canonical_json import hash_bytes
 from mission_control.domain.engine.unit_wire import RunInput
 from mission_control.domain.surface.edge_types import CallContext
 
-# The fork contract allows no more than sixteen destinations in one reservation.
-MAX_DESTINATIONS = 16
-
-
-def _signed_on_page(call: CallContext) -> bool:
-    return call.transport == "page" and all(
-        isinstance(call.authority.get(key), str) for key in ("passkey", "act")
-    )
-
 
 class ForkGroups:
     """Start the approved lines of a fork, choose the line to continue, or compare two lines.
 
-    Starting and choosing require a passkey-signed person-page act. Calls
-    without one receive the receipt state `unavailable`.
+    Starting and choosing are confirmed by a person on the page with a passkey,
+    which the edge checks (`needs`) before these run.
 
     Used by: ControlHandlers.
     Calls: ForkGroupRows, BlobBytes, RunStarterPort and Wake.
@@ -67,8 +58,6 @@ class ForkGroups:
             The contract receipt or an unavailable or invalid state.
         """
         destinations = request.destinations
-        if not _signed_on_page(call) or not 1 <= len(destinations) <= MAX_DESTINATIONS:
-            return ForkReply({"state": "unavailable"})
         count = len(destinations)
         if (
             len({destination.run_id for destination in destinations}) != count
@@ -106,8 +95,6 @@ class ForkGroups:
         Returns:
             The contract receipt or an unavailable state.
         """
-        if not _signed_on_page(call) or request.expected_generation < 1:
-            return ForkReply({"state": "unavailable"})
         result = await self.rows.choose_fork(call, request)
         if result and result["state"] == "selected":
             await self.wake(call.application, request.destination, "")

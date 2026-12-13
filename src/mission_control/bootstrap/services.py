@@ -319,7 +319,7 @@ def build_services(settings: ProcessSettings) -> Services:
     people = PostgresPeople(pool, steer_operation=CONTROL_COMMAND.name)
     run_ledger = PostgresRunLedger(pool, start_operation=LAUNCH_START.name)
     takeover = TakeoverDesk(people, notebook, record.custody, starter.wake_command)
-    commands = CommandDesk(run_ledger, record.custody, starter.wake_command, settings.production)
+    commands = CommandDesk(run_ledger, record.custody, starter.wake_command)
     return Services(
         settings=settings,
         pool=pool,
@@ -418,5 +418,12 @@ def bind_handlers(built: Services, published: RegistrySnapshot) -> dict[str, obj
 
 
 def build_dispatcher(operations: Operations, services: Services) -> OperationDispatcher:
-    """Use the same scoped grants for credential verification and dispatch."""
-    return OperationDispatcher(operations, services.verifier, {}, (services.grants,))
+    """Use the same scoped grants for credential verification and dispatch, and tell the edge
+    whether the installation is marked for production (a spec's `self_outside_production`)."""
+    return OperationDispatcher(
+        operations,
+        services.verifier,
+        {},
+        (services.grants,),
+        production=services.settings.production,
+    )

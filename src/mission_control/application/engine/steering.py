@@ -176,32 +176,13 @@ class CommandDesk:
         rows: CommandRows,
         custody: BlobBytes,
         wake: Callable[[str, UUID, str], Awaitable[None]],
-        production: bool = True,
     ) -> None:
         self.wake = wake
         self.rows = rows
         self.custody = custody
-        self.production = production
-
-    def _policy_signer(self, call: CallContext) -> bool:
-        """A sponsor sets their own policy with a fresh passkey on the page. Until step 3's
-        sign-in page exists, an installation not marked for production also takes it from the
-        person themself over the API (2026-12-10, FV-D268): without it no run with a money
-        ceiling could start anywhere."""
-        if call.transport == "page" and call.authority.get("passkey"):
-            return True
-        caller = call.actor_chain[-1]
-        return (
-            not self.production
-            and call.transport == "api"
-            and len(call.actor_chain) == 1
-            and caller.kind == "person"
-            and caller.principal == call.subject
-        )
 
     async def configure_policy(self, call: CallContext, policy: MoneyPolicy) -> CommandReply:
-        if not self._policy_signer(call):
-            return CommandReply({"state": "fresh_assertion_required"})
+        # The edge has checked the sponsor's confirmation (`needs`, FV-D268's exception included).
         return CommandReply(await self.rows.configure_policy(call, policy))
 
     async def read_command(self, call: CallContext, query: CommandLookup) -> CommandReply:
@@ -232,12 +213,7 @@ class CommandDesk:
         return CommandReply(await self.rows.context_file(call, file.target, file.ref, digest, True))
 
     async def accept(self, call: CallContext, command: Command) -> CommandReply:
-        if command.kind == "raise_budget" and (
-            call.transport != "page"
-            or not call.authority.get("passkey")
-            or call.actor_chain[-1].kind != "person"
-        ):
-            return CommandReply({"state": "fresh_assertion_required"})
+        # The edge has checked a raise_budget's confirmation on its page (`needs_by_kind`).
         run_owned = command.kind in {"pause", "resume", "stop", "raise_budget"}
         target = command.target
         eligible = (

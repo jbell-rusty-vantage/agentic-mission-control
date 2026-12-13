@@ -126,9 +126,7 @@ class OutputEdits:
         return EditReply(receipt)
 
     async def confirm(self, call: CallContext, request: EditRequest) -> EditReply:
-        actor = call.actor_chain[-1]
-        if len(call.actor_chain) != 1 or actor.kind != "person" or actor.principal != call.subject:
-            return EditReply({"state": "unavailable"})
+        actor = call.actor_chain[-1]  # the person themself: the edge checked `needs`
         try:
             data = base64.b64decode(request.data_base64, validate=True)
         except (binascii.Error, ValueError):

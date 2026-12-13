@@ -86,21 +86,12 @@ class TakeoverDesk:
         self.rows, self.book, self.custody, self.wake = rows, book, custody, wake
 
     async def operate(self, call: CallContext, data: Workspace, mode: str) -> PersonReply:
+        # The edge has checked the person acts as themself and, to begin or return, confirmed the
+        # act on the page with a passkey (`needs`), so the authority names the act.
         value = fields(data)
-        if (
-            self.book is None
-            or call.actor_chain[-1].kind != "person"
-            or call.actor_chain[-1].principal != call.subject
-        ):
+        if self.book is None:
             return PersonReply({"state": "unavailable"})
-        act_ref = call.authority.get("act")
-        act = act_ref if isinstance(act_ref, str) else None
-        if mode != "inspect" and (
-            call.transport != "page"
-            or not call.authority.get("passkey")
-            or not isinstance(act, str)
-        ):
-            return PersonReply({"state": "fresh_assertion_required"})
+        act = call.authority_reader.act
         sandbox = str(data.sandbox)
         target = value["target"] | {"tenant": str(call.tenant)}
 

@@ -1,0 +1,26 @@
+# U23: an act whose spec needs a fresh passkey, sent over the API (no page, no passkey), is refused
+# at the edge with CONFIRMATION_REQUIRED, before the handler runs; its remedy is the next step.
+group: kind
+entries:
+- name: sign_thing
+  mode: act
+  principals:
+  - person
+  person_only: true
+  needs:
+  - fresh_passkey
+call:
+  name: sign_thing
+  mode: act
+refusals:
+- code: CONFIRMATION_REQUIRED
+  reason: null
+  kind: needs_person
+  retry_safe: false
+  what: 'sign_thing: This act takes effect only when a person confirms it on its page with a passkey.'
+  why: The act was sent without a passkey confirmation from its page.
+  remedy:
+    text: Stage it with access_request; the person confirms it on the page.
+    edit: null
+handler:
+  calls: 0

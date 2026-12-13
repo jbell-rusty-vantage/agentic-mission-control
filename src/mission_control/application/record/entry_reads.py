@@ -35,6 +35,11 @@ from mission_control.domain.record.redaction import RedactionPatterns, redact
 from mission_control.domain.surface.edge_types import CallContext
 from mission_control.domain.surface.surface_generator import to_json
 
+# The database holds a stage request's address in at most 900 bytes and an answer's choice in at
+# most 1,024: the edge counts characters, these count the UTF-8 bytes (domain rules).
+MAX_ADDRESS_BYTES = 900
+MAX_CHOICE_BYTES = 1024
+
 
 @dataclass(frozen=True)
 class ListEntriesRequest:
@@ -268,15 +273,8 @@ class EntryReads:
         self.wake_command = wake_command
 
     async def read_stage_hold(self, call: CallContext, request: StageHoldRequest) -> ChoiceReply:
-        if (
-            len(call.actor_chain) != 1
-            or call.actor_chain[0].kind != "person"
-            or (
-                call.actor_chain[0].principal != call.subject
-                or not 0 < request.attempt < 2**31
-                or not 0 < len(request.address.encode()) <= 900
-            )
-        ):
+        # The edge has checked the person reads as themself (`needs`) and the attempt's range.
+        if not 0 < len(request.address.encode()) <= MAX_ADDRESS_BYTES:
             return ChoiceReply({"state": "unavailable"})
         result = await self.port.read_stage_hold(
             BlobScope(call.tenant, call.application),
@@ -288,14 +286,9 @@ class EntryReads:
         return ChoiceReply(result)
 
     async def apply_request_answer(self, call: CallContext, request: ChoiceRequest) -> ChoiceReply:
+        # The edge has checked the person answers as themself (`needs`) and the version's range.
         actor = call.actor_chain[-1]
-        if (
-            len(call.actor_chain) != 1
-            or actor.kind != "person"
-            or actor.principal != call.subject
-            or not 0 < request.version < 2**31
-            or not 0 < len(request.choice.encode()) <= 1024
-        ):
+        if not 0 < len(request.choice.encode()) <= MAX_CHOICE_BYTES:
             return ChoiceReply({"state": "unavailable"})
         receipt = await self.port.apply_request_answer(
             BlobScope(call.tenant, call.application),

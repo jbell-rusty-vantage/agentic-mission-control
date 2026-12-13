@@ -34,7 +34,7 @@
 *Use when:* Steering a run while it works; run_units first to find the unit's address.
 
 - **Mode / effect:** act / starts_work
-- **Who:** agent, person
+- **Who:** agent, person. Needs: for `kind` raise_budget, a passkey confirmation on its page
 - **CLI:** `missionctl control command --target <target> --kind <kind> --payload <payload>`
 - **MCP tool:** `control_command` (group `control`)
 - **HTTP:** `POST /v1/acts/control_command`
@@ -50,7 +50,7 @@
 
 Reply fields: `receipt`
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 **Example: Tell a unit to focus** (expect: reply)
 
@@ -234,7 +234,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Set the budget policy.** Set the signed-in sponsor's USD ceiling and price policy.
 
 - **Mode / effect:** act / writes
-- **Who:** person only
+- **Who:** person only. Needs: a passkey confirmation on its page (outside production, the person themself over the API also does)
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **HTTP:** `POST /v1/acts/control_budget`
@@ -250,7 +250,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
 
@@ -259,7 +259,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Answer a stage's question.** Answer a versioned stage decision addressed to the signed-in person.
 
 - **Mode / effect:** act / starts_work
-- **Who:** person only
+- **Who:** person only. Needs: the person themself, with no agent acting for them
 - **CLI:** `missionctl control answer --request-ref <request_ref> --version <version> --choice <choice>`
 - **MCP tool:** `control_answer` (group `control`)
 - **HTTP:** `POST /v1/acts/control_answer`
@@ -284,7 +284,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Resolve a review round.** Resolve the displayed checkpoint round using an action signed on the person page.
 
 - **Mode / effect:** act / starts_work
-- **Who:** person only
+- **Who:** person only. Needs: a passkey confirmation on its page
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **Acts on:** a review_round, named by `task`
@@ -305,7 +305,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
 
@@ -371,7 +371,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Confirm a reviewed edit.** Confirm the reviewed replacement of one exact file or text output.
 
 - **Mode / effect:** act / writes
-- **Who:** person only
+- **Who:** person only. Needs: the person themself, with no agent acting for them
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **HTTP:** `POST /v1/acts/control_edit_output`
@@ -461,7 +461,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Choose a line of a fork.** Choose a destination at the displayed generation and wake its waiting work.
 
 - **Mode / effect:** act / starts_work
-- **Who:** person only
+- **Who:** person only. Needs: a passkey confirmation on its page
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **Acts on:** a fork_group, named by `group`
@@ -476,7 +476,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
 
@@ -485,7 +485,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Start a prepared fork.** Start the approved destinations of the displayed fork as one reserved group.
 
 - **Mode / effect:** act / starts_work
-- **Who:** person only
+- **Who:** person only. Needs: a passkey confirmation on its page
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **Acts on:** a fork_plan, named by `plan_ref`
@@ -500,7 +500,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
 
@@ -509,7 +509,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Take over a paused workspace.** Acquire the paused workspace and fence its previous capability.
 
 - **Mode / effect:** act / destructive
-- **Who:** person only
+- **Who:** person only. Needs: the person themself, with no agent acting for them, a passkey confirmation on its page
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **Acts on:** a sandbox, named by `sandbox`
@@ -525,7 +525,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
 
@@ -534,7 +534,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Inspect a workspace takeover.** Read the capability epoch and transfer receipt of one authorized workspace.
 
 - **Mode / effect:** read / reads
-- **Who:** person only
+- **Who:** person only. Needs: the person themself, with no agent acting for them
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **HTTP:** `POST /v1/reads/control_takeover_show`
@@ -557,7 +557,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Return a workspace to its agent.** Return the selected file and resume its matching workspace pause.
 
 - **Mode / effect:** act / starts_work
-- **Who:** person only
+- **Who:** person only. Needs: the person themself, with no agent acting for them, a passkey confirmation on its page
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **Acts on:** a sandbox, named by `sandbox`
@@ -575,4 +575,4 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 Reply fields: `receipt`
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.

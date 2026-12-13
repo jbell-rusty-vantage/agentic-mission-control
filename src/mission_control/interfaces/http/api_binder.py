@@ -28,6 +28,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
+from mission_control.application.edge.edge_codes import edge_refusal
 from mission_control.domain.surface.edge_types import (
     CallContext,
     DispatchResult,
@@ -188,7 +189,8 @@ class ApiBinder:
     def _presented_from_page_session(
         self, request: Request, presented: Presented, name: str, mode: OperationMode
     ) -> Presented | Response:
-        """Use the signed-in page session for ordinary reads and acts."""
+        """Use the signed-in page session for ordinary reads and acts. A session that is not one
+        (another origin, a bad page token) is answered as vaguely as a sign-in page answers."""
         pages = self.pages
         if pages is None or presented.token or not request.cookies.get("mc_person"):
             return presented
@@ -198,9 +200,13 @@ class ApiBinder:
             session = pages.session(request, presented.request_id)
         except ValueError:
             return JSONResponse({"state": "unavailable"}, status_code=403)
+        # The sign-in's cookie is not a confirmation: an act a person confirms on its page with a
+        # passkey (`signed_on_page`) is refused here as the edge refuses one sent with no passkey.
         operation = self.operations.by_name.get(name)
         if mode == "act" and operation is not None and operation.spec.signed_on_page:
-            return JSONResponse({"state": "fresh_assertion_required"}, status_code=403)
+            refusal = edge_refusal("CONFIRMATION_REQUIRED", name)
+            unconfirmed = DispatchResult(str(session.request_id), None, (refusal,))
+            return answer(unconfirmed, self.operations.snapshot)
         return replace(session, transport="api")
 
     async def read(self, request: Request) -> Response:

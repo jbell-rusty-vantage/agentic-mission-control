@@ -134,12 +134,25 @@ class OperationDispatcher:
         guards: tuple[Guard, ...],
         *,
         wait: Callable[[float], Awaitable[None]] | None = None,
+        production: bool = True,
     ) -> None:
+        """Bind the operations and the checks that run before their handlers.
+
+        Args:
+            operations: The bound operations and the snapshot they publish.
+            verifier: Establishes each caller.
+            earlier: Earlier releases' snapshots, by release, for `CLIENT_CONTRACT_CHANGED`.
+            guards: Checks other specifications register; each can only refuse.
+            wait: How a passing fault is waited out between tries (tests give their own).
+            production: Whether the installation is marked for production; outside it a
+                `self_outside_production` need lets a person as themself meet `fresh_passkey`.
+        """
         self._operations = operations
         self._verifier = verifier
         self._earlier = earlier
         self._guards = guards
         self._wait = wait
+        self._production = production
 
     async def dispatch(
         self,
@@ -174,6 +187,7 @@ class OperationDispatcher:
         call = call.for_operation(operation.name)
         self._check_client_release(operation, call)
         request = self._parse_request(operation, fields, document)
+        self._check_needs_of_kind(operation, call, request)
         await self._run_guards(call, operation, request)
         return await self._run_handler(request_id, operation, call, request)
 
@@ -207,17 +221,41 @@ class OperationDispatcher:
             raise Refused(edge_refusal("PERSON_ONLY", facts.name))
         if kind not in facts.principals or (kind == "service" and transport != "api"):
             raise Refused(edge_refusal("KIND_NOT_ALLOWED", facts.name, kind=kind))
-        if "owner" in operation.spec.needs and not call.authority_reader.is_owner:
+        self._check_needs(operation, call, operation.spec.needs)
+
+    def _check_needs(
+        self, operation: BoundOperation, call: CallContext, needs: tuple[str, ...]
+    ) -> None:
+        """Refuse a caller that does not meet what the spec `needs` (`Need`), in this order:
+        the tenant's owner, a person as themself, a fresh passkey confirmation on the page."""
+        name = operation.name
+        if "owner" in needs and not call.authority_reader.is_owner:
             raise Refused(
                 edge_refusal(
-                    "PERSON_ONLY",
-                    facts.name,
-                    reason="not_tenant_owner",
-                    remedy_key="ask_tenant_owner",
+                    "PERSON_ONLY", name, reason="not_tenant_owner", remedy_key="ask_tenant_owner"
                 )
             )
-        # Only `owner` is checked here. `self` and `fresh_passkey` are answered by their services as
-        # receipt states that the browser pages read, until receipts become refusals (U23).
+        if "self" in needs and not call.is_self:
+            raise Refused(
+                edge_refusal("PERSON_ONLY", name, reason="not_self", remedy_key="ask_the_person")
+            )
+        if "fresh_passkey" in needs and not call.has_fresh_passkey:
+            outside_production = (
+                "self_outside_production" in needs
+                and not self._production
+                and call.transport == "api"
+                and call.is_self
+            )
+            if not outside_production:
+                raise Refused(edge_refusal("CONFIRMATION_REQUIRED", name))
+
+    def _check_needs_of_kind(
+        self, operation: BoundOperation, call: CallContext, request: object
+    ) -> None:
+        """The needs the spec adds for the request's `kind` (`needs_by_kind`), once it is read."""
+        kind = getattr(request, "kind", None)
+        if isinstance(kind, str) and kind in operation.spec.needs_by_kind:
+            self._check_needs(operation, call, operation.spec.needs_by_kind[kind])
 
     def _check_client_release(self, operation: BoundOperation, call: CallContext) -> None:
         """Require compatible release facts for an act."""

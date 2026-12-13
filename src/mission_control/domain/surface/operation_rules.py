@@ -56,6 +56,21 @@ def _check_errors(spec: OperationSpec, codes: Collection[str]) -> list[str]:
     return problems
 
 
+def _check_needs(spec: OperationSpec) -> list[str]:
+    """`self_outside_production` only loosens `fresh_passkey`; `needs_by_kind` keys are values of
+    the request's `kind` Literal, so that each extra need can be reached."""
+    problems: list[str] = []
+    for needs in (spec.needs, *spec.needs_by_kind.values()):
+        if "self_outside_production" in needs and "fresh_passkey" not in needs:
+            problems.append("self_outside_production is a need only beside fresh_passkey")
+    if spec.needs_by_kind:
+        kinds = _literal_values(get_type_hints(spec.request).get("kind"))
+        for kind in spec.needs_by_kind:
+            if kinds is None or kind not in kinds:
+                problems.append(f"needs_by_kind names {kind}, not a value of the request's `kind`")
+    return problems
+
+
 def _check_behaviour(spec: OperationSpec) -> list[str]:
     problems: list[str] = []
     if spec.mode == "read" and spec.effect != "reads":
@@ -255,6 +270,7 @@ def check_domain(
         findings = (
             *_check_identity(domain, spec, methods),
             *_check_errors(spec, codes),
+            *_check_needs(spec),
             *_check_behaviour(spec),
             *_check_output(spec, request_fields),
             *_check_bounds(spec, request_fields),

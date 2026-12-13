@@ -3723,3 +3723,15 @@ class = "refusal code"
 name = "IMPORT_SOURCE_UNKNOWN"
 why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
 added = "2026-12-12"
+
+[[name]]
+class = "member"
+name = "self_outside_production"
+why = "U23: CONFIRMATION_REQUIRED, the edge code (O-5), and the need self_outside_production (FV-D268's exception at the edge)"
+added = "2026-12-13"
+
+[[name]]
+class = "refusal code"
+name = "CONFIRMATION_REQUIRED"
+why = "U23: CONFIRMATION_REQUIRED, the edge code (O-5), and the need self_outside_production (FV-D268's exception at the edge)"
+added = "2026-12-13"

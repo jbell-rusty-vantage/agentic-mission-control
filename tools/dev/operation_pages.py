@@ -125,6 +125,32 @@ def _who(facts: EntryFacts) -> str:
     return "person only" if facts.person_only else ", ".join(facts.principals)
 
 
+# What each need asks of the caller, as a page reads it (`Need`; the edge checks each one).
+NEED_WORDS = {
+    "owner": "the tenant's owner",
+    "self": "the person themself, with no agent acting for them",
+    "fresh_passkey": "a passkey confirmation on its page",
+    "self_outside_production": "(outside production, the person themself over the API also does)",
+}
+
+
+def _need_text(needs: tuple[str, ...]) -> str:
+    """The needs in words; the FV-D268 exception follows the need it loosens."""
+    shown = ", ".join(NEED_WORDS[need] for need in needs if need != "self_outside_production")
+    if "self_outside_production" in needs:
+        shown += " " + NEED_WORDS["self_outside_production"]
+    return shown
+
+
+def _needs(spec: OperationSpec) -> str:
+    """The spec's needs after the callers: `. Needs: ...`, and those of some `kind` values."""
+    parts = [_need_text(spec.needs)] if spec.needs else []
+    parts += [
+        f"for `kind` {kind}, {_need_text(needs)}" for kind, needs in spec.needs_by_kind.items()
+    ]
+    return ". Needs: " + "; ".join(parts) if parts else ""
+
+
 def _where_called(
     spec: OperationSpec,
     facts: EntryFacts,
@@ -135,7 +161,7 @@ def _where_called(
     route = next((route for route in routes(operations.snapshot) if route.name == spec.name), None)
     lines = [
         f"- **Mode / effect:** {facts.mode} / {spec.effect}",
-        f"- **Who:** {_who(facts)}",
+        f"- **Who:** {_who(facts)}{_needs(spec)}",
         f"- **CLI:** `{_command_line(command)}`"
         if command
         else "- **CLI:** not a `missionctl` command",

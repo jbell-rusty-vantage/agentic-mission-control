@@ -18,9 +18,7 @@ class RecordGrants:
         prefix = parse_read_address(request.prefix)
         if prefix is None or prefix.entry is not None:
             return RecordReply({"state": "invalid"})
-        actor = call.actor_chain[-1]
-        if len(call.actor_chain) != 1 or actor.kind != "person" or actor.principal != call.subject:
-            return RecordReply({"state": "unavailable"})
+        actor = call.actor_chain[-1]  # the person themself: the edge checked `needs`
         result = await self.rows.set_record_grant(
             BlobScope(call.tenant, call.application),
             request.run_id,

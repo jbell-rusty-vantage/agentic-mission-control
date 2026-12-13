@@ -19,15 +19,18 @@ from mission_control.domain.surface.edge_types import (
     Surface,
 )
 
-# A condition on WHO is calling, beyond the caller's kind. The dispatcher refuses `owner` (U14);
-# the other two are still checked by their services and answered as receipt states (U23).
-#   owner          - the tenant's owner (PERSON_ONLY, reason `not_tenant_owner`, at the edge)
-#   fresh_passkey  - a person on the browser page who has just signed this exact act with a
-#                    passkey (today: `call.transport != "page" or not authority["passkey"]`,
-#                    answered as the receipt state `fresh_assertion_required`)
-#   self           - a person acting directly as themselves, with no agent in between
-#                    (today: `len(actor_chain) != 1 ...`, answered as the state `unavailable`)
-Need = Literal["owner", "fresh_passkey", "self"]
+# A condition on WHO is calling, beyond the caller's kind. The dispatcher checks every one before
+# the handler runs, so no service checks the caller by hand (U14, U23):
+#   owner          - the tenant's owner (PERSON_ONLY, reason `not_tenant_owner`)
+#   self           - a person acting directly as themself, with no agent in between
+#                    (PERSON_ONLY, reason `not_self`)
+#   fresh_passkey  - a person on the browser page who has just confirmed this exact act with a
+#                    passkey (CONFIRMATION_REQUIRED)
+#   self_outside_production - beside `fresh_passkey` only: on an installation not marked for
+#                    production, a person acting as themself over the API meets it too. Until
+#                    step 3's sign-in page exists, no money policy could be set anywhere
+#                    without it (FV-D268, 2026-12-10).
+Need = Literal["owner", "fresh_passkey", "self", "self_outside_production"]
 
 # Another system an operation reaches besides Postgres.
 Service = Literal["custody", "temporal", "remote_mcp", "notebook", "provider_table", "filesystem"]
@@ -138,6 +141,9 @@ class OperationSpec:
     callers: frozenset[PrincipalKind]  # principal kinds, read from the caller's principal row
     person_only: bool = False  # a person must make this call themselves; agents never see it
     needs: tuple[Need, ...] = ()  # more conditions on the caller; see `Need` above
+    # More needs for some values of the request's `kind` field, checked once the request is read:
+    # `control_command` needs a fresh passkey for `raise_budget` alone.
+    needs_by_kind: Mapping[str, tuple[Need, ...]] = field(default_factory=dict)
     # True when an agent may stage this act for a person (`access_request`) and the person then
     # confirms it on the browser page with a passkey. `signed_operations` (materialize.py)
     # generates the list of these acts from this flag.

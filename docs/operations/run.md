@@ -285,7 +285,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Read a stage's hold.** Read the versioned terminal hold assigned to the signed-in reviewer.
 
 - **Mode / effect:** read / reads
-- **Who:** person only
+- **Who:** person only. Needs: the person themself, with no agent acting for them
 - **CLI:** `missionctl run hold --run-id <run_id> --address <address> --attempt <attempt>`
 - **MCP tool:** `run_hold` (group `run`)
 - **HTTP:** `POST /v1/reads/run_hold`

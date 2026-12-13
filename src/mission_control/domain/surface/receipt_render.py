@@ -11,7 +11,6 @@ FAILED_RECEIPT_STATES = frozenset(
     {
         "invalid",
         "unavailable",
-        "fresh_assertion_required",
         "ineligible",
         "stale_or_ineligible",
         "point_unavailable",

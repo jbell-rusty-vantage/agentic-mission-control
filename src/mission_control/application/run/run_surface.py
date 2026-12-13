@@ -510,6 +510,7 @@ RUN_HOLD = OperationSpec(
     reply=ChoiceReply,
     callers=PERSON,
     person_only=True,
+    needs=("self",),
     surfaces=EVERYWHERE,
     summary="Read the versioned terminal hold assigned to the signed-in reviewer.",
     field_notes={

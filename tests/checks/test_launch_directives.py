@@ -334,10 +334,10 @@ async def test_repeated_tick_reads_its_saved_decision_before_any_new_work():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("kind", ["person", "agent"])
-async def test_edit_replay_reopens_one_committed_request_before_waking(kind):
+async def test_edit_replay_reopens_one_committed_request_before_waking():
+    """The person themself (an agent is refused at the edge: the spec `needs` `self`, U23)."""
     actor, tenant, run = uuid4(), uuid4(), uuid4()
-    call = CallContext(tenant, "local", actor, (Actor(actor, kind),), {}, "retry", "api", None)
+    call = CallContext(tenant, "local", actor, (Actor(actor, "person"),), {}, "retry", "api", None)
     request = EditRequest(uuid4(), uuid4(), "eA==")
     rows, custody, wake = AsyncMock(), AsyncMock(), AsyncMock()
     persisted = {"state": "edited", "run_id": str(run), "wake_scope": ""}
@@ -345,15 +345,11 @@ async def test_edit_replay_reopens_one_committed_request_before_waking(kind):
     result = await OutputEdits(rows, custody, wake).confirm(call, request)
     assert not custody.mock_calls
     rows.confirm_output_edit.assert_not_awaited()
-    if kind == "agent":
-        assert result.receipt == {"state": "unavailable"}
-        assert not rows.mock_calls and not wake.mock_calls
-    else:
-        assert result.receipt == {"state": "edited", "run_id": str(run)}
-        args = rows.inspect_output_edit.await_args.args
-        assert (args[0].tenant, args[0].application) == (tenant, "local")
-        assert args[1:4] == (request.request_ref, actor, request.displayed_revision)
-        wake.assert_awaited_once_with("local", run, "")
+    assert result.receipt == {"state": "edited", "run_id": str(run)}
+    args = rows.inspect_output_edit.await_args.args
+    assert (args[0].tenant, args[0].application) == (tenant, "local")
+    assert args[1:4] == (request.request_ref, actor, request.displayed_revision)
+    wake.assert_awaited_once_with("local", run, "")
     entry = next(
         entry for entry in make_snapshot().entries.values() if entry.name == "control_edit_output"
     )

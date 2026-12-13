@@ -1,5 +1,5 @@
-"""The ten codes of the edge (01, 7.6; R-01-60), the refusals the edge makes with them (5.5), the
-mapping of a fault to its refusal (A5, step 0), and the one JSON log line of the edge.
+"""The eleven codes of the edge (01, 7.6; R-01-60; U23), the refusals the edge makes with them
+(5.5), the mapping of a fault to its refusal (A5, step 0), and the one JSON log line of the edge.
 
 Their owner in the registry of codes is the Operation dispatcher. No handler returns one: a handler
 that does is a defect, turned into `INTERNAL_ERROR`. `EDGE_WIRE` holds their status and exit, which
@@ -47,6 +47,10 @@ WHY: Mapping[str, str] = MappingProxyType(
         "PERSON_ONLY": "Only a person may do this.",
         # by reason: an operation that needs the tenant's owner (a spec's `needs`)
         "not_tenant_owner": "You are signed in, but not as this tenant's owner.",
+        # by reason: an operation a person does for themself (a spec's `needs` `self`)
+        "not_self": "This is done by a person for themself, with no agent acting for them.",
+        # by code: an act a person confirms on its page (a spec's `needs` `fresh_passkey`)
+        "CONFIRMATION_REQUIRED": "The act was sent without a passkey confirmation from its page.",
         "OPERATION_UNKNOWN": "No operation of that name can be called this way.",
         # by reason (2026-12-10: the coordinator sent an act to /v1/reads and was not told which)
         "wrong_mode": (
@@ -115,6 +119,7 @@ REMEDY: Mapping[str, str] = MappingProxyType(
     {
         "run_dev_docs": "Run `./dev docs`.",
         "ask_tenant_owner": "Ask the tenant's owner to do it.",
+        "ask_the_person": "Ask the person to do it themself.",
     }
 )
 
@@ -125,7 +130,7 @@ def why_of(key: str, **words: object) -> str:
 
 
 def edge_code_facts() -> tuple[CodeFacts, ...]:
-    """The ten `CodeFacts` of the edge, each with its status and exit from `EDGE_WIRE` (7.3)."""
+    """The eleven `CodeFacts` of the edge, each with its status and exit from `EDGE_WIRE` (7.3)."""
     return tuple(
         code_facts(
             code.code,

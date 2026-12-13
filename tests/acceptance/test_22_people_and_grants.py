@@ -240,7 +240,7 @@ def test_ac_3_an_agent_cannot_approve_its_own_launch() -> None:
     person holding `launch_approve` in his operation list (the owner's profile has no page session);
     the approval is answered on the act's page (`/acts/<id>`, the assertion for `act:<id>`),
     not on `/approvals/<X>`, which does not exist; the cookie alone is refused
-    `fresh_assertion_required`, not `NOT_GRANTED`; an assertion made for Y's act and sent to X's
+    `CONFIRMATION_REQUIRED` (U23), not `NOT_GRANTED`; an assertion made for Y's act and sent to X's
     is `403 unavailable`, not `SIGN_IN_REFUSED` `challenge`; a person without the right (b) is
     refused `KIND_NOT_ALLOWED`, not `NOT_GRANTED` `launch.approve`; the sponsor is john."""
     env = read_env()
@@ -273,7 +273,8 @@ def test_ac_3_an_agent_cannot_approve_its_own_launch() -> None:
             assert (hidden.status_code, hidden.json()) == (403, UNAVAILABLE)
         # The sign-in's cookie alone does not approve.
         direct = john.send("/v1/acts/launch_approve", walk.decision(x))
-        assert (direct.status_code, direct.json()) == (403, {"state": "fresh_assertion_required"})
+        assert direct.status_code == 403
+        assert direct.json()["refusals"][0]["code"] == "CONFIRMATION_REQUIRED"
         # 5. An assertion made for Y's act, spent on X's: refused, X stays pending.
         spent = john.confirm(act_x, opened=john.options(act_y))
         assert (spent.status_code, spent.json()) == (403, UNAVAILABLE)
