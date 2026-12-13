@@ -1,6 +1,6 @@
 # Mission Control operations
 
-Release `dev` · Registry `sha256:254a8d3a204b8bc67c9eec90c577c66eb75f8c5e733fe3802e9692d6db8cdc87`
+Release `dev` · Registry `sha256:7af5295a3711d026aa02ab7f97a8bb590b9497b86af9b87b711f8583d643c22d`
 
 These are agent-visible reads and authoring actions at publication. Use the current connection’s listing to determine availability. Each schema gives the required arguments and declared limits.
 
@@ -13,7 +13,7 @@ These are agent-visible reads and authoring actions at publication. Use the curr
 | [`catalog_show`](catalog_show.json) | Show one catalog item: its state, flags, hash, tool names and body within a budget. Use when: You have a ref and need its stored state (admitted, runnable) or its exact document. Refusals: ITEM_INVALID, ITEM_NOT_FOUND. | `ref` |
 | [`workflow_compose`](workflow_compose.json) | Validate a manifest, then compile it against the catalog and return its lock. Use when: Before launch_submit: the lock it returns is what a launch is held to. The manifest's problems come back in the reply, each with its line. Refusals: WORLD_UNAVAILABLE. | `manifest` |
 | [`workflow_fit`](workflow_fit.json) | Judge one stage of a draft against every provider, with the refusals compile would give on each. Use when: A compile refused a stage on its provider, or you are choosing a provider for it. The manifest's problems come back in the reply, each with its line. Refusals: WORLD_UNAVAILABLE, CATALOG_STAMP_CHANGED, STAGE_NOT_FOUND or any compile finding. | `manifest`, `stage` |
-| [`workflow_validate`](workflow_validate.json) | Check a workflow manifest's schema, structure and expressions without the catalog. Use when: Fast first pass while writing; runs inside missionctl with no server. The manifest's problems come back in the reply, each with its line. | `manifest` |
+| [`workflow_validate`](workflow_validate.json) | Check a workflow manifest's schema, structure and expressions without the catalog. Use when: Fast first pass while writing: it checks the manifest alone, with no catalog. The manifest's problems come back in the reply, each with its line. | `manifest` |
 | [`launch_approval`](launch_approval.json) | Show an approval's state, its short code and the link a person opens to answer it. Use when: After launch_submit, to learn whether the person has answered. Refusals: APPROVAL_NOT_PENDING. | `approval_id` |
 | [`launch_plan`](launch_plan.json) | Show the launch plan of a sealed run, whole or by section. Use when: To see what a submitted run will do and cost before a person approves it. Refusals: RUN_NOT_PENDING. | `run_id` |
 | [`launch_start`](launch_start.json) | Start a sealed run whose launch is approved; the reply says what let it through. Not finished on return: follow with run_show, run_feed. Refusals: RUN_NOT_PENDING, APPROVAL_REQUIRED, APPROVAL_LAPSED, APPROVAL_REVOKED, APPROVAL_USED, CONFIGURATION_MISMATCH and 1 more. | `run_id` |

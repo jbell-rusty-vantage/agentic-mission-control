@@ -12,7 +12,7 @@
       "readOnlyHint": true,
       "title": "Validate a workflow (offline)"
     },
-    "description": "Check a workflow manifest's schema, structure and expressions without the catalog. Use when: Fast first pass while writing; runs inside missionctl with no server. The manifest's problems come back in the reply, each with its line.",
+    "description": "Check a workflow manifest's schema, structure and expressions without the catalog. Use when: Fast first pass while writing: it checks the manifest alone, with no catalog. The manifest's problems come back in the reply, each with its line.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

@@ -27,6 +27,9 @@ from mission_control.domain.surface.edge_catalog import EDGE_CODES
 from mission_control.domain.surface.operation_registry import OPERATION_NAME, OPERATION_NAME_LONGEST
 from mission_control.domain.surface.operation_spec import Domain, OperationSpec, ToolProfile
 
+# The command line's name, which no text an MCP tool carries may hold (R-01-46).
+_COMMAND_LINE = "missionctl"
+
 
 def _check_identity(domain: Domain, spec: OperationSpec, methods: set[str]) -> list[str]:
     problems: list[str] = []
@@ -70,6 +73,10 @@ def _check_behaviour(spec: OperationSpec) -> list[str]:
 
 def _check_output(spec: OperationSpec, request_fields: set[str]) -> list[str]:
     problems: list[str] = []
+    # The summary and `use_when` become the MCP tool's description, which never names the command
+    # line (R-01-46): an agent reads it over MCP, where no `missionctl` is involved.
+    if any(_COMMAND_LINE in text for text in (spec.summary, spec.use_when or "")):
+        problems.append(f"the summary or use_when names {_COMMAND_LINE}, which MCP never shows")
     if spec.render is None:
         problems.append("no renderer (every reply is rendered for CLI and MCP)")
     for name in sorted(request_fields):

@@ -17,7 +17,7 @@
 
 **Validate a workflow (offline).** Check a workflow manifest's schema, structure and expressions without the catalog.
 
-*Use when:* Fast first pass while writing; runs inside missionctl with no server.
+*Use when:* Fast first pass while writing: it checks the manifest alone, with no catalog.
 
 - **Mode / effect:** read / reads
 - **Who:** agent, person

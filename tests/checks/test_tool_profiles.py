@@ -1,5 +1,6 @@
 """Defect: an agent tool profile names an operation an agent cannot call over MCP, expands to
-other names than the snapshot publishes, or a tool's description lists every refusal code.
+other names than the snapshot publishes, or a tool's description lists every refusal code or
+names the command line.
 
 U18: the rule that holds the profiles to the specs, their expansion to operation names, and the
 description a tool item carries. The ceilings each profile is held to are the surface
@@ -18,7 +19,7 @@ from mission_control.application.launch.launch_surface import LAUNCH_APPROVE, LA
 from mission_control.domain.engine.compiler import release_registries
 from mission_control.domain.surface.materialize import materialize, profile_operations
 from mission_control.domain.surface.operation_registry import tool_description
-from mission_control.domain.surface.operation_rules import check_profiles
+from mission_control.domain.surface.operation_rules import check_domain, check_profiles
 from mission_control.domain.surface.operation_spec import ToolProfile
 
 
@@ -80,3 +81,13 @@ def test_a_description_names_at_most_six_refusals() -> None:
     assert text.endswith("Refusals: CODE_0, CODE_1, CODE_2, CODE_3, CODE_4, CODE_5 and 2 more.")
     none = replace(CATALOG_PUT, refuses=(), use_when=None)
     assert tool_description(none) == CATALOG_PUT.summary
+
+
+def test_no_tool_description_names_the_command_line() -> None:
+    workflow = next(domain for domain in DOMAINS if domain.name == "workflow")
+    assert not [problem for problem in check_domain(workflow, set()) if "missionctl" in problem]
+    named = replace(workflow.specs[0], use_when="Runs inside missionctl.")
+    broken = replace(workflow, specs=(named, *workflow.specs[1:]))
+    problems = check_domain(broken, set())
+    expected = "the summary or use_when names missionctl, which MCP never shows"
+    assert f"workflow/{named.name}: {expected}" in problems
