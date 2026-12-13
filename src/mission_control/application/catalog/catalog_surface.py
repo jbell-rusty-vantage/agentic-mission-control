@@ -693,7 +693,8 @@ def render_import(reply: ImportReply) -> Rendered:
     """
     lines = tuple(
         f"{line.outcome:<10} {line.ref:<52} {line.files} file(s), {line.size:,} bytes"
-        + (f"  {line.code} ({line.reason})" if line.code else "")
+        + (f"  {line.code}" if line.code else "")
+        + (f" ({line.reason})" if line.code and line.reason else "")
         for line in reply.lines
     )
     if reply.dry_run:
