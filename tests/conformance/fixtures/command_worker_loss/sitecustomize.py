@@ -18,7 +18,7 @@ def install(folder):
         arm = json.loads(marker.read_bytes())
         if (str(unit.run_id), unit.address, unit.attempt, session, point) != (
             arm["run_id"],
-            "read",
+            arm.get("address", "read"),
             1,
             1,
             arm["point"],

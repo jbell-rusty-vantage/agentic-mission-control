@@ -247,10 +247,10 @@ def reopen(client, run, address, output):
     )
 
 
-def run(args, out, owner, author, doc, reply):
+def run(args, out, owner, author, doc, reply, *, port=None, observer=None, gateway=MapGateway):
     require(reply.get("outcome") == "passed", str(reply.get("refusals")))
     server = ThreadingHTTPServer(
-        ("127.0.0.1", 18925 if args.case == "map-wide" else 18922), MapGateway
+        ("127.0.0.1", port or (18925 if args.case == "map-wide" else 18922)), gateway
     )
     server.case = args.case
     server.arm = args.arm
@@ -305,6 +305,8 @@ def run(args, out, owner, author, doc, reply):
                 start_through_fault(run_id, dest, start, mode)
             else:
                 start()
+        if observer:
+            observer.started(run_id, dest)
         end = time.monotonic() + args.timeout
         trace = (
             json.loads((dest / "trace.json").read_bytes())
@@ -516,7 +518,7 @@ def run(args, out, owner, author, doc, reply):
             if args.arm.startswith("stagger-"):
                 from tools.fixtures.graph.graph_stagger_witness import read_stagger
 
-                receipt = read_stagger(run_id)
+                receipt = observer.stagger(run_id) if observer else read_stagger(run_id)
                 save(dest / "stagger.json", receipt)
                 triggers = [
                     d["decision"]["witness"]["trigger"]
@@ -529,8 +531,24 @@ def run(args, out, owner, author, doc, reply):
                         triggers == [expected[args.arm]] * 2,
                         f"Unexpected stagger releases {triggers}",
                     )
+                elif args.arm == "stagger-on":
+                    # A cold first call can legitimately miss the five-second window.
+                    from datetime import datetime, timedelta
+
+                    pilot = next(
+                        a for a in receipt["attempts"] if a["address"] == "fan/item:a/work"
+                    )
+                    cutoff = datetime.fromisoformat(pilot["admitted_at"]) + timedelta(seconds=5)
+                    called = datetime.fromisoformat(pilot["first_model_call_at"])
+                    reason = "first_model_call" if called <= cutoff else "timeout"
+                    require(
+                        triggers == [reason] * 2, f"Expected two {reason} releases, got {triggers}"
+                    )
                 else:
-                    require(not receipt["decisions"], "Undeclared stagger delayed peers")
+                    require(
+                        args.arm == "stagger-off" and not receipt["decisions"],
+                        "Undeclared stagger delayed peers",
+                    )
             if args.case == "map-first":
                 require(
                     actual == ["accepted", "cancelled", "cancelled"],
@@ -568,6 +586,85 @@ def run(args, out, owner, author, doc, reply):
         client.http.close()
 
 
+def map_document(args, source):
+    """Render the same installation variant for the CLI and isolated matrix runner."""
+    doc = source.replace(b"provider:deep_agents@1", b"provider:deep_agents@0.7.43").replace(
+        b"model:scripted@1", b"model:session2-map@1"
+    )
+    if args.case == "map-finish":
+        doc = doc.replace(b"max_concurrency: 2", b"max_concurrency: 3")
+    if args.arm == "scope-start-replay":
+        variant = yaml.safe_load(doc)
+        fan = next(s for s in variant["workflow"]["stages"] if s["kind"] == "map")
+        fan["own_scope"] = True
+        doc = yaml.safe_dump(variant, sort_keys=False).encode()
+    if args.arm.startswith("stagger-"):
+        variant = yaml.safe_load(doc.replace(b"model:session2-map@1", b"model:session2-stagger@1"))
+        fan = next(s for s in variant["workflow"]["stages"] if s["kind"] == "map")
+        fan["stagger"] = args.arm != "stagger-off"
+        fan["body"][0]["instruction"] += "\n" + (
+            "Read the complete item and preserve its original key. " * 24
+        )
+        doc = yaml.safe_dump(variant, sort_keys=False).encode()
+    if args.arm in {
+        "empty-first",
+        "empty-quorum",
+        "percent29",
+        "percent30",
+        "zero-tolerance",
+        "encoded",
+        "duplicate",
+        "duplicate-output",
+        "tolerate",
+    }:
+        variant = yaml.safe_load(doc)
+        fan = next(s for s in variant["workflow"]["stages"] if s["kind"] == "map")
+        if args.arm.startswith("empty-"):
+            fan["complete_when"] = "first_accepted" if args.arm == "empty-first" else {"quorum": 2}
+        elif args.arm.startswith("percent"):
+            fan.update(
+                over=[{"key": f"k{i}"} for i in range(10)],
+                max_items=10,
+                complete_when="all",
+                tolerate_failures={"percent": int(args.arm[-2:])},
+            )
+        elif args.arm == "zero-tolerance":
+            fan["tolerate_failures"] = 0
+        elif args.arm == "encoded":
+            fan["over"] = [{"key": k} for k in ["é", "a:b", "a/b"]]
+        elif args.arm == "duplicate":
+            fan["over"] = [{"key": "x"}, {"key": "x"}]
+        elif args.arm == "duplicate-output":
+            variant["workflow"]["stages"].insert(
+                0,
+                {
+                    "key": "plan",
+                    "kind": "agent",
+                    "instruction": "Submit the fixture items.",
+                    "outputs": [{"name": "items", "form": "collection", "schema": "schema:sdk@1"}],
+                },
+            )
+            fan["over"] = "plan.items"
+        elif args.arm == "tolerate":
+            fan.update(
+                complete_when={"deadline": "15s"},
+                tolerate_failures={"percent": 100},
+                max_concurrency=1,
+            )
+        doc = yaml.safe_dump(variant, sort_keys=False, allow_unicode=True).encode()
+    if args.case == "subgraph-inline-planned":
+        doc = doc.replace(b"schema:planned@1", b"schema:planned@1.1")
+        if args.arm == "widen":
+            variant = yaml.safe_load(doc)
+            group = variant["workflow"]["stages"]
+            group[0]["body"][0]["environment"] = {"capabilities": ["skill:extra@1"]}
+            next(s for s in group if s["key"] == "installed")["environment"] = {"capabilities": []}
+            doc = yaml.safe_dump(variant, sort_keys=False).encode()
+    if args.case == "map-wide":
+        doc = doc.replace(b"model:session2-map@1", b"model:session2-wide@1")
+    return doc
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["seed", "check", "run"])
@@ -596,89 +693,8 @@ def main():
         )
     )
     source = documents(Path(os.environ["DEV_SPECS_DIR"]) / "issues/notes/graph-sessions")[args.case]
-    doc = source.replace(b"provider:deep_agents@1", b"provider:deep_agents@0.7.43").replace(
-        b"model:scripted@1", b"model:session2-map@1"
-    )
     try:
-        if args.case == "map-finish":
-            doc = doc.replace(b"max_concurrency: 2", b"max_concurrency: 3")
-        if args.arm == "scope-start-replay":
-            variant = yaml.safe_load(doc)
-            fan = next(s for s in variant["workflow"]["stages"] if s["kind"] == "map")
-            fan["own_scope"] = True
-            doc = yaml.safe_dump(variant, sort_keys=False).encode()
-        if args.arm.startswith("stagger-"):
-            variant = yaml.safe_load(
-                doc.replace(b"model:session2-map@1", b"model:session2-stagger@1")
-            )
-            fan = next(s for s in variant["workflow"]["stages"] if s["kind"] == "map")
-            fan["stagger"] = args.arm != "stagger-off"
-            fan["body"][0]["instruction"] += "\n" + (
-                "Read the complete item and preserve its original key. " * 24
-            )
-            doc = yaml.safe_dump(variant, sort_keys=False).encode()
-        if args.arm in {
-            "empty-first",
-            "empty-quorum",
-            "percent29",
-            "percent30",
-            "zero-tolerance",
-            "encoded",
-            "duplicate",
-            "duplicate-output",
-            "tolerate",
-        }:
-            variant = yaml.safe_load(doc)
-            fan = next(s for s in variant["workflow"]["stages"] if s["kind"] == "map")
-            if args.arm.startswith("empty-"):
-                fan["complete_when"] = (
-                    "first_accepted" if args.arm == "empty-first" else {"quorum": 2}
-                )
-            elif args.arm.startswith("percent"):
-                fan.update(
-                    over=[{"key": f"k{i}"} for i in range(10)],
-                    max_items=10,
-                    complete_when="all",
-                    tolerate_failures={"percent": int(args.arm[-2:])},
-                )
-            elif args.arm == "zero-tolerance":
-                fan["tolerate_failures"] = 0
-            elif args.arm == "encoded":
-                fan["over"] = [{"key": k} for k in ["é", "a:b", "a/b"]]
-            elif args.arm == "duplicate":
-                fan["over"] = [{"key": "x"}, {"key": "x"}]
-            elif args.arm == "duplicate-output":
-                variant["workflow"]["stages"].insert(
-                    0,
-                    {
-                        "key": "plan",
-                        "kind": "agent",
-                        "instruction": "Submit the fixture items.",
-                        "outputs": [
-                            {"name": "items", "form": "collection", "schema": "schema:sdk@1"}
-                        ],
-                    },
-                )
-                fan["over"] = "plan.items"
-            elif args.arm == "tolerate":
-                fan.update(
-                    complete_when={"deadline": "15s"},
-                    tolerate_failures={"percent": 100},
-                    max_concurrency=1,
-                )
-            doc = yaml.safe_dump(variant, sort_keys=False, allow_unicode=True).encode()
-        if args.case == "subgraph-inline-planned":
-            doc = doc.replace(b"schema:planned@1", b"schema:planned@1.1")
-            if args.arm == "widen":
-                variant = yaml.safe_load(doc)
-                group = variant["workflow"]["stages"]
-                group[0]["body"][0]["environment"] = {"capabilities": ["skill:extra@1"]}
-                next(s for s in group if s["key"] == "installed")["environment"] = {
-                    "capabilities": []
-                }
-                doc = yaml.safe_dump(variant, sort_keys=False).encode()
-        if args.case == "map-wide":
-            doc = doc.replace(b"model:session2-map@1", b"model:session2-wide@1")
+        doc = map_document(args, source)
         dest = out / "checks" / uuid4().hex / args.case
         check(author, source, dest, "source")
         reply = check(author, doc, dest, "installed")

@@ -128,7 +128,7 @@ def correct(author, target, value):
     }
 
 
-def exercise(owner, author, args):
+def exercise(owner, author, args, *, observer=None):
     proof = {}
     expected = ["source-" + uuid4().hex, "source-" + uuid4().hex]
     armed, reached, release = [
@@ -173,7 +173,7 @@ def exercise(owner, author, args):
             save(args.out / "wait.json", proof)
             markers = [expected[0]] * 4
             if args.steer:
-                commands = []
+                changes = []
                 for i in (0, 2):
                     markers[i] = "correction-" + uuid4().hex
                     target = {
@@ -182,9 +182,15 @@ def exercise(owner, author, args):
                         "attempt": 1,
                         "generation": 1,
                     }
-                    commands.append(correct(author, target, markers[i]))
+                    changes.append((target, markers[i]))
+                if observer:
+                    commands = observer.concurrent(author, changes)
+                else:
+                    commands = [correct(author, target, value) for target, value in changes]
                 proof["commands"] = commands
                 save(args.out / "commands.json", commands)
+            if observer:
+                observer.live(owner, primary)
             if args.barrier:
                 deadline = time.monotonic() + 50
                 while not (args.out / "continue").is_file():
@@ -205,6 +211,8 @@ def exercise(owner, author, args):
             results = [reopen(owner, run, f"read{i}", "answer") for i in range(len(answers))]
             require([v for _, v in results] == answers, "Crossed or lost context")
             proof[run] = results
+        if observer:
+            observer.ended(owner, primary)
         proof["runs"] = runs
         save(args.out / "result.json", proof)
         print("verified", *runs, flush=True)

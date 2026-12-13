@@ -318,7 +318,7 @@ async def serve(settings: ProcessSettings) -> int:
                 PostgresComputeCache(pool),
                 run_bounded,
                 {"map": map_outputs, "loop": loop_outputs, "subgraph": subgraph_outputs},
-                IdempotentEffects(pool, os.environ.get("MC_EFFECT_TARGETS_FILE")).deliver,
+                IdempotentEffects(pool, settings.values.get("MC_EFFECT_TARGETS_FILE")).deliver,
                 knowledge_stage(settings, custody),
             )
         )
