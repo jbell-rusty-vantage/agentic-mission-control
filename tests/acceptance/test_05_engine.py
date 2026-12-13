@@ -138,11 +138,11 @@ def test_ac_1_f0_from_start_to_end(watched_f0):
 
 
 def test_ac_2_accepted_f1(tmp_path, engine_run_ids):
-    engine_run_ids.add(UUID(f1_path(tmp_path, True)))
+    f1_path(tmp_path, True, engine_run_ids)
 
 
 def test_ac_3_rejected_f1(tmp_path, engine_run_ids):
-    engine_run_ids.add(UUID(f1_path(tmp_path, False)))
+    f1_path(tmp_path, False, engine_run_ids)
 
 
 def assert_run_rows(env, seal):

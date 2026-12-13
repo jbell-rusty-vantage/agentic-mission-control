@@ -4,6 +4,7 @@ import asyncio
 import json
 import shutil
 from pathlib import Path
+from uuid import UUID
 
 import yaml
 from tests.acceptance.engine_recovery_walks import history
@@ -61,7 +62,7 @@ def f1_walk():
     )
 
 
-def f1_path(folder: Path, accepted: bool):
+def f1_path(folder: Path, accepted: bool, engine_run_ids: set[UUID]):
     seed = folder / "seed"
     shutil.copytree(FIXTURES / "seed_f1", seed)
     if not accepted:
@@ -76,8 +77,10 @@ def f1_path(folder: Path, accepted: bool):
         walk = f1_walk()
         scope = walk.inputs["scope"]
         seal = launch(walk)
-        wait_for_end(walk, seal, accepted=accepted)
         run = seal["run_id"]
+        # AC-11 must check the journal even when a later delivery assertion fails.
+        engine_run_ids.add(UUID(run))
+        wait_for_end(walk, seal, accepted=accepted)
         units = {
             u["address"]: u for u in walk.reply(walk.request("run_units", {"run_id": run}))["units"]
         }

@@ -323,6 +323,10 @@ def run(args, out, owner, author, doc, reply, *, port=None, observer=None, gatew
                     raise
                 time.sleep(1)
                 continue
+            # The last unit may settle between pagination and run_show. An ended run
+            # has an immutable frontier, so take the final pages from that frontier.
+            if view["status"] == "ended":
+                units = list(pages(client.read, run_id, "run_units", "units"))
             states = {row["address"]: row["status"] for row in units}
             if states != last:
                 if args.case == "map-wide":
