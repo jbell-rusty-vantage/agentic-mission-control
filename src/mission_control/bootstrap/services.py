@@ -427,5 +427,6 @@ def build_dispatcher(operations: Operations, services: Services) -> OperationDis
         services.verifier,
         {},
         (services.grants,),
+        read_contract=services.contract.contract_version,
         production=services.settings.production,
     )

@@ -74,6 +74,12 @@ The opening message gives the exact handle. Read with `open_reference` starting 
 
 Send one complete value per output per turn. Multiple simultaneous submissions to the same output receive repairable refusals. Independent outputs can be submitted together. A later revision replaces the previous value.
 
+Check the orchestration database reported by `system_status` before offering recovery.
+The API requires SQL 2.1.6 for the probe (pending-stop fence) and 2.1.8 for retry
+(matching fault hold). Missing versions and unsupported installations refuse before
+the handler. Neither action is an agent tool. A domain database behind KS can
+still use MC SQL 2.1.0 independently. No published minimum or archive changed.
+
 When a top-level effect is waiting with detail `uncertain`, the run sponsor can use [Check an uncertain effect](operations/control.md#control_probe_effect) with the displayed attempt and position. A duplicate returns the original scheduling receipt. A new attempt checks the same supplier key by status lookup. The old attempt and its fault stay in the record. A missing confirmation keeps dependents blocked. A stop request fences new lookups and handoffs.
 
 ### Retry an isolated agent after a fault

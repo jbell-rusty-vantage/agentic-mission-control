@@ -312,7 +312,9 @@ def document_of(call: Mapping[str, Any]) -> bytes | None:
     return None
 
 
-async def run_case(case: Case, seen: Seen) -> tuple[str, dict[str, Any] | None, Any]:
+async def run_case(
+    case: Case, seen: Seen, *, read_contract: Any = None
+) -> tuple[str, dict[str, Any] | None, Any]:
     now = datetime.fromisoformat(case.get("now", NOW))
     kinds = {item["code"]: item["kind"] for item in case.get("codes", [])}
     call = case.get("call", {})
@@ -352,7 +354,9 @@ async def run_case(case: Case, seen: Seen) -> tuple[str, dict[str, Any] | None, 
         seen.waits.append(seconds)
 
     guards = tuple(Guard(i, g, seen, kinds) for i, g in enumerate(case.get("guards", [])))
-    dispatcher = OperationDispatcher(operations, verifier, earlier, guards, wait=wait)
+    dispatcher = OperationDispatcher(
+        operations, verifier, earlier, guards, wait=wait, read_contract=read_contract
+    )
     presented = Presented(
         token=mint(case, now),
         transport=call.get("transport", "api"),
@@ -606,3 +610,40 @@ async def test_needs_by_kind_are_checked_once_the_request_is_read(kind: str, ref
         assert result.refusals == () and result.reply is not None
         return
     assert [refusal.code for refusal in result.refusals] == ["CONFIRMATION_REQUIRED"]
+
+
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [
+        (None, ()),
+        ("dev", ()),
+        ("2.1.0", ()),
+        ("2.1.5", ()),
+        ("2.1.6", ("control_probe_effect",)),
+        ("2.1.7", ("control_probe_effect",)),
+        ("2.1.8", ("control_probe_effect", "control_retry_agent")),
+        ("3.0.0", ()),
+    ],
+)
+async def test_recovery_offer_matches_handler_access(
+    version: str | None, expected: tuple[str, ...]
+) -> None:
+    from mission_control.domain.surface.compatibility import recovery_controls
+
+    async def observe() -> str | None:
+        return version
+
+    assert recovery_controls(version) == expected
+    for name in ("control_probe_effect", "control_retry_agent"):
+        case: Case = {
+            "entries": [{"name": name, "mode": "act", "handler": [{"reply": {"ok": True}}]}],
+            "call": {"name": name, "mode": "act"},
+        }
+        seen = Seen()
+        _, answer, _ = await run_case(case, seen, read_contract=observe)
+        assert answer is not None
+        if name in expected:
+            assert seen.calls == 1
+        else:
+            assert seen.calls == 0
+            assert answer["refusals"][0]["code"] == "OPERATION_UNKNOWN"

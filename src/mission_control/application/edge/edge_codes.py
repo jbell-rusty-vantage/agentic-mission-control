@@ -51,6 +51,10 @@ WHY: Mapping[str, str] = MappingProxyType(
         "not_self": "This is done by a person for themself, with no agent acting for them.",
         # by code: an act a person confirms on its page (a spec's `needs` `fresh_passkey`)
         "CONFIRMATION_REQUIRED": "The act was sent without a passkey confirmation from its page.",
+        "unsupported_control": (
+            "This action needs control database {minimum} or later in the served range. "
+            "The installation reports {version}. Refresh system_status before retrying."
+        ),
         "OPERATION_UNKNOWN": "No operation of that name can be called this way.",
         # by reason (2026-12-10: the coordinator sent an act to /v1/reads and was not told which)
         "wrong_mode": (

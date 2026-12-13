@@ -8,7 +8,24 @@ Spec: SD-172.
 from collections.abc import Mapping
 
 from mission_control.domain.surface.edge_types import EntryFacts, JsonValue, RegistrySnapshot
+from mission_control.domain.surface.operation_registry import version_triple
 from mission_control.domain.surface.registry_json import canonical_json
+from mission_control.release import CONTRACT_BELOW
+
+# The first probe lacked the pending-stop fence. The first retry failed to
+# supersede its own hold. Presence of a SQL function alone is insufficient.
+RECOVERY_MINIMUM = {
+    "control_probe_effect": (2, 1, 6),
+    "control_retry_agent": (2, 1, 8),
+}
+
+
+def recovery_controls(contract: str | None) -> tuple[str, ...]:
+    """Return schema-supported controls. Person, sponsor and target checks still apply."""
+    version = version_triple(contract) if contract else None
+    if version is None or version >= CONTRACT_BELOW:
+        return ()
+    return tuple(name for name, floor in RECOVERY_MINIMUM.items() if floor <= version)
 
 
 def _properties(schema: Mapping[str, JsonValue]) -> Mapping[str, JsonValue]:

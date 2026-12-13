@@ -6,6 +6,7 @@ home that is none of the six others (a future `system_whoami` or `system_operati
 """
 
 from mission_control.application.edge.show_status import ShowStatusReply, ShowStatusRequest
+from mission_control.domain.surface.compatibility import recovery_controls
 from mission_control.domain.surface.edge_types import Hash
 from mission_control.domain.surface.operation_spec import (
     Example,
@@ -20,7 +21,7 @@ def render_status(reply: ShowStatusReply) -> Rendered:
     headline = (
         "Mission Control is up" if not down else f"Mission Control is degraded: {', '.join(down)}"
     )
-    lines = (
+    lines: tuple[str, ...] = (
         f"release {reply.release} (oldest client served: {reply.oldest_client})",
         f"database contract {reply.contract_version or 'unknown'}",
         "reachable: "
@@ -30,6 +31,9 @@ def render_status(reply: ShowStatusReply) -> Rendered:
         f"registry {reply.registry_hash}",
         "production" if reply.production else "not production (scripted models allowed)",
     )
+    supported = recovery_controls(reply.contract_version)
+    if supported:
+        lines += ("Sponsor API support (requires authorization): " + ", ".join(supported),)
     return Rendered(headline, lines, ("catalog_orient",))
 
 

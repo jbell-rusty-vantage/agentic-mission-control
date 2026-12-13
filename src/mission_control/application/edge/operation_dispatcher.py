@@ -29,7 +29,11 @@ from mission_control.application.edge.request_parse import (
     parse_refusal,
 )
 from mission_control.application.edge.request_verifier import RequestVerifier
-from mission_control.domain.surface.compatibility import changed_since
+from mission_control.domain.surface.compatibility import (
+    RECOVERY_MINIMUM,
+    changed_since,
+    recovery_controls,
+)
 from mission_control.domain.surface.edge_types import (
     CallContext,
     DispatchResult,
@@ -135,6 +139,7 @@ class OperationDispatcher:
         *,
         wait: Callable[[float], Awaitable[None]] | None = None,
         production: bool = True,
+        read_contract: Callable[[], Awaitable[str | None]] | None = None,
     ) -> None:
         """Bind the operations and the checks that run before their handlers.
 
@@ -144,6 +149,7 @@ class OperationDispatcher:
             earlier: Earlier releases' snapshots, by release, for `CLIENT_CONTRACT_CHANGED`.
             guards: Checks other specifications register; each can only refuse.
             wait: How a passing fault is waited out between tries (tests give their own).
+            read_contract: Read the live control store only for a version-dependent action.
             production: Whether the installation is marked for production; outside it a
                 `self_outside_production` need lets a person as themself meet `fresh_passkey`.
         """
@@ -153,6 +159,7 @@ class OperationDispatcher:
         self._guards = guards
         self._wait = wait
         self._production = production
+        self._read_contract = read_contract
 
     async def dispatch(
         self,
@@ -310,6 +317,20 @@ class OperationDispatcher:
             refusal = await guard.allows(call, operation, request)
             if refusal is not None:
                 raise Refused(refusal)
+
+        if operation.name in RECOVERY_MINIMUM:
+            version = await self._read_contract() if self._read_contract else None
+            if operation.name not in recovery_controls(version):
+                raise Refused(
+                    edge_refusal(
+                        "OPERATION_UNKNOWN",
+                        operation.name,
+                        reason="no_such_name",
+                        why_key="unsupported_control",
+                        version=version or "unknown",
+                        minimum=".".join(map(str, RECOVERY_MINIMUM[operation.name])),
+                    )
+                )
 
     async def _run_handler(
         self, request_id: str, operation: BoundOperation, call: CallContext, request: object
