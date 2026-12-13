@@ -215,6 +215,11 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
     missionctl workflow fit --stage /workflow/stages/frame deployments/workflow-seed/workflows/delegate-call.yml
     {"name": "workflow_fit", "arguments": {"stage": "/workflow/stages/frame", "manifest": "<the text of deployments/workflow-seed/workflows/delegate-call.yml>"}}
 
+**Example: Fit the stage `scan` of the scripted F0 manifest** (expect: reply)
+
+    missionctl workflow fit --stage /workflow/stages/scan tests/tables/compiler/fixtures/manifests/f0.yaml
+    {"name": "workflow_fit", "arguments": {"stage": "/workflow/stages/scan", "manifest": "<the text of tests/tables/compiler/fixtures/manifests/f0.yaml>"}}
+
 On the command line, a reader sees:
 
 ```text

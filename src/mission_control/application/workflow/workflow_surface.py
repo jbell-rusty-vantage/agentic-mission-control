@@ -333,6 +333,12 @@ WORKFLOW_FIT = OperationSpec(
             title="Fit the stage `frame` of delegate-call",
             request={"stage": "/workflow/stages/frame"},
             document=f"{SEED}/delegate-call.yml",
+        ),
+        Example(
+            # The reply the scripted seed's stack gives (`./dev up --seed .../seed_f0`, U19).
+            title="Fit the stage `scan` of the scripted F0 manifest",
+            request={"stage": "/workflow/stages/scan"},
+            document="tests/tables/compiler/fixtures/manifests/f0.yaml",
             reply=lambda: FitReply(
                 lines=(
                     FitLine(
@@ -344,6 +350,7 @@ WORKFLOW_FIT = OperationSpec(
                 ),
                 trimmed=0,
                 table_version="sha256:0813…",
+                stamp="f64a4f…",
             ),
         ),
     ),
