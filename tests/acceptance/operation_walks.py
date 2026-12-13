@@ -19,14 +19,15 @@ make or would cost money (`WALK_VALUES`), and holds it to its outcome:
 
 An agent's step is made by the narrowest agent tool profile holding its operation (composer,
 watcher or operator, each its own `./dev agent operation-walk-<profile>`), a person's by the owner.
-Part A walks every example that needs no run (part B, the run's examples, follows). The walk
-holds the stack's claim while it runs.
+Part A walks every example that needs no run; part B launches the scripted F0 manifest on the
+`seed_f0` stack (no model cost), approves it as the owner, starts it, waits for it to end, then
+walks the run's reads and control. The walk holds the stack's claim while it runs.
 
 A report, one row per example (operation, example, who, surfaces, the outcome on each, the same
 text or why not), is printed and written to `OPERATION_WALK_REPORT` when it is set.
 
 Run, on the stack `./dev up --seed tests/tables/compiler/fixtures/seed_f0` started:
-    uv run --no-sync pytest tests/acceptance/operation_walks.py [-k part_a] -q -s
+    uv run --no-sync pytest tests/acceptance/operation_walks.py [-k part_a|part_b] -q -s
 
 A walk module run by pytest, not a `./dev accept` key (SPEC P-10): no specification owns these
 criteria yet.
@@ -38,6 +39,7 @@ import json
 import os
 import subprocess
 import tempfile
+import time
 from collections.abc import Iterator, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -83,6 +85,8 @@ REPEAT_FLAGS: dict[str, tuple[str, bool]] = {
 # The acts whose audit row the walk reads (SD-136), with the outcome the row records.
 AUDITED = {"catalog_admit": "item_admitted"}
 AGENT = "operation-walk"  # each profile's agent is `operation-walk-<profile>`
+RUN_SECONDS = 120  # how long the scripted run may take to end
+SCRIPTED_MODEL = "model:default@1"  # seed_f0's scripted model: no model is paid for
 
 
 @dataclass
@@ -317,6 +321,26 @@ class OperationWalk:
         else:
             row.text += f"; audit row {AUDITED[name]} (SD-136)"
 
+    # --------------------------------------------------------------------------------- the run
+
+    def wait_for_run_end(self) -> dict[str, Any]:
+        """`run_show` of the walk's run until it says the run ended (polling, at most
+        RUN_SECONDS): the run's reads are stable then."""
+        run_id = self.replies["launch_submit"]["run_id"]
+        deadline = time.monotonic() + RUN_SECONDS
+        while True:
+            message = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "run_show", "arguments": {"run_id": run_id}},
+            }
+            token = self.tokens[f"{self.env['MC_INSTALLATION']}-{AGENT}-watcher"]
+            shown = mcp(self.env, message, token).json()["result"]["structuredContent"]["reply"]
+            if shown["status"] == "ended" or time.monotonic() > deadline:
+                return dict(shown)
+            time.sleep(2)
+
     def report(self) -> str:
         lines = [f"{'#':>2} {'operation':<24} {'who':<16} {'outcome':<34} text / example"]
         for number, row in enumerate(self.rows, 1):
@@ -402,9 +426,14 @@ def walk() -> Iterator[OperationWalk]:
 
 def walk_part(walking: OperationWalk, part_b: bool) -> list[Row]:
     rows = []
+    waited = False
     for step in walking.steps:
         if needs_run(step, walking.steps) != part_b:
             continue
+        if part_b and not waited and "launch_start" in step.after:
+            ended = walking.wait_for_run_end()
+            assert ended["status"] == "ended", ended
+            waited = True
         rows.append(walking.walk(step))
     return rows
 
@@ -423,3 +452,32 @@ def test_part_a_every_example_without_a_run(walk: OperationWalk) -> None:
     rows = walk_part(walk, part_b=False)
     assert rows
     assert not failures(rows), "\n".join(failures(rows))
+
+
+def test_part_b_the_run(walk: OperationWalk) -> None:
+    """Launch F0 (scripted), approve it as the owner, start it; the run's reads once it ended;
+    control; `access_request`; `workflow_publish` of the run's workflow."""
+    prepare_part_b(walk)
+    rows = walk_part(walk, part_b=True)
+    assert rows
+    assert not failures(rows), "\n".join(failures(rows))
+    ended = walk.wait_for_run_end()
+    assert (ended["status"], ended["result"], ended["accepted"]) == ("ended", "completed", True)
+    # No paid model call: every session of the run started on the scripted model.
+    started = [
+        entry["facts"]["model"]
+        for entry in walk.replies["run_entries"]["entries"]
+        if entry["kind"] == "session_started"
+    ]
+    assert started and set(started) == {SCRIPTED_MODEL}, started
+
+
+def prepare_part_b(walking: OperationWalk) -> None:
+    """Compose's check, which part B's submit reads and part A makes, made again over MCP when part
+    B runs alone. Not a row of the report."""
+    if "workflow_compose" in walking.replies:
+        return
+    step = next(s for s in walking.steps if s.name == "workflow_compose")
+    call = request_of(step, walking.replies, walking.made)
+    result = walking.mcp(step, call, f"operation-walk-{walking.stamp}-prepare")
+    walking.keep(step, result["structuredContent"])

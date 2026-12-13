@@ -167,8 +167,14 @@ ACCESS_REQUEST = OperationSpec(
         Example(
             "Ask the person to approve a launch",
             {
-                "operation": "approve",
-                "fields": {"approval_id": "5d0e7a42-1c3b-4e8f-a6d2-9b1f0c2e3d44", "answer": "yes"},
+                "operation": "launch_approve",
+                "fields": {
+                    "approval_id": "5d0e7a42-1c3b-4e8f-a6d2-9b1f0c2e3d44",
+                    "answer": "yes",
+                    "configuration_hash": "sha256:" + "c3d9" * 16,
+                    "plan_hash": "sha256:" + "71fe" * 16,
+                    "renderer_version": 1,
+                },
             },
             after=("launch_submit",),
         ),
@@ -420,6 +426,19 @@ ACCESS_RECORD_GRANT = OperationSpec(
     stores=("functions.set_record_grant",),
     repeat=Repeat("state", "The grant is already as asked.", verified=False),
     features=("mc.observe-explain",),
+    examples=(
+        Example(
+            "Let a watching agent read a run's record",
+            {
+                "run_id": "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10",
+                "reader": "6a1f0c2e-3d44-4e8f-a6d2-5d0e7a429b1f",
+                "prefix": "",
+                "enabled": True,
+                "purpose": "live",
+            },
+            after=("launch_submit",),
+        ),
+    ),
 )
 
 ACCESS_REVOKE_PRINCIPAL = OperationSpec(

@@ -45,8 +45,8 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 **Example: Ask the person to approve a launch** (expect: reply)
 
-    missionctl access request --operation approve --fields '{"approval_id": "5d0e7a42-1c3b-4e8f-a6d2-9b1f0c2e3d44", "answer": "yes"}'
-    {"name": "access_request", "arguments": {"operation": "approve", "fields": {"approval_id": "5d0e7a42-1c3b-4e8f-a6d2-9b1f0c2e3d44", "answer": "yes"}}}
+    missionctl access request --operation launch_approve --fields '{"approval_id": "5d0e7a42-1c3b-4e8f-a6d2-9b1f0c2e3d44", "answer": "yes", "configuration_hash": "sha256:c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9", "plan_hash": "sha256:71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe", "renderer_version": 1}'
+    {"name": "access_request", "arguments": {"operation": "launch_approve", "fields": {"approval_id": "5d0e7a42-1c3b-4e8f-a6d2-9b1f0c2e3d44", "answer": "yes", "configuration_hash": "sha256:c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9c3d9", "plan_hash": "sha256:71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe71fe", "renderer_version": 1}}}
 
 ---
 
@@ -293,6 +293,11 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 Reply fields: `receipt`
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+**Example: Let a watching agent read a run's record** (expect: reply)
+
+    missionctl access record grant --run-id 0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10 --reader 6a1f0c2e-3d44-4e8f-a6d2-5d0e7a429b1f --prefix '' --enabled --purpose live
+    POST /v1/acts/access_record_grant {"run_id": "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10", "reader": "6a1f0c2e-3d44-4e8f-a6d2-5d0e7a429b1f", "prefix": "", "enabled": true, "purpose": "live"}
 
 ---
 

@@ -144,6 +144,17 @@ field, and annotations. Grants are immutable: a scoped credential lives 30 minut
 same name and profile; another profile needs another name. `./dev check surfaces` holds each profile to
 30 tools and 6,000 tokens.
 
+The operation walk proves those pages on the stack: every example of every operation is sent through
+`missionctl` and through `POST /mcp` (an operation on neither through the API), each held to its
+expected reply or refusal code on both, and the two texts held to being the same, `next` syntax apart.
+On a stack `./dev up --seed tests/tables/compiler/fixtures/seed_f0` started (no model cost):
+`uv run --no-sync pytest tests/acceptance/operation_walks.py -k part_a -q -s` walks every example that
+needs no run; `-k part_b` launches the scripted F0 manifest, approves it as the owner, starts it and
+walks the run's reads and control. It prints one row per example (`OPERATION_WALK_REPORT=FILE` writes
+them as JSON). The calls are built by the functions that write the pages, so a page shows what the walk
+sends; the walk's own values (`WALK_VALUES` in `tests/acceptance/support/example_calls.py`) say where it
+sends something else, and why.
+
 Mission Control's own rows are read through its operations (`run_show`, `run_units`, `run_entries`,
 `run_entry`, `launch_approval`), not through `./dev db`: its tables are scoped to a tenant, and the stack's
 admin login holds no grant on them.
