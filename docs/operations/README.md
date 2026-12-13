@@ -9,7 +9,7 @@ sees. The registry's snapshot (`.generated/registry.json`) is the published cont
 
 | Domain | The question it answers | Operations |
 | --- | --- | --- |
-| [Catalog: components and capabilities](catalog.md) | What parts and capabilities exist, and what can each provider do? | 11 |
+| [Catalog: components and capabilities](catalog.md) | What parts and capabilities exist, and what can each provider do? | 13 |
 | [Workflow: compose, check and publish a definition](workflow.md) | Is this workflow definition correct, and what exactly will it use? | 4 |
 | [Launch: seal, approve and start a run](launch.md) | What will this run do and cost, and may it start? | 6 |
 | [Run: inspect a run (reads only)](run.md) | What is this run doing, and what has it produced? | 10 |

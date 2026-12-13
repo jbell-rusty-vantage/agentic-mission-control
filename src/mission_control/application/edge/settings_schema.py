@@ -109,6 +109,7 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_EXPORT_BINDINGS_FILE": PATH_FORM,
     "MC_NOTEBOOK_BINDING_FILE": PATH_FORM,
     "MC_PROVIDER_TABLE_DIR": PATH_FORM,
+    "MC_IMPORT_SOURCES_FILE": PATH_FORM,
     "MC_OBJECT_STORAGE_REGION": TEXT_FORM,
     "MC_OBJECT_STORAGE_BUCKET": SettingForm(
         lambda value: bool(BUCKET.match(value)), "a bucket's name"
@@ -168,6 +169,7 @@ MAY_BE_ABSENT = frozenset(
         "MC_EXIT_AUTHORITY_CERT_FILE",
         "MC_SECRETS_KEY_FILE",
         "MC_LANGSMITH_ENDPOINT",
+        "MC_IMPORT_SOURCES_FILE",
     }
 )
 OBJECT_STORAGE = (
@@ -201,6 +203,7 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         "MC_EXPORT_BINDINGS_FILE",
         "MC_SEED_DIR",
         "MC_PROVIDER_TABLE_DIR",
+        "MC_IMPORT_SOURCES_FILE",
         "MC_ISSUER",
         "MC_ISSUER_JWKS",
         "MC_INSTALLATION_FILE",

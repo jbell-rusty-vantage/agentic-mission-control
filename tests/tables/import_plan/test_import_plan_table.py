@@ -6,7 +6,7 @@ expected value.
 
 The groups:
 
-- `plan`: `skills` (each `{id, version, files, unreadable?}`), `collection`, `production`; then
+- `plan`: `skills` (each `{id, version, files, unread?}`), `collection`, `production`; then
   `planned` (each `{ref, files, hash?, code?, reason?, body?}`; `body` is the planned document's
   body, when the item is ready to put).
 - `request_id`: `request_id` and `ref`; then `item_request_id`.
@@ -47,7 +47,7 @@ def test_import_plan_case(path: Path) -> None:
                 id=skill["id"],
                 version=skill["version"],
                 files=skill["files"],
-                unreadable=skill.get("unreadable"),
+                unread=skill.get("unread"),
             )
             for skill in case["skills"]
         ]

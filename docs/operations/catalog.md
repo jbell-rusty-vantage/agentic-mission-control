@@ -12,9 +12,11 @@
 | [`catalog_show`](#catalog_show) | read | reads | agent, person, run | api, cli, mcp | Show one catalog item: its state, flags, hash, tool names and body within a budget. |
 | [`catalog_list`](#catalog_list) | read | reads | agent, person, run | api, cli, mcp | List catalog items by kind and state, one line for each version, in pages. |
 | [`catalog_put`](#catalog_put) | act | external | agent, person | api, cli, mcp | Put a catalog item version from an item file. An existing version never changes. |
+| [`catalog_import`](#catalog_import) | act | writes | agent, person | api, cli, mcp | Copy a configured source's skills into the catalog as pinned versions. |
 | [`catalog_retire`](#catalog_retire) | act | destructive | person only | api, cli, mcp | Retire one version of a catalog item. New drafts can no longer name it. |
 | [`catalog_revoke`](#catalog_revoke) | act | destructive | person only | api, cli, mcp | Mark one catalog version as revoked so future drafts and runs cannot use it. |
 | [`catalog_approve_tools`](#catalog_approve_tools) | act | external | person only | api, cli, mcp | Pin what a remote MCP server serves now as its approved tool definitions. |
+| [`catalog_admit`](#catalog_admit) | act | writes | person only | api, cli, mcp | Admit a version an agent put or imported, so that runs may use it. |
 | [`catalog_providers`](#catalog_providers) | read | reads | agent, person, run | api, cli, mcp | List the agent providers this installation knows, each with its pin and capability counts by level. |
 | [`catalog_provider_show`](#catalog_provider_show) | read | reads | agent, person, run | api, cli, mcp | Show what one provider (e.g. deep_agents) can do: each capability and its level, counted by level and group. |
 
@@ -423,6 +425,67 @@ request id: <request id>
 
 ---
 
+## catalog_import
+
+**Import skills from a source.** Copy a configured source's skills into the catalog as pinned versions.
+
+*Use when:* A source such as Knowledge Services published skills; `dry_run` first shows what would be put.
+
+- **Mode / effect:** act / writes
+- **Who:** agent, person
+- **CLI:** `missionctl catalog import --source <source> [--items <items>] [--dry-run]`
+- **MCP tool:** `catalog_import` (group `catalog`)
+- **HTTP:** `POST /v1/acts/catalog_import`
+- **Acts on:** a import_source, named by `source`
+- **Database contract:** `functions.catalog_item_granted`, `functions.put_catalog_item`, `internal.write_audit_row`, `internal.bump_catalog_generation`, `functions.tenant_application`
+- **Repeating it** (by content): Every line `unchanged`. Each item is put under a request id derived from yours and its ref, so each item has its own audit row and a repeat lands on the same rows.
+
+| Request field | Type | Required | Limits | What it means |
+| --- | --- | --- | --- | --- |
+| `source` | string | yes | the name of a source this installation is configured with | A source this installation is configured with, e.g. knowledge_services. |
+| `items` | list of string | no | a list of 0 to 64 items | Only these skill ids; empty means every skill the source offers. |
+| `dry_run` | boolean | no | - | true: check every item and write nothing. |
+
+Reply fields: `source`, `format`, `collection`, `dry_run`, `admitted`, `lines`, `would_put`, `put`, `unchanged`, `refused`, `generation`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `IMPORT_SOURCE_UNKNOWN` | It names no source this installation is configured with and can read now. | Name one of the configured sources the refusal lists; if it lists this one, its files cannot be read now: ask the installation's operator |
+
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+**Example: Dry run of Knowledge Services** (expect: reply)
+
+    missionctl catalog import --source knowledge_services --dry-run
+    {"name": "catalog_import", "arguments": {"source": "knowledge_services", "dry_run": true}}
+
+On the command line, a reader sees:
+
+```text
+Dry run of knowledge_services: 1 item(s) would be put, 0 refused. Nothing was written.
+  would_put  skill:knowledge-db@1.1.0                             1 file(s), 7,890 bytes
+next:
+  missionctl catalog import --source knowledge_services
+request id: <request id>
+```
+
+Over MCP, a reader sees:
+
+```text
+Dry run of knowledge_services: 1 item(s) would be put, 0 refused. Nothing was written.
+  would_put  skill:knowledge-db@1.1.0                             1 file(s), 7,890 bytes
+next:
+  catalog_import source=knowledge_services
+request id: <request id>
+```
+
+**Example: A source this installation is not configured with** (expect: IMPORT_SOURCE_UNKNOWN)
+
+    missionctl catalog import --source somewhere_else --dry-run
+    {"name": "catalog_import", "arguments": {"source": "somewhere_else", "dry_run": true}}
+
+---
+
 ## catalog_retire
 
 **Retire a component version.** Retire one version of a catalog item. New drafts can no longer name it.
@@ -542,6 +605,63 @@ Reply fields: `ref`, `definitions_hash`, `generation`, `changed`
 | `REMOTE_SERVER_UNREADABLE` | Its tool definitions are pinned from what it serves. | Try again; check the URL and the header's secret; or put the item with its tool_definitions |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+---
+
+## catalog_admit
+
+**Admit a component version.** Admit a version an agent put or imported, so that runs may use it.
+
+*Use when:* An agent put or imported an item and you have read it (catalog_show).
+
+- **Mode / effect:** act / writes
+- **Who:** person only
+- **CLI:** `missionctl catalog admit --ref <ref>`
+- **MCP tool:** `catalog_admit` (group `catalog`)
+- **HTTP:** `POST /v1/acts/catalog_admit`
+- **Acts on:** a catalog_item, named by `ref`
+- **Database contract:** `functions.read_catalog_items`, `functions.admit_catalog_item`, `internal.write_audit_row`, `internal.bump_catalog_generation`
+- **Repeating it** (by state): The same reply with `changed: false`.
+
+| Request field | Type | Required | Limits | What it means |
+| --- | --- | --- | --- | --- |
+| `ref` | string | yes | an exact ref `kind:item@version` (not `@latest`) | The exact version: `kind:item@version`. |
+
+Reply fields: `ref`, `admitted`, `generation`, `changed`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `ITEM_INVALID` | An item file is one YAML document with the keys ref, body, runnable and tool_definitions, and each request field has the values its operation states. | Correct the file, or the request field the reason names |
+| `ITEM_NOT_FOUND` | It names nothing in this tenant's catalog. | Name an item catalog_list shows |
+| `ITEM_ACT_REFUSED` | An item is retired by its publisher or the installation's owner, and revoked or re-pinned by the owner. | Ask the installation's owner |
+| `ITEM_STATE_REFUSED` | A revoked item stays revoked, and no operation returns an item to active. | Put a new version |
+
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+**Example: Admit an imported skill** (expect: reply)
+
+    missionctl catalog admit --ref skill:knowledge-research@1.1.0
+    {"name": "catalog_admit", "arguments": {"ref": "skill:knowledge-research@1.1.0"}}
+
+On the command line, a reader sees:
+
+```text
+Admitted skill:knowledge-research@1.1.0
+  catalog generation c1f0e5
+next:
+  missionctl catalog show --ref skill:knowledge-research@1.1.0
+request id: <request id>
+```
+
+Over MCP, a reader sees:
+
+```text
+Admitted skill:knowledge-research@1.1.0
+  catalog generation c1f0e5
+next:
+  catalog_show ref=skill:knowledge-research@1.1.0
+request id: <request id>
+```
 
 ---
 

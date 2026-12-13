@@ -5,9 +5,10 @@ An item is an immutable version addressed by a ref such as `skill:tavily-researc
 Putting a different body requires a new version; retirement and revocation change its state.
 
 Discover with catalog_orient, catalog_find, catalog_describe, catalog_show and catalog_list.
-Author with catalog_put. Govern versions with catalog_retire, catalog_revoke and
-catalog_approve_tools. Read the provider table the process loaded with catalog_providers and
-catalog_provider_show. U20 adds import and admission.
+Author with catalog_put, or copy a configured source's skills with catalog_import. Govern versions
+with catalog_retire, catalog_revoke, catalog_approve_tools and catalog_admit (a person admits what
+an agent put or imported). Read the provider table the process loaded with catalog_providers and
+catalog_provider_show.
 Materialization reads these specs, and the handlers and services use their request and reply types.
 """
 
@@ -16,11 +17,13 @@ from dataclasses import dataclass
 from typing import Literal
 
 from mission_control.domain.catalog.catalog_items import EXACT_REF_PATTERN, ITEM_KINDS
+from mission_control.domain.catalog.import_plan import SOURCE_NAME_PATTERN
 from mission_control.domain.engine.compiler.compile_types import CellLevel
 from mission_control.domain.search.provider_table import GROUPS
 from mission_control.domain.surface.constraints import GivenWith, Length, OneOf, Pattern, Range
 from mission_control.domain.surface.edge_types import JsonValue, PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
+    Completion,
     Example,
     OperationSpec,
     Page,
@@ -68,6 +71,12 @@ PROVIDER_PAGE_MOST = 100
 # A provider's name, with or without `provider:`, or a capability key (the `after` cursors); the
 # shipped table's longest is under 40 characters.
 PROVIDER_NAME_CHARS = 160
+# A source's name, as the sources file spells it: the import plan's one grammar.
+SOURCE_NAME = Pattern(
+    SOURCE_NAME_PATTERN, "the name of a source this installation is configured with"
+)
+# One import names at most this many skill ids; Knowledge Services offers 11.
+IMPORT_ITEMS_MOST = 64
 
 # Keep orient and describe previews short when the catalog holds many rows or long documents.
 _KIND_PREVIEW = 12
@@ -82,6 +91,8 @@ _VERSION_PREVIEW = 19
 
 
 Family = Literal["component", "tool", "capability", "workflow", "example"]
+# What became of one item of an import.
+ImportOutcome = Literal["would_put", "put", "unchanged", "refused"]
 Group = Literal["none", "item"]
 
 
@@ -132,6 +143,55 @@ class ApproveDefinitionsReply:
 
     ref: str
     definitions_hash: str
+    generation: str
+    changed: bool
+
+
+@dataclass(frozen=True)
+class ImportRequest:
+    """The configured source to import from, the item ids to keep, and whether to write."""
+
+    source: str
+    items: tuple[str, ...] = ()
+    dry_run: bool = False
+
+
+@dataclass(frozen=True)
+class ImportLine:
+    """One item of an import: what happened to it, its hash and size, or why it was refused."""
+
+    ref: str
+    outcome: ImportOutcome
+    hash: str | None
+    files: int
+    size: int  # bytes of the item document
+    code: str | None  # the refusal's code when the outcome is "refused"
+    reason: str | None
+
+
+@dataclass(frozen=True)
+class ImportReply:
+    """Each item's line and the counts; `admitted` is false when an agent imported."""
+
+    source: str
+    format: str  # what the source says of itself, e.g. knowledge-skill-catalog/v2
+    collection: str  # the collection each item names in its `source`
+    dry_run: bool
+    admitted: bool
+    lines: tuple[ImportLine, ...]
+    would_put: int
+    put: int
+    unchanged: int
+    refused: int
+    generation: str | None  # the catalog generation after the last put; None when none was put
+
+
+@dataclass(frozen=True)
+class AdmitReply:
+    """The admitted version and whether this call admitted it."""
+
+    ref: str
+    admitted: bool
     generation: str
     changed: bool
 
@@ -622,6 +682,53 @@ def render_approved_tools(reply: ApproveDefinitionsReply) -> Rendered:
     )
 
 
+def render_import(reply: ImportReply) -> Rendered:
+    """Report each item of an import or a dry run, and who must admit what an agent imported.
+
+    Args:
+        reply: The import's lines and counts.
+
+    Returns:
+        The text and suggested next calls for display.
+    """
+    lines = tuple(
+        f"{line.outcome:<10} {line.ref:<52} {line.files} file(s), {line.size:,} bytes"
+        + (f"  {line.code} ({line.reason})" if line.code else "")
+        for line in reply.lines
+    )
+    if reply.dry_run:
+        headline = (
+            f"Dry run of {reply.source}: {reply.would_put} item(s) would be put, "
+            f"{reply.refused} refused. Nothing was written."
+        )
+        return Rendered(headline, lines, (f"catalog_import source={reply.source}",))
+    headline = (
+        f"Imported from {reply.source}: {reply.put} put, {reply.unchanged} unchanged, "
+        f"{reply.refused} refused"
+    )
+    if reply.admitted:
+        return Rendered(headline, lines, (f"catalog_find collection={reply.collection}",))
+    lines += (
+        "not admitted: a person must admit each item (catalog_admit) before a run can use it",
+    )
+    return Rendered(headline, lines, ("catalog_list kind=skill state=active",))
+
+
+def render_admit(reply: AdmitReply) -> Rendered:
+    """Report whether this call admitted the version.
+
+    Args:
+        reply: The admitted version and whether this call changed it.
+
+    Returns:
+        The text and suggested next calls for display.
+    """
+    headline = f"Admitted {reply.ref}" if reply.changed else f"{reply.ref} was already admitted"
+    return Rendered(
+        headline, (f"catalog generation {reply.generation}",), (f"catalog_show ref={reply.ref}",)
+    )
+
+
 def _counts(counts: Mapping[str, int]) -> str:
     """`absent 7, emulated 12, native 3`: counts by name, in name order."""
     return ", ".join(f"{name} {count}" for name, count in sorted(counts.items()))
@@ -1085,6 +1192,87 @@ CATALOG_PUT = OperationSpec(
 )
 
 
+CATALOG_IMPORT = OperationSpec(
+    name="catalog_import",
+    title="Import skills from a source",
+    status="new",
+    mode="act",
+    request=ImportRequest,
+    reply=ImportReply,
+    callers=PEOPLE_AND_AGENTS,
+    surfaces=EVERYWHERE,
+    summary="Copy a configured source's skills into the catalog as pinned versions.",
+    use_when="A source such as Knowledge Services published skills; `dry_run` first shows what "
+    "would be put.",
+    field_notes={
+        "source": "A source this installation is configured with, e.g. knowledge_services.",
+        "items": "Only these skill ids; empty means every skill the source offers.",
+        "dry_run": "true: check every item and write nothing.",
+    },
+    constraints={
+        "source": (SOURCE_NAME,),
+        "items": (Length(0, IMPORT_ITEMS_MOST, "items"),),
+    },
+    effect="writes",
+    refuses=("IMPORT_SOURCE_UNKNOWN",),
+    render=render_import,
+    resource=("import_source", "source"),
+    stores=(
+        "functions.catalog_item_granted",
+        "functions.put_catalog_item",
+        "internal.write_audit_row",
+        "internal.bump_catalog_generation",
+        "functions.tenant_application",
+    ),
+    services=("filesystem",),
+    repeat=Repeat(
+        "content",
+        "Every line `unchanged`. Each item is put under a request id derived from yours and its "
+        "ref, so each item has its own audit row and a repeat lands on the same rows.",
+        derives=("one request id per item",),
+    ),
+    completion=Completion(
+        "now",
+        says="Items an agent imports are not admitted: a person admits each one (catalog_admit) "
+        "before a run can use it.",
+    ),
+    features=FEATURES,
+    examples=(
+        Example(
+            "Dry run of Knowledge Services",
+            {"source": "knowledge_services", "dry_run": True},
+            reply=lambda: ImportReply(
+                source="knowledge_services",
+                format="knowledge-skill-catalog/v2",
+                collection="knowledge-services",
+                dry_run=True,
+                admitted=False,
+                lines=(
+                    ImportLine(
+                        ref="skill:knowledge-db@1.1.0",
+                        outcome="would_put",
+                        hash="sha256:3f1c…",
+                        files=1,
+                        size=7_890,
+                        code=None,
+                        reason=None,
+                    ),
+                ),
+                would_put=1,
+                put=0,
+                unchanged=0,
+                refused=0,
+                generation=None,
+            ),
+        ),
+        Example(
+            "A source this installation is not configured with",
+            {"source": "somewhere_else", "dry_run": True},
+            expect="IMPORT_SOURCE_UNKNOWN",
+        ),
+    ),
+)
+
 _GOVERN_NOTE = {"ref": "The exact version: `kind:item@version`."}
 
 CATALOG_RETIRE = OperationSpec(
@@ -1195,6 +1383,48 @@ CATALOG_APPROVE_TOOLS = OperationSpec(
         "The same reply with `changed: false` while the server still serves the same tools.",
     ),
     features=FEATURES,
+)
+
+CATALOG_ADMIT = OperationSpec(
+    name="catalog_admit",
+    title="Admit a component version",
+    status="new",
+    mode="act",
+    request=ItemRefRequest,
+    reply=AdmitReply,
+    callers=frozenset({"person"}),
+    person_only=True,
+    surfaces=EVERYWHERE,
+    summary="Admit a version an agent put or imported, so that runs may use it.",
+    use_when="An agent put or imported an item and you have read it (catalog_show).",
+    field_notes=_GOVERN_NOTE,
+    constraints={
+        "ref": (EXACT_REF,),
+    },
+    effect="writes",
+    refuses=("ITEM_INVALID", "ITEM_NOT_FOUND", "ITEM_ACT_REFUSED", "ITEM_STATE_REFUSED"),
+    render=render_admit,
+    resource=ITEM,
+    stores=(
+        "functions.read_catalog_items",
+        "functions.admit_catalog_item",
+        "internal.write_audit_row",
+        "internal.bump_catalog_generation",
+    ),
+    repeat=Repeat("state", "The same reply with `changed: false`."),
+    features=FEATURES,
+    examples=(
+        Example(
+            "Admit an imported skill",
+            {"ref": "skill:knowledge-research@1.1.0"},
+            reply=lambda: AdmitReply(
+                ref="skill:knowledge-research@1.1.0",
+                admitted=True,
+                generation="c1f0e5",
+                changed=True,
+            ),
+        ),
+    ),
 )
 
 _PROVIDER_PAGING = Paging(
@@ -1348,9 +1578,11 @@ SPECS = (
     CATALOG_SHOW,
     CATALOG_LIST,
     CATALOG_PUT,
+    CATALOG_IMPORT,
     CATALOG_RETIRE,
     CATALOG_REVOKE,
     CATALOG_APPROVE_TOOLS,
+    CATALOG_ADMIT,
     CATALOG_PROVIDERS,
     CATALOG_PROVIDER_SHOW,
 )

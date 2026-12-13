@@ -66,7 +66,7 @@ def test_the_snapshot_publishes_each_profile_expanded() -> None:
     operations = materialize(DOMAINS, release_registries(), profiles=PROFILES)
     published = operations.snapshot.profiles
     assert {name: len(held) for name, held in published.items()} == {
-        "composer": 17,  # with catalog_providers and catalog_provider_show (U19)
+        "composer": 18,  # with the provider reads (U19) and catalog_import (U20)
         "watcher": 8,
         "operator": 17,
     }

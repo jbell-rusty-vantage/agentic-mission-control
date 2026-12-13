@@ -44,8 +44,9 @@ def test_planned_operation_waits_for_its_contract_file() -> None:
 def test_materialization_shares_published_facts_with_bound_operations() -> None:
     registries = release_registries()
     published = materialize(DOMAINS, registries)
-    # 58 after `check` folded into workflow_compose (U16); the two provider reads (U19)
-    assert len(published.by_name) == 60
+    # 58 after `check` folded into workflow_compose (U16); the two provider reads (U19); import
+    # and admit (U20)
+    assert len(published.by_name) == 62
     assert published.by_name.keys() == published.snapshot.entries.keys()
     for name, operation in published.by_name.items():
         assert operation.handler is None

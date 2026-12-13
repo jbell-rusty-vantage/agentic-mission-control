@@ -14,6 +14,7 @@ from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.application.ports.catalog_port import (
     ActBy,
+    AdmitResult,
     CatalogRead,
     CatalogRefused,
     DefinitionsResult,
@@ -173,6 +174,13 @@ class PostgresCatalog:
                 *_act(tenant, audit),
             )
         return TypeAdapter(StateResult).validate_python(result)
+
+    async def admit(self, tenant: TenantId, ref: Ref, audit: ActBy) -> AdmitResult:
+        with _catalog_guards():
+            result = await functions.admit_catalog_item(
+                self.pool, await self._scope(tenant), tenant, ref, *_act(tenant, audit)
+            )
+        return TypeAdapter(AdmitResult).validate_python(result)
 
     async def approve_definitions(
         self,

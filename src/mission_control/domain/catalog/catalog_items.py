@@ -230,11 +230,17 @@ def read_item_file(data: bytes, *, path: str | None = None) -> ItemFile:
 
 
 def act_refusal(
-    act: Literal["retire", "revoke", "approve"],
+    act: Literal["retire", "revoke", "approve", "admit"],
     subject: PrincipalId,
     publisher: PrincipalId | None,
     owner: PrincipalId,
 ) -> str | None:
-    if subject == owner or (act == "retire" and subject == publisher):
+    """Who may change a version: the tenant owner always; for retire and admit also its publisher
+    (the person an agent acted for, when an agent put it). Revoke and approve are the owner's.
+
+    Returns:
+        None when the subject may act, else the refusal's reason.
+    """
+    if subject == owner or (act in ("retire", "admit") and subject == publisher):
         return None
-    return "not_publisher" if act == "retire" else "not_owner"
+    return "not_publisher" if act in ("retire", "admit") else "not_owner"

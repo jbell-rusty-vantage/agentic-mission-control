@@ -116,6 +116,20 @@ CATALOG_CODES = (
         "Name an item catalog_list shows",
     ),
     CodeEntry(
+        "IMPORT_SOURCE_UNKNOWN",
+        "refusal",
+        OWNER,
+        (
+            "not_configured",
+            "unreadable",
+        ),
+        "fixable",
+        False,
+        "It names no source this installation is configured with and can read now.",
+        "Name one of the configured sources the refusal lists; if it lists this one, its files "
+        "cannot be read now: ask the installation's operator",
+    ),
+    CodeEntry(
         "ITEM_STATE_REFUSED",
         "refusal",
         OWNER,
@@ -206,6 +220,7 @@ WHAT = {
     "KIND_NOT_AUTHORED": "An item of the kind {kind} is not put through put_item.",
     "ITEM_VERSION_EXISTS": "{ref} exists with other content.",
     "ITEM_NOT_FOUND": "No item is named {ref}.",
+    "IMPORT_SOURCE_UNKNOWN": "Nothing can be imported from the source {source}.",
     "ITEM_STATE_REFUSED": "{ref} is {from} and cannot become {to}.",
     "ITEM_KIND_MISMATCH": "{ref} is a {kind}, not a remote MCP server.",
     "ITEM_ACT_REFUSED": "You may not do this to {ref}.",

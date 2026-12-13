@@ -35,6 +35,8 @@ Searches an author needs:
 
 `catalog_find` takes a `limit` from 1 to 10; follow `next` for more. Open each candidate with `catalog_describe` before choosing it; a long body is paged by `offset` (characters). `catalog_show` gives an item's exact body as JSON (a model's keys and features, a profile's settings). A published workflow opens as an outline (stages, bindings, contracts, patterns), then its sealed manifest, then its examples, which are launchable inputs. Start a new manifest from the closest published workflow rather than from nothing. For a profile, read the model, capabilities, instructions and hooks it confers. For a skill, read its SKILL.md. For a tool, read its server, argument schema and whether its pin allows it.
 
+To bring a configured source's skills in (Knowledge Services' is `knowledge_services`), call `catalog_import source="knowledge_services" dry_run=true`, then without `dry_run`. Each skill becomes a pinned `skill:<id>@<version>` whose `source` names its collection; one you import is not admitted, so neither search nor a compose sees it until a person admits it with `catalog_admit` (an agent cannot). Then `catalog_find collection="knowledge-services"` finds it.
+
 Choose from what an item does, not from its rank or title. Use the smallest stage shape that delivers the brief, and narrow inherited capabilities to what the stage needs. Use only active, admitted, runnable items, by the exact refs the service returns. Note why you passed over a plausible alternative.
 
 ## Compose

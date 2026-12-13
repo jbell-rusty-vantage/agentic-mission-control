@@ -15,6 +15,7 @@ from pathlib import Path
 from mission_control.adapters.local.ceremony_signer import CeremonySigner, PageCredentialKeys
 from mission_control.adapters.local.clock import SystemClock
 from mission_control.adapters.local.export_routes import ExportRoutes
+from mission_control.adapters.local.import_sources import LocalImportSources
 from mission_control.adapters.local.installation_seed import SeedFile
 from mission_control.adapters.local.local_issuer_keys import LocalIssuerKeys, read_issuer_key
 from mission_control.adapters.local.publication_lookup import PublicationLookup
@@ -40,6 +41,7 @@ from mission_control.application.access.principals import Principals
 from mission_control.application.access.record_grants import RecordGrants
 from mission_control.application.access.secrets import TenantSecrets
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
+from mission_control.application.catalog.importing import CatalogImport
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.providers import ProviderCatalog
 from mission_control.application.catalog.search import CatalogSearch
@@ -158,6 +160,7 @@ class Services:
     drafts: DraftCompiler
     items: ItemStore
     search: CatalogSearch
+    import_sources: LocalImportSources
     publisher: WorkflowPublisher
     stage_fit: StageFit
     secrets: SecretsModule
@@ -278,6 +281,12 @@ def build_services(settings: ProcessSettings) -> Services:
         owner,
     )
     search = CatalogSearch(port, table, str(table.version))
+    # The sources catalog_import may read; none when the setting is absent.
+    import_sources = LocalImportSources.load(
+        settings.path("MC_IMPORT_SOURCES_FILE")
+        if "MC_IMPORT_SOURCES_FILE" in settings.values
+        else None
+    )
     seed = SeedLoader(port, settings.production, owner)
     development_seed = settings.path("MC_SEED_DIR") if "MC_SEED_DIR" in settings.values else None
 
@@ -333,6 +342,7 @@ def build_services(settings: ProcessSettings) -> Services:
         drafts=draft,
         items=items,
         search=search,
+        import_sources=import_sources,
         publisher=WorkflowPublisher(
             launch_views=launch_rows,
             blobs=object_storage,
@@ -379,6 +389,7 @@ def bind_handlers(built: Services, published: RegistrySnapshot) -> dict[str, obj
         "catalog": CatalogHandlers(
             items=built.items,
             search=built.search,
+            imports=CatalogImport(built.items, built.import_sources, built.settings.production),
             providers=ProviderCatalog(built.provider_table),
         ),
         "control": ControlHandlers(

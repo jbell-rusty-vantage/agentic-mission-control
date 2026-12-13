@@ -18,6 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from starlette.applications import Starlette
 
 from mission_control.adapters.local.clock import SystemClock
+from mission_control.adapters.local.import_sources import LocalImportSources
 from mission_control.adapters.local.local_issuer_keys import (
     LocalIssuerKeys,
     generate_issuer_key,
@@ -33,6 +34,7 @@ from mission_control.adapters.postgres.postgres_principal_reads import PostgresP
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
+from mission_control.application.catalog.importing import CatalogImport
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.providers import ProviderCatalog
 from mission_control.application.catalog.search import CatalogSearch
@@ -248,6 +250,7 @@ async def walk(connection, objects):
             "catalog": CatalogHandlers(
                 items=catalog,
                 search=CatalogSearch(port, table, str(table.version)),
+                imports=CatalogImport(catalog, LocalImportSources.load(None), False),
                 providers=ProviderCatalog(table),
             ),
             "launch": LaunchHandlers(gate),

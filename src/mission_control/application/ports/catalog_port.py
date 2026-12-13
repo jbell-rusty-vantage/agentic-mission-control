@@ -69,6 +69,16 @@ class StateResult:
 
 
 @dataclass(frozen=True)
+class AdmitResult:
+    """The admitted version and whether this act admitted it."""
+
+    ref: Ref
+    admitted: bool
+    generation: str
+    changed: bool
+
+
+@dataclass(frozen=True)
 class DefinitionsResult:
     """Approved tool pin and whether the approval changed it."""
 
@@ -192,6 +202,10 @@ class CatalogPort(Protocol):
         self, tenant: TenantId, ref: Ref, state: Literal["retired", "revoked"], audit: ActBy
     ) -> StateResult:
         """Record an authorized lifecycle change to an exact version."""
+        ...
+
+    async def admit(self, tenant: TenantId, ref: Ref, audit: ActBy) -> AdmitResult:
+        """Admit an exact active version, so that runs may use it, and record the act once."""
         ...
 
     async def approve_definitions(

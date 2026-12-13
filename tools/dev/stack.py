@@ -263,6 +263,30 @@ def write_generated_files(folder: Path) -> None:
     write_private(folder / "local.env", local_env)
 
 
+def write_import_sources(tree: Path, folder: Path) -> Path | None:
+    """Write `import-sources.toml` naming Knowledge Services' skills, when its checkout is beside
+    this tree; return the file, or None when there is no such checkout (no source, then).
+
+    The file is catalog_import's sources file (`MC_IMPORT_SOURCES_FILE`): a caller names the source
+    `knowledge_services`, never a path. Another place is configured by editing the file or the
+    setting; `./dev up` leaves a setting that is already there.
+    """
+    skills = (tree / ".." / "agent-knowledge-services" / "skills").resolve()
+    if not (skills / "manifest.json").is_file():
+        return None
+    sources = folder / "import-sources.toml"
+    write_private(
+        sources,
+        "# The sources catalog_import may read, by name. A caller names a source; never a path.\n"
+        "# Written by ./dev up (U20); never committed.\n"
+        "[knowledge_services]\n"
+        'format = "knowledge-skill-catalog/v2"\n'
+        f"skills = {json.dumps(skills.as_posix())}\n"
+        'collection = "knowledge-services"\n',
+    )
+    return sources
+
+
 def read_generated_files(folder: Path) -> bool:
     """True on a first run (none of the five); raises when some are there and not all."""
     present = [name for name in FILES if (folder / name).is_file()]
@@ -927,6 +951,13 @@ def up(
             local_env,
             local_env.read_text(encoding="utf-8").rstrip()
             + f"\nMC_PROVIDER_TABLE_DIR={directory}\n",
+        )
+    if "MC_IMPORT_SOURCES_FILE" not in env and (sources := write_import_sources(tree, folder)):
+        env["MC_IMPORT_SOURCES_FILE"] = str(sources)
+        write_private(
+            local_env,
+            local_env.read_text(encoding="utf-8").rstrip()
+            + f"\nMC_IMPORT_SOURCES_FILE={sources}\n",
         )
     if "MC_SECRETS_KEY_FILE" not in env:
         # 10, 7.5 rule 4: the secrets key file, written once for an installation, never printed.

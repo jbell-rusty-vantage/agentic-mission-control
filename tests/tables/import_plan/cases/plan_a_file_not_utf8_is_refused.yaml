@@ -6,7 +6,7 @@ skills:
     version: 0.2.0
     files:
       SKILL.md: "---\nname: jev-system-one\ndescription: Jev.\n---\n"
-    unreadable: assets/logo.png
+    unread: assets/logo.png is not UTF-8 text
 planned:
   - ref: skill:jev-system-one@0.2.0
     files: 1

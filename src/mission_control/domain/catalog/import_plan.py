@@ -15,6 +15,9 @@ from mission_control.domain.catalog.catalog_items import ItemRefused, read_item_
 from mission_control.domain.catalog.item_bodies import validate_body
 from mission_control.domain.engine.canonical_json import write_canonical
 
+# A source's name: what a caller sends to name a configured source, and how the sources file names
+# it. Lower-case, so a name reads the same on every surface.
+SOURCE_NAME_PATTERN = r"[a-z][a-z0-9_]{0,39}"
 # The edge's request id grammar (`[A-Za-z0-9._:-]{1,128}`, application/edge/request_parse.py): an
 # item's request id is the caller's id with a suffix, so it must stay within the same 128.
 MAX_REQUEST_ID = 128
@@ -30,14 +33,14 @@ _LONG_ID_DIGITS = 32
 class OfferedSkill:
     """One skill a source offers: its id, version and files (path → text).
 
-    `unreadable` names the first file that is not UTF-8 text; such a skill is planned as a
-    refused line, not read.
+    `unread` says why the source could not offer the skill's files (a file that is not UTF-8 text,
+    a link out of its folder, too many files or bytes); such a skill is planned as a refused line.
     """
 
     id: str
     version: str
     files: Mapping[str, str]
-    unreadable: str | None = None
+    unread: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -72,14 +75,14 @@ def plan_skills(
 
 def _plan_skill(skill: OfferedSkill, collection: str, production: bool) -> PlannedItem:
     ref = f"skill:{skill.id}@{skill.version}"
-    if skill.unreadable is not None:
+    if skill.unread is not None:
         return PlannedItem(
             ref=ref,
             document=None,
             hash=None,
             files=len(skill.files),
             code="ITEM_BODY_INVALID",
-            reason=f"skill_file: {skill.unreadable} is not UTF-8 text",
+            reason=f"skill_file: {skill.unread}",
         )
     body = {"files": dict(skill.files), "source": {"collection": collection}}
     try:

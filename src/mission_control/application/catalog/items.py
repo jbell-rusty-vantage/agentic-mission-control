@@ -11,6 +11,7 @@ from mission_control.application.catalog.catalog_surface import (
 )
 from mission_control.application.ports.catalog_port import (
     ActBy,
+    AdmitResult,
     CatalogPort,
     CatalogRefused,
     DefinitionsResult,
@@ -227,7 +228,7 @@ class ItemStore:
 
     def _require_permission(
         self,
-        act: Literal["retire", "revoke", "approve"],
+        act: Literal["retire", "revoke", "approve", "admit"],
         call: CallContext,
         ref: str,
         publisher: PrincipalId | None,
@@ -269,6 +270,26 @@ class ItemStore:
         _, row = await self._read_exact_or_moving(call, ref)
         self._require_permission("revoke", call, ref, row.publisher)
         return await self.port.set_state(call.tenant, row.ref, "revoked", ActBy.from_call(call))
+
+    async def admit(self, call: CallContext, ref: str) -> AdmitResult:
+        """Admit an exact version an agent put or imported, as its publisher or the tenant owner.
+
+        Only a person admits: the operation is person-only, and the contract function refuses a
+        caller whose last actor is not a person.
+
+        Args:
+            call: Verified caller and tenant.
+            ref: Reference of the requested item.
+
+        Returns:
+            Admitted version and whether this call admitted it.
+
+        Raises:
+            CatalogRefused: ITEM_NOT_FOUND, ITEM_ACT_REFUSED or ITEM_STATE_REFUSED.
+        """
+        _, row = await self._read_exact_or_moving(call, ref)
+        self._require_permission("admit", call, ref, row.publisher)
+        return await self.port.admit(call.tenant, row.ref, ActBy.from_call(call))
 
     async def approve_tools(self, call: CallContext, ref: str) -> DefinitionsResult:
         """Approve the definitions currently served by an exact MCP server version.

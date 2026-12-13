@@ -3572,3 +3572,154 @@ name = "table_version"
 owner = "catalog_providers reply"
 why = "U19: catalog_providers and catalog_provider_show"
 added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_admit"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_admit request"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "admitted"
+owner = "catalog_admit reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "changed"
+owner = "catalog_admit reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "generation"
+owner = "catalog_admit reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "ref"
+owner = "catalog_admit reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_import"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "dry_run"
+owner = "catalog_import request"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "items"
+owner = "catalog_import request"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "source"
+owner = "catalog_import request"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "admitted"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "collection"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "dry_run"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "format"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "generation"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "lines"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "put"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "refused"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "source"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "unchanged"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "would_put"
+owner = "catalog_import reply"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"
+
+[[name]]
+class = "refusal code"
+name = "IMPORT_SOURCE_UNKNOWN"
+why = "U20: catalog_import, catalog_admit and IMPORT_SOURCE_UNKNOWN"
+added = "2026-12-12"

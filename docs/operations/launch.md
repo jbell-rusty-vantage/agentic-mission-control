@@ -76,6 +76,7 @@ Reply fields: `run_id`, `workflow_id`, `approval_id`, `approval_state`, `configu
 | `HOOK_INVALID` | A hook is attached at an event its item declares, on a stage that opens a session; a signal from a hook is not built yet. | Correct the attachment. |
 | `HOST_CEILING_INVALID` | A ceiling is `*`, or at most 256 host names, each with at most one leading `*.`. | Correct the pattern named. |
 | `HOST_NOT_GRANTABLE` | A host reaches a run only inside the ceiling the owner set, and never Mission Control's own (SD-143; SD-169). | The owner widens the ceiling, or the grant is removed. |
+| `IMPORT_SOURCE_UNKNOWN` | It names no source this installation is configured with and can read now. | Name one of the configured sources the refusal lists; if it lists this one, its files cannot be read now: ask the installation's operator |
 | `INCOMPLETE` | In `locked` mode, something is left open. | Do what the open item says. |
 | `INLINE_OVER_BUDGET` | Inline promises must fit the input budget. | Increase the line or deliver the input as a file or reference. |
 | `ITEM_ACT_REFUSED` | An item is retired by its publisher or the installation's owner, and revoked or re-pinned by the owner. | Ask the installation's owner |

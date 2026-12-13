@@ -1,8 +1,8 @@
 """Bind catalog operations to their services.
 
 Materialization binds each method by its operation spec name. Each method delegates to ItemStore,
-CatalogSearch or ProviderCatalog, and the domain's error converter handles refusals outside the
-methods.
+CatalogSearch, CatalogImport or ProviderCatalog, and the domain's error converter handles refusals
+outside the methods.
 """
 
 from dataclasses import asdict
@@ -10,12 +10,15 @@ from dataclasses import asdict
 from mission_control.application.catalog.catalog_errors import CATALOG_ERROR_TYPES, catalog_refusal
 from mission_control.application.catalog.catalog_surface import (
     SPECS,
+    AdmitReply,
     ApproveDefinitionsReply,
     ApproveDefinitionsRequest,
     DescribeReply,
     DescribeRequest,
     FindReply,
     FindRequest,
+    ImportReply,
+    ImportRequest,
     ItemRefRequest,
     ItemStateReply,
     ListItemsReply,
@@ -31,6 +34,7 @@ from mission_control.application.catalog.catalog_surface import (
     ShowItemReply,
     ShowItemRequest,
 )
+from mission_control.application.catalog.importing import CatalogImport
 from mission_control.application.catalog.items import ItemStore
 from mission_control.application.catalog.providers import ProviderCatalog
 from mission_control.application.catalog.search import CatalogSearch
@@ -42,12 +46,19 @@ class CatalogHandlers:
     """Serve catalog requests by calling their corresponding service methods.
 
     Used by: the operation dispatcher through materialize.
-    Calls: ItemStore, CatalogSearch and ProviderCatalog.
+    Calls: ItemStore, CatalogSearch, CatalogImport and ProviderCatalog.
     """
 
-    def __init__(self, items: ItemStore, search: CatalogSearch, providers: ProviderCatalog) -> None:
+    def __init__(
+        self,
+        items: ItemStore,
+        search: CatalogSearch,
+        imports: CatalogImport,
+        providers: ProviderCatalog,
+    ) -> None:
         self.items = items
         self.search = search
+        self.imports = imports
         self.providers = providers
 
     async def catalog_orient(self, call: CallContext, request: OrientRequest) -> OrientReply:
@@ -77,6 +88,10 @@ class CatalogHandlers:
         result = await self.items.put(call, request.document)
         return PutItemReply(**asdict(result))
 
+    async def catalog_import(self, call: CallContext, request: ImportRequest) -> ImportReply:
+        """Copy a configured source's skills into the catalog. See CatalogImport.import_source."""
+        return await self.imports.import_source(call, request)
+
     async def catalog_retire(self, call: CallContext, request: ItemRefRequest) -> ItemStateReply:
         """Retire one exact version of a catalog item. See ItemStore.retire."""
         result = await self.items.retire(call, request.ref)
@@ -93,6 +108,11 @@ class CatalogHandlers:
         """Pin an MCP server's tool definitions. See ItemStore.approve_tools."""
         result = await self.items.approve_tools(call, request.ref)
         return ApproveDefinitionsReply(**asdict(result))
+
+    async def catalog_admit(self, call: CallContext, request: ItemRefRequest) -> AdmitReply:
+        """Admit one exact version an agent put or imported. See ItemStore.admit."""
+        result = await self.items.admit(call, request.ref)
+        return AdmitReply(**asdict(result))
 
     async def catalog_providers(
         self, call: CallContext, request: ProvidersRequest
@@ -122,11 +142,15 @@ DOMAIN = Domain(
         "catalog_show": "mission_control.application.catalog.items:ItemStore.show",
         "catalog_list": "mission_control.application.catalog.items:ItemStore.list_versions",
         "catalog_put": "mission_control.application.catalog.items:ItemStore.put",
+        "catalog_import": (
+            "mission_control.application.catalog.importing:CatalogImport.import_source"
+        ),
         "catalog_retire": "mission_control.application.catalog.items:ItemStore.retire",
         "catalog_revoke": "mission_control.application.catalog.items:ItemStore.revoke",
         "catalog_approve_tools": (
             "mission_control.application.catalog.items:ItemStore.approve_tools"
         ),
+        "catalog_admit": "mission_control.application.catalog.items:ItemStore.admit",
         "catalog_providers": (
             "mission_control.application.catalog.providers:ProviderCatalog.list_providers"
         ),
@@ -135,5 +159,4 @@ DOMAIN = Domain(
         ),
     },
     merged={},
-    notes=("U20 adds catalog_import and catalog_admit.",),
 )

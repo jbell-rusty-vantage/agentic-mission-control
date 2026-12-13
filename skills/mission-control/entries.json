@@ -41,6 +41,11 @@
       "command_line": "missionctl access secret put --name <name> --hosts <hosts>"
     },
     {
+      "name": "catalog_admit",
+      "summary": "Admit a version an agent put or imported, so that runs may use it.",
+      "command_line": "missionctl catalog admit --ref <ref>"
+    },
+    {
       "name": "catalog_approve_tools",
       "summary": "Pin what a remote MCP server serves now as its approved tool definitions.",
       "command_line": "missionctl catalog approve tools --ref <ref>"
@@ -54,6 +59,11 @@
       "name": "catalog_find",
       "summary": "Search visible components by text, kind, provider, MCP server or what they use.",
       "command_line": "missionctl catalog find"
+    },
+    {
+      "name": "catalog_import",
+      "summary": "Copy a configured source's skills into the catalog as pinned versions.",
+      "command_line": "missionctl catalog import --source <source>"
     },
     {
       "name": "catalog_list",

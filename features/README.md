@@ -56,6 +56,16 @@ the wrong seed is refused at `workflow_compose` (a name its catalog lacks), or i
 watch` shows `wait_detail: fault`, `./dev record RUN_ID --kind fault` says which. Start again with
 `./dev up --seed` on the manifest's own seed.
 
+Knowledge Services' skills come into the catalog through `catalog_import` (`missionctl catalog import
+--source knowledge_services [--dry-run]`), which reads only the sources this installation names in
+its sources file, `MC_IMPORT_SOURCES_FILE`: `./dev up` writes `deployments/local/.generated/import-sources.toml`
+and the setting when a Knowledge Services checkout, with its skills manifest, sits beside the tree,
+and leaves a setting that is already there (point it at another folder by editing either). A caller names a
+source, never a path. Each skill is put as `skill:<id>@<version>`, with `source: {collection:
+knowledge-services}`, under a request id of its own. What an agent imports is not admitted: a person
+admits each version with `catalog_admit` (`missionctl catalog admit --ref skill:<id>@<version>`), and
+only then do `catalog_find --collection knowledge-services` and a compose that names it see it.
+
 A build clone that must not touch that one stack uses `./dev disposable up|status|proof|down`
 instead, from a fresh independent clone: `up` gives the clone its own Compose project, profile and
 ports (`deployments/local/.generated/disposable-project`) and refuses a tree that already has stack
