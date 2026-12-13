@@ -170,6 +170,10 @@ def sql_words(text: str) -> Iterator[tuple[str, int]]:
 
 def find_retired(tree: Tree) -> Iterator[Violation]:
     rows = read_retired(tree)
+    # An identifier's verdict depends only on its text and whether it is a class's name, so each
+    # is judged once: the schema snapshots of the contract package alone hold about two million
+    # (word, line) pairs but under two thousand distinct words. The findings are the same.
+    judged: dict[tuple[str, bool], str | None] = {}
     for path in [*tree.files("src"), *tree.files("packages")]:
         pure = PurePosixPath(path)
         wrong = judge_name(pure.stem, rows, whole_name_rows=True, path=path)
@@ -184,7 +188,10 @@ def find_retired(tree: Tree) -> Iterator[Violation]:
         else:
             continue
         for name, line in names:
-            wrong = judge_name(name, rows, whole_name_rows=name in classes)
+            key = (name, name in classes)
+            if key not in judged:
+                judged[key] = judge_name(name, rows, whole_name_rows=key[1])
+            wrong = judged[key]
             if wrong:
                 yield Violation("retired", path, wrong, line)
 
