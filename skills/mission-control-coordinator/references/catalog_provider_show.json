@@ -1,0 +1,206 @@
+{
+  "contract_hash": "sha256:c1fe1c9e86beb45c6a50784efdc36bac5efc4fd57db7ab057e89a757087b7043",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "catalog"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Show a provider's capabilities"
+    },
+    "description": "Show what one provider (e.g. deep_agents) can do: each capability and its level, counted by level and group. Use when: Choosing a provider, or finding why a stage does not fit one. Refusals: ITEM_NOT_FOUND.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The previous reply's `page.next`, with the same group and level."
+        },
+        "group": {
+          "anyOf": [
+            {
+              "enum": [
+                "into_stage",
+                "out_of_stage",
+                "rules_and_hooks",
+                "risk",
+                "data",
+                "session",
+                "window",
+                "live_view",
+                "subagents",
+                "given",
+                "record",
+                "effects",
+                "wake"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One capability group, e.g. rules_and_hooks, subagents, record, window."
+        },
+        "level": {
+          "anyOf": [
+            {
+              "enum": [
+                "native",
+                "emulated",
+                "absent"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "native: the provider does it; emulated: Mission Control does it; absent: no one."
+        },
+        "limit": {
+          "description": "Capability lines per page, 1 to 100.",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "provider": {
+          "description": "The provider, e.g. deep_agents or provider:deep_agents.",
+          "maxLength": 160,
+          "minLength": 1,
+          "type": "string"
+        },
+        "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "type": "object"
+    },
+    "name": "catalog_provider_show",
+    "title": "Show a provider's capabilities"
+  },
+  "missionctl": "missionctl catalog provider show --provider <provider>",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "capabilities": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "detail": {
+              "type": "string"
+            },
+            "group": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "level": {
+              "type": "string"
+            },
+            "proof": {
+              "type": "string"
+            },
+            "stability": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "group",
+            "level",
+            "stability",
+            "proof",
+            "detail"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "groups": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "levels": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object"
+      },
+      "page": {
+        "additionalProperties": false,
+        "properties": {
+          "more": {
+            "type": "boolean"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next",
+          "returned",
+          "more"
+        ],
+        "type": "object"
+      },
+      "pin": {
+        "type": "string"
+      },
+      "provider": {
+        "type": "string"
+      },
+      "runnable": {
+        "type": "boolean"
+      },
+      "session_class": {
+        "type": "string"
+      },
+      "table_version": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "provider",
+      "pin",
+      "session_class",
+      "runnable",
+      "table_version",
+      "levels",
+      "groups",
+      "capabilities",
+      "page"
+    ],
+    "type": "object"
+  }
+}

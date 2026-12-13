@@ -30,7 +30,8 @@ Searches an author needs:
 - the closest worked example: `catalog_find query="<what the workflow does>" families=["workflow"]`;
 - a pattern's syntax, from the pattern words: `catalog_find query="join all" families=["workflow"]`, `catalog_find query="placement file"`, `catalog_find query="loop until"`; stage rows show the exact keys;
 - components by kind: `catalog_find kinds=["agent_profile"]`, `kinds=["harness_profile"]`, `kinds=["model"]`, `kinds=["skill"] query="<task>"`, `kinds=["operator"]`, `kinds=["schema"]`;
-- tools of one server: `catalog_find mcp_server="<ref>"`; a provider's features: `catalog_find provider="<ref>"`.
+- tools of one server: `catalog_find mcp_server="<ref>"`; a provider's features: `catalog_find provider="<ref>"`;
+- what a provider can do: `catalog_providers` lists each provider with its pin and capability counts; `catalog_provider_show provider="deep_agents" group="rules_and_hooks"` shows each capability's level (native, emulated or absent), a page at a time.
 
 `catalog_find` takes a `limit` from 1 to 10; follow `next` for more. Open each candidate with `catalog_describe` before choosing it; a long body is paged by `offset` (characters). `catalog_show` gives an item's exact body as JSON (a model's keys and features, a profile's settings). A published workflow opens as an outline (stages, bindings, contracts, patterns), then its sealed manifest, then its examples, which are launchable inputs. Start a new manifest from the closest published workflow rather than from nothing. For a profile, read the model, capabilities, instructions and hooks it confers. For a skill, read its SKILL.md. For a tool, read its server, argument schema and whether its pin allows it.
 

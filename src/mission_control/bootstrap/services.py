@@ -41,6 +41,7 @@ from mission_control.application.access.record_grants import RecordGrants
 from mission_control.application.access.secrets import TenantSecrets
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
 from mission_control.application.catalog.items import ItemStore
+from mission_control.application.catalog.providers import ProviderCatalog
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.catalog.seed import SeedLoader
 from mission_control.application.control.control_handlers import ControlHandlers
@@ -378,6 +379,7 @@ def bind_handlers(built: Services, published: RegistrySnapshot) -> dict[str, obj
         "catalog": CatalogHandlers(
             items=built.items,
             search=built.search,
+            providers=ProviderCatalog(built.provider_table),
         ),
         "control": ControlHandlers(
             commands=built.commands,

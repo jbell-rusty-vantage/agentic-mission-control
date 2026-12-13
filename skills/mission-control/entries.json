@@ -66,6 +66,16 @@
       "command_line": "missionctl catalog orient"
     },
     {
+      "name": "catalog_provider_show",
+      "summary": "Show what one provider (e.g. deep_agents) can do: each capability and its level, counted by level and group.",
+      "command_line": "missionctl catalog provider show --provider <provider>"
+    },
+    {
+      "name": "catalog_providers",
+      "summary": "List the agent providers this installation knows, each with its pin and capability counts by level.",
+      "command_line": "missionctl catalog providers"
+    },
+    {
       "name": "catalog_put",
       "summary": "Put a catalog item version from an item file. An existing version never changes.",
       "command_line": "missionctl catalog put <document>"

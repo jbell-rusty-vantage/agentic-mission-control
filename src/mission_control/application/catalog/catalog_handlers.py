@@ -1,7 +1,8 @@
 """Bind catalog operations to their services.
 
-Materialization binds each method by its operation spec name. Each method delegates to ItemStore
-or CatalogSearch, and the domain's error converter handles refusals outside the methods.
+Materialization binds each method by its operation spec name. Each method delegates to ItemStore,
+CatalogSearch or ProviderCatalog, and the domain's error converter handles refusals outside the
+methods.
 """
 
 from dataclasses import asdict
@@ -21,12 +22,17 @@ from mission_control.application.catalog.catalog_surface import (
     ListItemsRequest,
     OrientReply,
     OrientRequest,
+    ProviderShowReply,
+    ProviderShowRequest,
+    ProvidersReply,
+    ProvidersRequest,
     PutItemReply,
     PutItemRequest,
     ShowItemReply,
     ShowItemRequest,
 )
 from mission_control.application.catalog.items import ItemStore
+from mission_control.application.catalog.providers import ProviderCatalog
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.domain.surface.edge_types import CallContext
 from mission_control.domain.surface.operation_spec import Domain
@@ -36,12 +42,13 @@ class CatalogHandlers:
     """Serve catalog requests by calling their corresponding service methods.
 
     Used by: the operation dispatcher through materialize.
-    Calls: ItemStore and CatalogSearch.
+    Calls: ItemStore, CatalogSearch and ProviderCatalog.
     """
 
-    def __init__(self, items: ItemStore, search: CatalogSearch) -> None:
+    def __init__(self, items: ItemStore, search: CatalogSearch, providers: ProviderCatalog) -> None:
         self.items = items
         self.search = search
+        self.providers = providers
 
     async def catalog_orient(self, call: CallContext, request: OrientRequest) -> OrientReply:
         """Identify the caller's catalog view. See CatalogSearch.orient."""
@@ -87,6 +94,18 @@ class CatalogHandlers:
         result = await self.items.approve_tools(call, request.ref)
         return ApproveDefinitionsReply(**asdict(result))
 
+    async def catalog_providers(
+        self, call: CallContext, request: ProvidersRequest
+    ) -> ProvidersReply:
+        """List the providers of the loaded table. See ProviderCatalog.list_providers."""
+        return self.providers.list_providers(request)
+
+    async def catalog_provider_show(
+        self, call: CallContext, request: ProviderShowRequest
+    ) -> ProviderShowReply:
+        """Show one provider's capabilities. See ProviderCatalog.show."""
+        return self.providers.show(request)
+
 
 DOMAIN = Domain(
     name="catalog",
@@ -108,10 +127,13 @@ DOMAIN = Domain(
         "catalog_approve_tools": (
             "mission_control.application.catalog.items:ItemStore.approve_tools"
         ),
+        "catalog_providers": (
+            "mission_control.application.catalog.providers:ProviderCatalog.list_providers"
+        ),
+        "catalog_provider_show": (
+            "mission_control.application.catalog.providers:ProviderCatalog.show"
+        ),
     },
     merged={},
-    notes=(
-        "U19 adds catalog_providers and catalog_provider_show.",
-        "U20 adds catalog_import and catalog_admit.",
-    ),
+    notes=("U20 adds catalog_import and catalog_admit.",),
 )

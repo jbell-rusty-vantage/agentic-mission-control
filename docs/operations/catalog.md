@@ -15,6 +15,8 @@
 | [`catalog_retire`](#catalog_retire) | act | destructive | person only | api, cli, mcp | Retire one version of a catalog item. New drafts can no longer name it. |
 | [`catalog_revoke`](#catalog_revoke) | act | destructive | person only | api, cli, mcp | Mark one catalog version as revoked so future drafts and runs cannot use it. |
 | [`catalog_approve_tools`](#catalog_approve_tools) | act | external | person only | api, cli, mcp | Pin what a remote MCP server serves now as its approved tool definitions. |
+| [`catalog_providers`](#catalog_providers) | read | reads | agent, person, run | api, cli, mcp | List the agent providers this installation knows, each with its pin and capability counts by level. |
+| [`catalog_provider_show`](#catalog_provider_show) | read | reads | agent, person, run | api, cli, mcp | Show what one provider (e.g. deep_agents) can do: each capability and its level, counted by level and group. |
 
 ---
 
@@ -58,6 +60,7 @@ You can search 17 rows of 2 kinds (stamp c1f0e2)
   mcp servers: mcp_server:tavily 4
 next:
   missionctl catalog find --query <words>
+  missionctl catalog providers
 request id: <request id>
 ```
 
@@ -72,6 +75,7 @@ You can search 17 rows of 2 kinds (stamp c1f0e2)
   mcp servers: mcp_server:tavily 4
 next:
   catalog_find query="<words>"
+  catalog_providers
 request id: <request id>
 ```
 
@@ -538,3 +542,148 @@ Reply fields: `ref`, `definitions_hash`, `generation`, `changed`
 | `REMOTE_SERVER_UNREADABLE` | Its tool definitions are pinned from what it serves. | Try again; check the URL and the header's secret; or put the item with its tool_definitions |
 
 Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+---
+
+## catalog_providers
+
+**List providers.** List the agent providers this installation knows, each with its pin and capability counts by level.
+
+*Use when:* Choosing which provider a stage should run on.
+
+- **Mode / effect:** read / reads
+- **Who:** agent, person, run
+- **CLI:** `missionctl catalog providers [--limit <limit>] [--after <after>]`
+- **MCP tool:** `catalog_providers` (group `catalog`)
+- **HTTP:** `POST /v1/reads/catalog_providers`
+- **Continuing a bounded read** (page): request `limit` (1-100) and `after`; reply `page`, the standard
+
+| Request field | Type | Required | Limits | What it means |
+| --- | --- | --- | --- | --- |
+| `limit` | integer | no | an integer from 1 to 100 | Providers per page, 1 to 100. |
+| `after` | string or null | no | a text of 1 to 160 characters | The previous reply's `page.next`, to read the next page. |
+
+Reply fields: `table_version`, `providers`, `page`
+
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+**Example: List the providers** (expect: reply)
+
+    missionctl catalog providers
+    {"name": "catalog_providers", "arguments": {}}
+
+On the command line, a reader sees:
+
+```text
+1 provider(s) in table sha256:081385743faa…
+  provider:deep_agents       pin 0.7.43     runnable     106 capabilities (absent 21, emulated 50, native 35)
+next:
+  missionctl catalog provider show --provider provider:deep_agents
+request id: <request id>
+```
+
+Over MCP, a reader sees:
+
+```text
+1 provider(s) in table sha256:081385743faa…
+  provider:deep_agents       pin 0.7.43     runnable     106 capabilities (absent 21, emulated 50, native 35)
+next:
+  catalog_provider_show provider=provider:deep_agents
+request id: <request id>
+```
+
+---
+
+## catalog_provider_show
+
+**Show a provider's capabilities.** Show what one provider (e.g. deep_agents) can do: each capability and its level, counted by level and group.
+
+*Use when:* Choosing a provider, or finding why a stage does not fit one.
+
+- **Mode / effect:** read / reads
+- **Who:** agent, person, run
+- **CLI:** `missionctl catalog provider show --provider <provider> [--group <group>] [--level <level>] [--limit <limit>] [--after <after>]`
+- **MCP tool:** `catalog_provider_show` (group `catalog`)
+- **HTTP:** `POST /v1/reads/catalog_provider_show`
+- **Acts on:** a provider, named by `provider`
+- **Continuing a bounded read** (page): request `limit` (1-100) and `after`; reply `page`, the standard
+
+| Request field | Type | Required | Limits | What it means |
+| --- | --- | --- | --- | --- |
+| `provider` | string | yes | a text of 1 to 160 characters | The provider, e.g. deep_agents or provider:deep_agents. |
+| `group` | one of `into_stage`, `out_of_stage`, `rules_and_hooks`, `risk`, `data`, `session`, `window`, `live_view`, `subagents`, `given`, `record`, `effects`, `wake` or null | no | one of `into_stage`, `out_of_stage`, `rules_and_hooks`, `risk`, `data`, `session`, `window`, `live_view`, `subagents`, `given`, `record`, `effects`, `wake` | One capability group, e.g. rules_and_hooks, subagents, record, window. |
+| `level` | one of `native`, `emulated`, `absent` or null | no | - | native: the provider does it; emulated: Mission Control does it; absent: no one. |
+| `limit` | integer | no | an integer from 1 to 100 | Capability lines per page, 1 to 100. |
+| `after` | string or null | no | a text of 1 to 160 characters | The previous reply's `page.next`, with the same group and level. |
+
+Reply fields: `provider`, `pin`, `session_class`, `runnable`, `table_version`, `levels`, `groups`, `capabilities`, `page`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `ITEM_NOT_FOUND` | It names nothing in this tenant's catalog. | Name an item catalog_list shows |
+
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+**Example: Deep Agents: rules and hooks** (expect: reply)
+
+    missionctl catalog provider show --provider deep_agents --group rules_and_hooks --limit 8
+    {"name": "catalog_provider_show", "arguments": {"provider": "deep_agents", "group": "rules_and_hooks", "limit": 8}}
+
+On the command line, a reader sees:
+
+```text
+provider:deep_agents: 22 capabilities
+  pin 0.7.43 · session in_process · runnable yes
+  levels: absent 7, emulated 12, native 3
+  groups: rules_and_hooks 22
+  absent   hook_at_after_compaction   (ga, documented)
+  emulated hook_at_after_file_edit    (ga, qualified)
+  emulated hook_at_after_mcp          (ga, qualified)
+  emulated hook_at_after_model        (ga, qualified)
+  absent   hook_at_after_session      (ga, documented)
+  emulated hook_at_after_shell        (ga, documented)
+  absent   hook_at_after_subagent     (ga, documented)
+  emulated hook_at_after_tool         (ga, qualified)
+next:
+  missionctl catalog provider show --provider provider:deep_agents --after hook_at_after_tool <same filters>
+  missionctl catalog find --provider provider:deep_agents@0.7.43
+  missionctl workflow fit --stage <stage pointer> <manifest>
+request id: <request id>
+```
+
+Over MCP, a reader sees:
+
+```text
+provider:deep_agents: 22 capabilities
+  pin 0.7.43 · session in_process · runnable yes
+  levels: absent 7, emulated 12, native 3
+  groups: rules_and_hooks 22
+  absent   hook_at_after_compaction   (ga, documented)
+  emulated hook_at_after_file_edit    (ga, qualified)
+  emulated hook_at_after_mcp          (ga, qualified)
+  emulated hook_at_after_model        (ga, qualified)
+  absent   hook_at_after_session      (ga, documented)
+  emulated hook_at_after_shell        (ga, documented)
+  absent   hook_at_after_subagent     (ga, documented)
+  emulated hook_at_after_tool         (ga, qualified)
+next:
+  catalog_provider_show provider=provider:deep_agents after=hook_at_after_tool <same filters>
+  catalog_find provider=provider:deep_agents@0.7.43
+  workflow_fit stage=<stage pointer> <manifest>
+request id: <request id>
+```
+
+**Example: A provider the table does not hold** (expect: ITEM_NOT_FOUND)
+
+    missionctl catalog provider show --provider langgraph
+    {"name": "catalog_provider_show", "arguments": {"provider": "langgraph"}}
+
+**Example: A page size above the limit is refused at the edge** (expect: REQUEST_INVALID)
+
+    missionctl catalog provider show --provider deep_agents --limit 500
+    {"name": "catalog_provider_show", "arguments": {"provider": "deep_agents", "limit": 500}}
+
+**Example: A group the table does not have is refused at the edge** (expect: REQUEST_INVALID)
+
+    missionctl catalog provider show --provider deep_agents --group nothing
+    {"name": "catalog_provider_show", "arguments": {"provider": "deep_agents", "group": "nothing"}}

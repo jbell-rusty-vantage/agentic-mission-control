@@ -6,7 +6,8 @@ Putting a different body requires a new version; retirement and revocation chang
 
 Discover with catalog_orient, catalog_find, catalog_describe, catalog_show and catalog_list.
 Author with catalog_put. Govern versions with catalog_retire, catalog_revoke and
-catalog_approve_tools. U19 adds provider list and detail reads. U20 adds import and admission.
+catalog_approve_tools. Read the provider table the process loaded with catalog_providers and
+catalog_provider_show. U20 adds import and admission.
 Materialization reads these specs, and the handlers and services use their request and reply types.
 """
 
@@ -15,6 +16,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 from mission_control.domain.catalog.catalog_items import EXACT_REF_PATTERN, ITEM_KINDS
+from mission_control.domain.engine.compiler.compile_types import CellLevel
+from mission_control.domain.search.provider_table import GROUPS
 from mission_control.domain.surface.constraints import GivenWith, Length, OneOf, Pattern, Range
 from mission_control.domain.surface.edge_types import JsonValue, PrincipalKind, Surface
 from mission_control.domain.surface.operation_spec import (
@@ -59,6 +62,12 @@ SHOW_REF_CHARS = 260
 DESCRIBE_REF_CHARS = 600
 # The lifecycle states a version can be in, and so the states a list can select.
 ITEM_STATES = ("active", "retired", "revoked")
+# A page of providers or of one provider's capabilities: 100 short lines fit one reply, and the
+# shipped table's 106 capabilities take two pages.
+PROVIDER_PAGE_MOST = 100
+# A provider's name, with or without `provider:`, or a capability key (the `after` cursors); the
+# shipped table's longest is under 40 characters.
+PROVIDER_NAME_CHARS = 160
 
 # Keep orient and describe previews short when the catalog holds many rows or long documents.
 _KIND_PREVIEW = 12
@@ -67,6 +76,9 @@ _SUMMARY_PREVIEW = 200
 _BODY_PREVIEW = 600
 _BODY_LINES = 12
 _CHILD_PREVIEW = 8
+# Name the first two providers as next calls; `sha256:` and 12 digits identify a table.
+_PROVIDER_PREVIEW = 2
+_VERSION_PREVIEW = 19
 
 
 Family = Literal["component", "tool", "capability", "workflow", "example"]
@@ -340,6 +352,73 @@ class DescribeReply:
     children_total: int
 
 
+@dataclass(frozen=True)
+class ProvidersRequest:
+    """The page of providers to read."""
+
+    limit: int = 25
+    after: str | None = None
+
+
+@dataclass(frozen=True)
+class ProviderLine:
+    """One provider: the pin every run on it records, its session, and its capability counts."""
+
+    provider: str  # e.g. provider:deep_agents
+    pin: str
+    session_class: str
+    runnable: bool
+    capabilities: int
+    levels: Mapping[str, int]  # how many capabilities at each level
+
+
+@dataclass(frozen=True)
+class ProvidersReply:
+    """The provider table's version and a page of its providers."""
+
+    table_version: str  # the provider table's hash
+    providers: tuple[ProviderLine, ...]
+    page: Page
+
+
+@dataclass(frozen=True)
+class ProviderShowRequest:
+    """A provider, optional group and level filters, and the page of capabilities to read."""
+
+    provider: str
+    group: str | None = None
+    level: CellLevel | None = None
+    limit: int = 25
+    after: str | None = None  # the last capability key of the page before
+
+
+@dataclass(frozen=True)
+class CapabilityLine:
+    """One capability of a provider: its level, how stable and how proven it is."""
+
+    key: str  # e.g. receive_files
+    group: str  # e.g. into_stage
+    level: str  # native: the provider does it; emulated: Mission Control does it; absent
+    stability: str  # e.g. ga
+    proof: str  # e.g. qualified: proven by a conformance suite
+    detail: str  # one line, at most 160 characters
+
+
+@dataclass(frozen=True)
+class ProviderShowReply:
+    """One provider's pin and a page of its capabilities, counted over the filtered set."""
+
+    provider: str
+    pin: str
+    session_class: str
+    runnable: bool
+    table_version: str
+    levels: Mapping[str, int]  # over every capability the filters keep, before paging
+    groups: Mapping[str, int]  # the same, by group
+    capabilities: tuple[CapabilityLine, ...]
+    page: Page
+
+
 def render_orient(reply: OrientReply) -> Rendered:
     """Summarize the catalog view and show how to start searching.
 
@@ -369,8 +448,7 @@ def render_orient(reply: OrientReply) -> Rendered:
     return Rendered(
         f"You can search {total} rows of {len(reply.counts)} kinds (stamp {reply.stamp})",
         lines,
-        # catalog_providers joins this line when U19 publishes it.
-        ('catalog_find query="<words>"',),
+        ('catalog_find query="<words>"', "catalog_providers"),
     )
 
 
@@ -541,6 +619,75 @@ def render_approved_tools(reply: ApproveDefinitionsReply) -> Rendered:
         headline,
         (f"definitions {reply.definitions_hash}", f"catalog generation {reply.generation}"),
         (f"catalog_show ref={reply.ref}",),
+    )
+
+
+def _counts(counts: Mapping[str, int]) -> str:
+    """`absent 7, emulated 12, native 3`: counts by name, in name order."""
+    return ", ".join(f"{name} {count}" for name, count in sorted(counts.items()))
+
+
+def render_providers(reply: ProvidersReply) -> Rendered:
+    """Show each provider's pin and capability counts, and how to open one.
+
+    Args:
+        reply: The table's version and a page of providers.
+
+    Returns:
+        The text and suggested next calls for display.
+    """
+    lines = tuple(
+        f"{line.provider:<26} pin {line.pin:<10} "
+        f"{'runnable' if line.runnable else 'not runnable':<13}"
+        f"{line.capabilities} capabilities ({_counts(line.levels)})"
+        for line in reply.providers
+    )
+    next_calls = tuple(
+        f"catalog_provider_show provider={line.provider}"
+        for line in reply.providers[:_PROVIDER_PREVIEW]
+    )
+    if reply.page.next:
+        next_calls += (f"catalog_providers after={reply.page.next}",)
+    return Rendered(
+        f"{reply.page.returned} provider(s) in table {reply.table_version[:_VERSION_PREVIEW]}…",
+        lines,
+        next_calls,
+    )
+
+
+def render_provider(reply: ProviderShowReply) -> Rendered:
+    """Show a provider's pin, its counts and a page of capabilities, and how to go on.
+
+    Args:
+        reply: The provider and this page of its capabilities.
+
+    Returns:
+        The text and suggested next calls for display.
+    """
+    lines = (
+        f"pin {reply.pin} · session {reply.session_class} · "
+        f"runnable {'yes' if reply.runnable else 'no'}",
+        f"levels: {_counts(reply.levels)}",
+        f"groups: {_counts(reply.groups)}",
+        *(
+            f"{line.level:<8} {line.key:<26} {line.detail or f'({line.stability}, {line.proof})'}"
+            for line in reply.capabilities
+        ),
+    )
+    next_calls: tuple[str, ...] = ()
+    if reply.page.next:
+        # The reply does not repeat the request's filters, so the line asks for them again.
+        next_calls += (
+            f"catalog_provider_show provider={reply.provider} after={reply.page.next} "
+            "<same filters>",
+        )
+    next_calls += (
+        # The provider's catalog rows (its features and capabilities) carry its ref at the pin.
+        f"catalog_find provider={reply.provider}@{reply.pin}",
+        "workflow_fit stage=<stage pointer> <manifest>",
+    )
+    return Rendered(
+        f"{reply.provider}: {sum(reply.levels.values())} capabilities", lines, next_calls
     )
 
 
@@ -1050,6 +1197,149 @@ CATALOG_APPROVE_TOOLS = OperationSpec(
     features=FEATURES,
 )
 
+_PROVIDER_PAGING = Paging(
+    "page", "request `limit` (1-100) and `after`; reply `page`, the standard", standard=True
+)
+# The shipped table's version: the examples show the table this release reads.
+_TABLE_VERSION = "sha256:081385743faa757bc2a86e3629ebc2f647b9d52efd52736b48d06958a6c93159"
+
+CATALOG_PROVIDERS = OperationSpec(
+    name="catalog_providers",
+    title="List providers",
+    status="new",
+    mode="read",
+    request=ProvidersRequest,
+    reply=ProvidersReply,
+    callers=frozenset({"person", "agent", "run"}),
+    surfaces=EVERYWHERE,
+    summary="List the agent providers this installation knows, each with its pin and capability "
+    "counts by level.",
+    use_when="Choosing which provider a stage should run on.",
+    field_notes={
+        "limit": "Providers per page, 1 to 100.",
+        "after": "The previous reply's `page.next`, to read the next page.",
+    },
+    constraints={
+        "limit": (Range(1, PROVIDER_PAGE_MOST),),
+        "after": (Length(1, PROVIDER_NAME_CHARS),),
+    },
+    effect="reads",
+    bounded_by=("limit",),
+    paging=_PROVIDER_PAGING,
+    render=render_providers,
+    services=("provider_table",),
+    features=FEATURES,
+    examples=(
+        Example(
+            "List the providers",
+            {},
+            reply=lambda: ProvidersReply(
+                table_version=_TABLE_VERSION,
+                providers=(
+                    ProviderLine(
+                        provider="provider:deep_agents",
+                        pin="0.7.43",
+                        session_class="in_process",
+                        runnable=True,
+                        capabilities=106,
+                        levels={"absent": 21, "emulated": 50, "native": 35},
+                    ),
+                ),
+                page=Page(next=None, returned=1, more=False),
+            ),
+            offline=True,
+        ),
+    ),
+)
+
+
+def _hook(key: str, level: str, proof: str) -> CapabilityLine:
+    """One rules-and-hooks capability line of the example below."""
+    return CapabilityLine(
+        key=key, group="rules_and_hooks", level=level, stability="ga", proof=proof, detail=""
+    )
+
+
+CATALOG_PROVIDER_SHOW = OperationSpec(
+    name="catalog_provider_show",
+    title="Show a provider's capabilities",
+    status="new",
+    mode="read",
+    request=ProviderShowRequest,
+    reply=ProviderShowReply,
+    callers=frozenset({"person", "agent", "run"}),
+    surfaces=EVERYWHERE,
+    summary="Show what one provider (e.g. deep_agents) can do: each capability and its level, "
+    "counted by level and group.",
+    use_when="Choosing a provider, or finding why a stage does not fit one.",
+    field_notes={
+        "provider": "The provider, e.g. deep_agents or provider:deep_agents.",
+        "group": "One capability group, e.g. rules_and_hooks, subagents, record, window.",
+        "level": "native: the provider does it; emulated: Mission Control does it; absent: no one.",
+        "limit": "Capability lines per page, 1 to 100.",
+        "after": "The previous reply's `page.next`, with the same group and level.",
+    },
+    constraints={
+        "provider": (Length(1, PROVIDER_NAME_CHARS),),
+        "group": (OneOf(GROUPS),),
+        "limit": (Range(1, PROVIDER_PAGE_MOST),),
+        "after": (Length(1, PROVIDER_NAME_CHARS),),
+    },
+    effect="reads",
+    bounded_by=("limit",),
+    paging=_PROVIDER_PAGING,
+    refuses=("ITEM_NOT_FOUND",),
+    render=render_provider,
+    resource=("provider", "provider"),
+    services=("provider_table",),
+    features=FEATURES,
+    examples=(
+        Example(
+            "Deep Agents: rules and hooks",
+            {"provider": "deep_agents", "group": "rules_and_hooks", "limit": 8},
+            reply=lambda: ProviderShowReply(
+                provider="provider:deep_agents",
+                pin="0.7.43",
+                session_class="in_process",
+                runnable=True,
+                table_version=_TABLE_VERSION,
+                levels={"absent": 7, "emulated": 12, "native": 3},
+                groups={"rules_and_hooks": 22},
+                capabilities=(
+                    _hook("hook_at_after_compaction", "absent", "documented"),
+                    _hook("hook_at_after_file_edit", "emulated", "qualified"),
+                    _hook("hook_at_after_mcp", "emulated", "qualified"),
+                    _hook("hook_at_after_model", "emulated", "qualified"),
+                    _hook("hook_at_after_session", "absent", "documented"),
+                    _hook("hook_at_after_shell", "emulated", "documented"),
+                    _hook("hook_at_after_subagent", "absent", "documented"),
+                    _hook("hook_at_after_tool", "emulated", "qualified"),
+                ),
+                page=Page(next="hook_at_after_tool", returned=8, more=True),
+            ),
+            offline=True,
+        ),
+        Example(
+            "A provider the table does not hold",
+            {"provider": "langgraph"},
+            expect="ITEM_NOT_FOUND",
+            offline=True,
+        ),
+        Example(
+            "A page size above the limit is refused at the edge",
+            {"provider": "deep_agents", "limit": 500},
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
+        Example(
+            "A group the table does not have is refused at the edge",
+            {"provider": "deep_agents", "group": "nothing"},
+            expect="REQUEST_INVALID",
+            offline=True,
+        ),
+    ),
+)
+
 
 SPECS = (
     CATALOG_ORIENT,
@@ -1061,4 +1351,6 @@ SPECS = (
     CATALOG_RETIRE,
     CATALOG_REVOKE,
     CATALOG_APPROVE_TOOLS,
+    CATALOG_PROVIDERS,
+    CATALOG_PROVIDER_SHOW,
 )

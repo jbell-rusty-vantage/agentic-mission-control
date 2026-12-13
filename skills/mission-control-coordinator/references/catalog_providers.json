@@ -1,0 +1,130 @@
+{
+  "contract_hash": "sha256:0538799f09ea566f79d57ab58155953d0caffa58718876de726f33972decc56e",
+  "document_field": null,
+  "mcp": {
+    "_meta": {
+      "group": "catalog"
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "List providers"
+    },
+    "description": "List the agent providers this installation knows, each with its pin and capability counts by level. Use when: Choosing which provider a stage should run on.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The previous reply's `page.next`, to read the next page."
+        },
+        "limit": {
+          "description": "Providers per page, 1 to 100.",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "request_id": {
+          "description": "Optional. Reuse it to repeat a call safely.",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "name": "catalog_providers",
+    "title": "List providers"
+  },
+  "missionctl": "missionctl catalog providers",
+  "mode": "read",
+  "reply_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "page": {
+        "additionalProperties": false,
+        "properties": {
+          "more": {
+            "type": "boolean"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "returned": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next",
+          "returned",
+          "more"
+        ],
+        "type": "object"
+      },
+      "providers": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "capabilities": {
+              "type": "integer"
+            },
+            "levels": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "pin": {
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "runnable": {
+              "type": "boolean"
+            },
+            "session_class": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "provider",
+            "pin",
+            "session_class",
+            "runnable",
+            "capabilities",
+            "levels"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "table_version": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "table_version",
+      "providers",
+      "page"
+    ],
+    "type": "object"
+  }
+}

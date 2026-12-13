@@ -1,6 +1,6 @@
 # Mission Control operations
 
-Release `dev` · Registry `sha256:7af5295a3711d026aa02ab7f97a8bb590b9497b86af9b87b711f8583d643c22d`
+Release `dev` · Registry `sha256:68978601a9454a106ff1261516a8a748e1c0a019fc1a7669d113f20700a2059c`
 
 These are agent-visible reads and authoring actions at publication. Use the current connection’s listing to determine availability. Each schema gives the required arguments and declared limits.
 
@@ -10,6 +10,8 @@ These are agent-visible reads and authoring actions at publication. Use the curr
 | [`catalog_find`](catalog_find.json) | Search visible components by text, kind, provider, MCP server or what they use. Use when: You know roughly what you need; use catalog_describe once you have a ref. Refusals: ITEM_INVALID, CATALOG_STAMP_CHANGED. | None |
 | [`catalog_list`](catalog_list.json) | List catalog items by kind and state, one line for each version, in pages. Use when: Read every version of a kind, including retired and unadmitted versions. Refusals: ITEM_INVALID. | None |
 | [`catalog_orient`](catalog_orient.json) | Say who you are to the catalog and count the components you can see, by kind. Use when: First call of a session. It names the kinds, filters and stamp to search with. Refusals: ITEM_INVALID, CATALOG_STAMP_CHANGED. | None |
+| [`catalog_provider_show`](catalog_provider_show.json) | Show what one provider (e.g. deep_agents) can do: each capability and its level, counted by level and group. Use when: Choosing a provider, or finding why a stage does not fit one. Refusals: ITEM_NOT_FOUND. | `provider` |
+| [`catalog_providers`](catalog_providers.json) | List the agent providers this installation knows, each with its pin and capability counts by level. Use when: Choosing which provider a stage should run on. | None |
 | [`catalog_show`](catalog_show.json) | Show one catalog item: its state, flags, hash, tool names and body within a budget. Use when: You have a ref and need its stored state (admitted, runnable) or its exact document. Refusals: ITEM_INVALID, ITEM_NOT_FOUND. | `ref` |
 | [`workflow_compose`](workflow_compose.json) | Validate a manifest, then compile it against the catalog and return its lock. Use when: Before launch_submit: the lock it returns is what a launch is held to. The manifest's problems come back in the reply, each with its line. Refusals: WORLD_UNAVAILABLE. | `manifest` |
 | [`workflow_fit`](workflow_fit.json) | Judge one stage of a draft against every provider, with the refusals compile would give on each. Use when: A compile refused a stage on its provider, or you are choosing a provider for it. The manifest's problems come back in the reply, each with its line. Refusals: WORLD_UNAVAILABLE, CATALOG_STAMP_CHANGED, STAGE_NOT_FOUND or any compile finding. | `manifest`, `stage` |

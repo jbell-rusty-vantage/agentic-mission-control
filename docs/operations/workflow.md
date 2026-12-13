@@ -215,6 +215,26 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
     missionctl workflow fit --stage /workflow/stages/frame deployments/workflow-seed/workflows/delegate-call.yml
     {"name": "workflow_fit", "arguments": {"stage": "/workflow/stages/frame", "manifest": "<the text of deployments/workflow-seed/workflows/delegate-call.yml>"}}
 
+On the command line, a reader sees:
+
+```text
+The stage fits 1 of 1 provider(s)
+  fits          provider:deep_agents@0.7.43
+next:
+  missionctl catalog provider show --provider provider:deep_agents
+request id: <request id>
+```
+
+Over MCP, a reader sees:
+
+```text
+The stage fits 1 of 1 provider(s)
+  fits          provider:deep_agents@0.7.43
+next:
+  catalog_provider_show provider=provider:deep_agents
+request id: <request id>
+```
+
 ---
 
 ## workflow_publish

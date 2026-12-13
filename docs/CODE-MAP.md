@@ -291,7 +291,7 @@ What an output's contract asks of a consumer, and whether a binding meets it
 
 ## Catalog
 
-Read and change tenant catalog items (ItemStore), search them (CatalogSearch), load shipped versions at startup (SeedLoader) and approve pinned MCP tool definitions.
+Read and change tenant catalog items (ItemStore), search them (CatalogSearch), show what each provider of the loaded provider table can do (ProviderCatalog), load shipped versions at startup (SeedLoader) and approve pinned MCP tool definitions.
 
 - Specification: `08-agent-configuration`
 - Layer: application

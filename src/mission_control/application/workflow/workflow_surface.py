@@ -189,6 +189,10 @@ def render_compose(reply: ComposeReply) -> Rendered:
     )
 
 
+# Name the first two judged providers as next calls.
+_FIT_PROVIDER_PREVIEW = 2
+
+
 def render_fit(reply: FitReply) -> Rendered:
     """Show which providers fit this stage and any omitted findings."""
     lines: tuple[str, ...] = ()
@@ -212,8 +216,12 @@ def render_fit(reply: FitReply) -> Rendered:
         if not reply.lines and (reply.refusals or reply.open_items or reply.omitted_refusals)
         else f"The stage fits {fits} of {len(reply.lines)} provider(s)"
     )
-    # No next call yet: a provider's own read (catalog_provider_show) is published in U19.
-    return Rendered(headline=head, lines=lines)
+    # A provider's capabilities, by its name without the pin (`provider:deep_agents`).
+    next_calls = tuple(
+        f"catalog_provider_show provider={str(line.provider).partition('@')[0]}"
+        for line in reply.lines[:_FIT_PROVIDER_PREVIEW]
+    )
+    return Rendered(headline=head, lines=lines, next=next_calls)
 
 
 # Both catalog checks record the same result when repeated.
@@ -325,6 +333,18 @@ WORKFLOW_FIT = OperationSpec(
             title="Fit the stage `frame` of delegate-call",
             request={"stage": "/workflow/stages/frame"},
             document=f"{SEED}/delegate-call.yml",
+            reply=lambda: FitReply(
+                lines=(
+                    FitLine(
+                        provider=Ref("provider:deep_agents@0.7.43"),
+                        outcome="fits",
+                        refusals=(),
+                        warnings=(),
+                    ),
+                ),
+                trimmed=0,
+                table_version="sha256:0813…",
+            ),
         ),
     ),
 )

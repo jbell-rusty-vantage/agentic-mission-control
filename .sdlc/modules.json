@@ -403,7 +403,7 @@
       "src/mission_control/application/ports/catalog_port.py",
       "src/mission_control/application/workflow/seed_items/"
     ],
-    "purpose": "Read and change tenant catalog items (ItemStore), search them (CatalogSearch), load shipped versions at startup (SeedLoader) and approve pinned MCP tool definitions.",
+    "purpose": "Read and change tenant catalog items (ItemStore), search them (CatalogSearch), show what each provider of the loaded provider table can do (ProviderCatalog), load shipped versions at startup (SeedLoader) and approve pinned MCP tool definitions.",
     "tests": ["tests/tables/catalog/", "tests/acceptance/test_08_agent_configuration.py"],
     "verify": ["./dev check", "./dev accept 08-agent-configuration"]
   },

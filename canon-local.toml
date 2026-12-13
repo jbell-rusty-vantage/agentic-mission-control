@@ -3427,3 +3427,148 @@ name = "refusals"
 owner = "workflow_validate reply"
 why = "U16: the operations under their domain names"
 added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_provider_show"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "after"
+owner = "catalog_provider_show request"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "group"
+owner = "catalog_provider_show request"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "level"
+owner = "catalog_provider_show request"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "catalog_provider_show request"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "provider"
+owner = "catalog_provider_show request"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "capabilities"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "groups"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "levels"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "page"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "pin"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "provider"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "runnable"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "session_class"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "table_version"
+owner = "catalog_provider_show reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "operation"
+name = "catalog_providers"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "after"
+owner = "catalog_providers request"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "catalog_providers request"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "page"
+owner = "catalog_providers reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "providers"
+owner = "catalog_providers reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"
+
+[[name]]
+class = "field"
+name = "table_version"
+owner = "catalog_providers reply"
+why = "U19: catalog_providers and catalog_provider_show"
+added = "2026-12-12"

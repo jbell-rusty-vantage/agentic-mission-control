@@ -34,6 +34,7 @@ from mission_control.adapters.postgres.scope import AsyncpgLoginPool
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.catalog.catalog_handlers import CatalogHandlers
 from mission_control.application.catalog.items import ItemStore
+from mission_control.application.catalog.providers import ProviderCatalog
 from mission_control.application.catalog.search import CatalogSearch
 from mission_control.application.catalog.seed import SeedLoader
 from mission_control.application.domains import DOMAINS
@@ -245,7 +246,9 @@ async def walk(connection, objects):
         handlers = {
             "system": SystemHandlers(InstallationStatus(status_sources)),
             "catalog": CatalogHandlers(
-                items=catalog, search=CatalogSearch(port, table, str(table.version))
+                items=catalog,
+                search=CatalogSearch(port, table, str(table.version)),
+                providers=ProviderCatalog(table),
             ),
             "launch": LaunchHandlers(gate),
             "workflow": WorkflowHandlers(
