@@ -75,9 +75,11 @@ def main():
             ):
                 envelope = raw(owner, "acts", "control_extend_limit", args)
                 save(path / ("extend-" + label + ".json"), envelope)
+                answered = envelope["envelope"]
                 require(
-                    envelope["envelope"]["reply"]["state"]
-                    == ("stale_or_ineligible" if label == "stale" else "accepted"),
+                    answered["refusals"][0]["code"] == "TARGET_CHANGED"
+                    if label == "stale"
+                    else answered["reply"]["state"] == "accepted",
                     "Unexpected cap response",
                 )
             for _ in range(100):

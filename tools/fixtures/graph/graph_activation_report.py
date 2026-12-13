@@ -216,8 +216,8 @@ def score(path):
                 hold = load(folder / "person-hold.json")
                 checks["assigned request opens and invalid version or attempt is refused"] = (
                     hold["presented"]["state"] == "pending"
-                    and hold["wrong_version"]["state"] == "refused"
-                    and hold["wrong_attempt"]["state"] == "unavailable"
+                    and hold["wrong_version"].get("code") == "ACT_INVALID"
+                    and hold["wrong_attempt"].get("code") == "TARGET_UNAVAILABLE"
                 )
             else:
                 gaps.append("The unit records a person wait. Its versioned task was not reopened.")

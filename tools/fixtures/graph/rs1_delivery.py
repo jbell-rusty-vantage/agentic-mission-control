@@ -883,7 +883,11 @@ def choose(args, folder, person, state, remember):
     save(folder / "negative-duplicate-choice.json", duplicate)
     save(folder / "negative-stale-generation.json", stale)
     require(receipt_of(duplicate) == receipt_of(choice), "A repeated choice did not replay")
-    require(receipt_of(stale).get("code") == "MCF02", "A stale generation was not refused MCF02")
+    refusals = stale.get("refusals") or [{}]
+    require(
+        refusals[0].get("code") == "TARGET_CHANGED",
+        "A stale generation was not refused TARGET_CHANGED",
+    )
     time.sleep(3)
     ((key, receipt, request_doc, raw),) = product_rows(args.campaign, child)
     calls = read_calls(args.campaign / "product.sqlite", key)

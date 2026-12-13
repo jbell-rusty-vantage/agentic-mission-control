@@ -15,7 +15,7 @@ from uuid import uuid4
 import yaml
 from tests.conformance.fixtures.graph_research_gateway import submission
 from tests.conformance.fixtures.sdk_chat_gateway import Gateway, content_text
-from tools.dev.runs import Client, NotReady, check_evidence, evidence, pages
+from tools.dev.runs import Client, NotReady, Refused, check_evidence, evidence, pages
 from tools.fixtures.graph.graph_session import ROOT, save
 from tools.fixtures.graph.graph_session_two import check, documents
 from tools.fixtures.graph.provision_catalog_fixture import OPS, Fixture, require
@@ -367,7 +367,11 @@ def run(args, out, owner, author, doc, reply):
                         "position": view["position"],
                         "limit": 4,
                     }
-                    stale = client.call("control_extend_limit", {**query, "position": 0})
+                    try:
+                        client.call("control_extend_limit", {**query, "position": 0})
+                        stale = {"refused": None}
+                    except Refused as refusal:  # U23: a stale position is refused, not replied
+                        stale = {"refused": list(refusal.codes)}
                     receipt = client.call("control_extend_limit", query)
                     repeated = client.call("control_extend_limit", query)
                     save(
@@ -375,7 +379,7 @@ def run(args, out, owner, author, doc, reply):
                         {"stale": stale, "accepted": receipt, "repeat": repeated},
                     )
                     require(
-                        stale["state"] == "stale_or_ineligible"
+                        stale["refused"] == ["TARGET_CHANGED"]
                         and receipt["state"] == "accepted"
                         and repeated == receipt,
                         "Limit amendment lost its fence",

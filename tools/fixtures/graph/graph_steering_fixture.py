@@ -64,6 +64,15 @@ def post(session, op, data, rid):
     return result["reply"]["receipt"]
 
 
+def refused(session, op, data, rid):
+    """The first refusal an act gets: since U23 a failure is a refusal, never a receipt."""
+    response = session.http.post(f"/v1/acts/{op}", json=data, headers={"MC-Request-Id": rid})
+    result = response.json()
+    if response.status_code == 200 or not result.get("refusals"):
+        raise ValueError((op, response.status_code, "was not refused", result.get("reply")))
+    return result["refusals"][0]
+
+
 async def late_claimant(loss):
     scope = dict(loss["unit"])
     for key in ("run_id", "tenant"):
@@ -233,12 +242,13 @@ def exercise_control(args, run, target, folder, steerer, release, job):
                     break
                 time.sleep(0.2)
             invalid = {"kind": "resume", "target": root, "payload": {"pause_ref": "stale"}}
-            proof["wrong_resume"] = post(owner, "control_command", invalid, uuid4().hex)
+            proof["wrong_resume"] = refused(owner, "control_command", invalid, uuid4().hex)
             good = {**invalid, "payload": {"pause_ref": receipt["pause_ref"]}}
             proof["resume"] = post(owner, "control_command", good, uuid4().hex)
             save(folder / "control.json", proof)
             assert (
-                proof["wrong_resume"]["state"] == "MCF02" and proof["resume"]["state"] == "applied"
+                proof["wrong_resume"]["code"] == "TARGET_CHANGED"
+                and proof["resume"]["state"] == "applied"
             )
         release.touch()
         if job.wait(timeout=150):
@@ -345,7 +355,7 @@ def run_case(args):
             rid = uuid4().hex
             first = post(steerer, "control_command", item, rid)
             duplicate = post(steerer, "control_command", item, rid)
-            conflict = post(
+            conflict = refused(
                 steerer, "control_command", {**tell, "payload": {"message": "Changed."}}, rid
             )
             commands.append(
@@ -358,12 +368,14 @@ def run_case(args):
                 }
             )
             assert (
-                first["state"] == "accepted" and first == duplicate and conflict["state"] == "MCF01"
+                first["state"] == "accepted"
+                and first == duplicate
+                and conflict["code"] == "CONTENT_CONFLICT"
             ), commands
-        stale = post(
+        stale = refused(
             steerer, "control_command", {**tell, "target": {**target, "attempt": 2}}, uuid4().hex
         )
-        assert stale["state"] == "MCF02", stale
+        assert stale["code"] == "TARGET_CHANGED", stale
         deny = reader.http.post(
             "/v1/acts/control_command", json=tell, headers={"MC-Request-Id": uuid4().hex}
         )

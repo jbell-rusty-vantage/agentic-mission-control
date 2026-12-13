@@ -10,8 +10,16 @@ async function post(step, body) {
       "Content-Type": "application/json", "X-MC-Page": token ? token.slice(8) : ""
     }, body: JSON.stringify(body)
   });
-  if (!response.ok) throw new Error("The request is unavailable or the session has expired.");
+  if (!response.ok) throw new Error(await refusalText(response));
   return response.json();
+}
+// A refused act says what, why and the fix (U23); the ceremony's own denials stay vague on purpose.
+async function refusalText(response) {
+  const body = await response.json().catch(() => null);
+  const refusal = body && Array.isArray(body.refusals) ? body.refusals[0] : null;
+  if (!refusal) return "The request is unavailable or the session has expired.";
+  const fix = refusal.remedy && refusal.remedy.text ? " Fix: " + refusal.remedy.text : "";
+  return refusal.what + " " + refusal.why + fix;
 }
 async function load() {
   if (isAct) {

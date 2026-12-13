@@ -219,9 +219,11 @@ def read_hold(owner, author, run_id, unit, finish):
         )
 
     def decide(fields):
-        return owner.http.post(
+        """The answer's receipt, or its first refusal (U23: a failure is a refusal)."""
+        envelope = owner.http.post(
             "/v1/acts/control_answer", json=fields, headers={"MC-Request-Id": uuid4().hex}
-        ).json()["reply"]["receipt"]
+        ).json()
+        return envelope["reply"]["receipt"] if envelope.get("reply") else envelope["refusals"][0]
 
     current = read(owner, request).json()["reply"]["receipt"]
     require(
@@ -233,17 +235,15 @@ def read_hold(owner, author, run_id, unit, finish):
         other.status_code >= 400 or other.json()["reply"]["receipt"]["state"] == "unavailable",
         "Scoped agent could read a person's terminal request",
     )
-    wrong_attempt = read(owner, {**request, "attempt": unit["attempt"] + 1}).json()["reply"][
-        "receipt"
-    ]
-    require(wrong_attempt["state"] == "unavailable", "Request leaked across attempts")
+    wrong_attempt = read(owner, {**request, "attempt": unit["attempt"] + 1}).json()["refusals"][0]
+    require(wrong_attempt["code"] == "TARGET_UNAVAILABLE", "Request leaked across attempts")
     choice = {
         "request_ref": current["request_ref"],
         "choice": "final_fail",
         "version": current["version"],
     }
     stale = decide({**choice, "version": current["version"] + 1})
-    require(stale["state"] == "refused", "Unseen request version accepted")
+    require(stale.get("code") == "ACT_INVALID", "Unseen request version accepted")
     proof = {
         "request": request,
         "presented": current,

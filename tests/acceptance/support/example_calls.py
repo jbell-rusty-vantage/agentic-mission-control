@@ -138,6 +138,10 @@ class WalkValue:
     expect: str | None = None
 
 
+# The controls the walk sends after its scripted run ended, by an agent that did not seal it. U21
+# saw the receipts `unavailable` and `point_unavailable` (replies); since U23 each is a refusal,
+# held to its code on both surfaces.
+ENDED_RUN = "the walk's scripted run has ended, and the operator did not seal it: "
 RECORD_GRANT_WHY = (
     "the watcher reads a run another agent sealed: the owner let it read the run's record"
 )
@@ -243,13 +247,30 @@ WALK_VALUES: dict[tuple[str, str], WalkValue] = {
     ),
     ("control_stop", "Stop a run"): WalkValue(
         "the walk does not race the engine: its scripted run has ended, and a stop of a run that "
-        "is not active or paused is refused RUN_NOT_FOUND (request_run_stop returns nothing), "
-        "though the run exists; the last control the walk sends",
+        "is not active or paused is refused TARGET_UNAVAILABLE (U23; request_run_stop returns "
+        "nothing for an absent, foreign or ended run alike); the last control the walk sends",
         after=("control_command", "control_add_context", "control_fork_prepare"),
-        expect="RUN_NOT_FOUND",
+        expect="TARGET_UNAVAILABLE",
+    ),
+    ("control_command", "Tell a unit to focus"): WalkValue(
+        ENDED_RUN + "a command to it is refused TARGET_UNAVAILABLE",
+        expect="TARGET_UNAVAILABLE",
+    ),
+    ("control_add_context", "Attach a short note"): WalkValue(
+        ENDED_RUN + "a file for it is refused TARGET_UNAVAILABLE", expect="TARGET_UNAVAILABLE"
     ),
     ("control_command_show", "Was my command applied?"): WalkValue(
-        "the command the walk sent", after=("control_command",)
+        ENDED_RUN + "the command the walk sent was refused, so none is stored: TARGET_UNAVAILABLE",
+        after=("control_command",),
+        expect="TARGET_UNAVAILABLE",
+    ),
+    ("control_fork_compare", "Compare two variants"): WalkValue(
+        ENDED_RUN + "it has no fork lines to compare: TARGET_UNAVAILABLE",
+        expect="TARGET_UNAVAILABLE",
+    ),
+    ("control_fork_prepare", "Fork one stage with a sharper instruction"): WalkValue(
+        ENDED_RUN + "the example's point is not in its record: FORK_POINT_UNAVAILABLE",
+        expect="FORK_POINT_UNAVAILABLE",
     ),
 }
 

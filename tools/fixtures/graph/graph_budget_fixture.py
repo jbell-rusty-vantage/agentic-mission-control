@@ -11,6 +11,7 @@ from uuid import uuid4
 
 import yaml
 from tests.conformance.fixtures.loop_chat_gateway import LoopGateway
+from tools.dev.runs import Refused
 from tools.fixtures.graph.graph_covered_fixture import start_checked, wait_for
 from tools.fixtures.graph.graph_session import save
 from tools.fixtures.graph.provision_catalog_fixture import ROOT, Fixture
@@ -19,6 +20,18 @@ from tools.fixtures.graph.provision_catalog_fixture import ROOT, Fixture
 class PricedGateway(LoopGateway):
     prompt_tokens = 11
     completion_tokens = 7
+
+
+def refusal_code(act):
+    """The code of the refusal `act()` gets: since U23 a stale or foreign budget raise is a
+    refusal (TARGET_CHANGED, TARGET_UNAVAILABLE), never a receipt. A page client raises it; an
+    envelope carries it."""
+    try:
+        answer = act()
+    except Refused as refusal:
+        return refusal.codes[0] if refusal.codes else None
+    refusals = (answer or {}).get("refusals") or [{}]
+    return refusals[0].get("code")
 
 
 def seed(out):
@@ -129,18 +142,20 @@ def drive(sponsor, out, *, waiter_arm="single"):
         ("omitted", []),
         ("changed_display", [{**selector, "display_hash": "sha256:" + "0" * 64}]),
     ):
-        result = sponsor.act(
-            "control_command", {**request, "payload": {**payload, "waiters": waiters}}
-        )["receipt"]
-        assert result["state"] == "MCF02" and account()["version"] == 1
-        save(folder / (label + ".json"), result)
+        code = refusal_code(
+            lambda waiters=waiters: sponsor.act(
+                "control_command", {**request, "payload": {**payload, "waiters": waiters}}
+            )
+        )
+        assert code == "TARGET_CHANGED" and account()["version"] == 1, code
+        save(folder / (label + ".json"), {"refused": code})
     if waiter_arm == "selection":
         from fixture_people import SignedPage
 
         neighbor = SignedPage("Ada")
         try:
-            refused = neighbor.act("control_command", request)["receipt"]
-            assert refused["state"] == "unavailable" and account()["version"] == 1, refused
+            refused = refusal_code(lambda: neighbor.act("control_command", request))
+            assert refused == "TARGET_UNAVAILABLE" and account()["version"] == 1, refused
             save(folder / "wrong-person.json", {"person": str(neighbor.person), "receipt": refused})
         finally:
             neighbor.http.close()
@@ -154,9 +169,9 @@ def drive(sponsor, out, *, waiter_arm="single"):
             {"target": {**target, "address": address}, "kind": "stop", "payload": {}},
         )["receipt"]
         assert stop["state"] == "applied", stop
-        stale = body(sponsor.confirm(pending), "confirm raced budget")["reply"]["receipt"]
+        stale = refusal_code(lambda: body(sponsor.confirm(pending), "confirm raced budget"))
         won = account()
-        assert stale["state"] == "MCF02" and won["version"] == 1
+        assert stale == "TARGET_CHANGED" and won["version"] == 1, stale
         assert next(w for w in won["waiters"] if w["selector"] == selector)["state"] == "stopped"
         save(
             folder / "stop-race.json",
@@ -170,17 +185,21 @@ def drive(sponsor, out, *, waiter_arm="single"):
         )
         first = others.pop()
         payload["waiters"] = [first["selector"]]
-    above = sponsor.act(
-        "control_command", {**request, "payload": {**payload, "new_ceiling": "20"}}
-    )["receipt"]
-    assert above["state"] == "MCF02", above
+    above = refusal_code(
+        lambda: sponsor.act(
+            "control_command", {**request, "payload": {**payload, "new_ceiling": "20"}}
+        )
+    )
+    assert above == "TARGET_CHANGED", above
     rid = uuid4().hex
     raised = sponsor.act("control_command", request, rid)["receipt"]
     act = sponsor.last_act
     repeated = sponsor.act("control_command", request, rid)["receipt"]
-    stale = sponsor.act("control_command", {**request, "payload": {**payload, "new_ceiling": "3"}})[
-        "receipt"
-    ]
+    stale = refusal_code(
+        lambda: sponsor.act(
+            "control_command", {**request, "payload": {**payload, "new_ceiling": "3"}}
+        )
+    )
     save(
         folder / "raise.json",
         {
@@ -194,7 +213,7 @@ def drive(sponsor, out, *, waiter_arm="single"):
             "stale_expected_version": stale,
         },
     )
-    assert raised == repeated and raised["state"] == "applied" and stale["state"] == "MCF02"
+    assert raised == repeated and raised["state"] == "applied" and stale == "TARGET_CHANGED"
     if others:
         assert len(others) == 1
 
