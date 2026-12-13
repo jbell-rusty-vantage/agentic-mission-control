@@ -40,6 +40,7 @@ from mission_control.application.ports.provider_port import (
 )
 from mission_control.application.ports.remote_server_port import RemoteToolCaller
 from mission_control.domain.agents.agent_configuration import WorkerConfiguration
+from mission_control.domain.agents.candidate_contract import RegistrationRoute
 from mission_control.domain.agents.secret_names import secret_names
 from mission_control.domain.engine.canonical_json import Hash, write_canonical
 from mission_control.domain.engine.sealed_plan import SealedPlan
@@ -82,6 +83,7 @@ class DeepAgentsAdapter:
         notebook: WorkspaceNotebook | None = None,
         sandboxes: Any = None,
         secrets: SecretResolver | None = None,
+        registration: RegistrationRoute | None = None,
     ) -> None:
         if entry_points(group="deepagents.harness_profiles"):
             raise ProviderRefused("PROVIDER_DRIFT", "profile_source")
@@ -95,6 +97,7 @@ class DeepAgentsAdapter:
         self.notebook = notebook
         self.sandboxes = sandboxes  # the Sandbox provisioner (10, 7.6)
         self.secrets = secrets
+        self.registration = registration
 
         self.production = production
         self._vendor_models: ModelCache = {}
@@ -181,7 +184,7 @@ class DeepAgentsAdapter:
             raise ProviderRefused("SECRET_UNAVAILABLE", error.reason) from None
 
     async def deliver(self, spec: SessionSpec, plan: SealedPlan) -> Delivery:
-        return await deliver(self.custody, spec, plan)
+        return await deliver(self.custody, spec, plan, self.registration)
 
     async def drive(self, session: SessionRef, spec: SessionSpec, ctx: DriveContext) -> DriveResult:
         if session.session != spec.session or session.unit != spec.unit:

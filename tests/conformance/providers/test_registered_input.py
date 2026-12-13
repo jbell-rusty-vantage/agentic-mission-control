@@ -9,6 +9,7 @@ from tests.conformance.providers.test_stage_context import configured, stage
 
 from mission_control.adapters.providers.deep_agents.delivery import opening
 from mission_control.application.ports.provider_port import ProviderRefused
+from mission_control.domain.agents.candidate_contract import RegistrationRoute
 from mission_control.domain.context.composition_stand_in import compose_step_two
 from mission_control.domain.engine.canonical_json import encode_value, hash_bytes
 from mission_control.domain.engine.compiler.compile_types import (
@@ -25,6 +26,15 @@ from mission_control.domain.engine.unit_wire import SealedPlanRow
 
 def report_pair(changes):
     fixture = configured([], 1)
+    fixture.adapter.registration = RegistrationRoute(
+        str(fixture.unit.tenant),
+        fixture.unit.application,
+        "preview",
+        "ai-engineer",
+        "aiengineer-postgres",
+        "effect:candidate@1",
+        ("ai-engineer:evidence_report@1",),
+    )
     data = b"restricted finding"
     sha = hash_bytes(data)
     proof = {
@@ -155,6 +165,8 @@ def test_exact_registered_pair_can_be_delivered():
         {"target": "effect:other@1"},
         {"evidence_ref": "missing"},
         {"artifact.tenant": "neighbor"},
+        {"artifact.tenant": "neighbor", "operation.tenant": "neighbor"},
+        {"target": "effect:other@1", "key": "rev3/effect:other@1"},
         {"operation.binding": "biotech-graph"},
         {"registration_state": "pending"},
         {"disposition": "refused"},
@@ -163,5 +175,32 @@ def test_exact_registered_pair_can_be_delivered():
 )
 def test_mismatch_refused_before_opening(change):
     fixture = report_pair(change)
+    with pytest.raises(ProviderRefused, match="REGISTRATION_UNVERIFIED"):
+        asyncio.run(deliver_pair(fixture))
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        None,
+        "tenant",
+        "application",
+        "binding",
+        "mc_tenant",
+        "mc_application",
+        "target",
+        "content_types",
+    ],
+)
+def test_no_delivery_outside_the_dispatcher_grant(field):
+    fixture = report_pair({})
+    fixture.adapter.registration = (
+        replace(
+            fixture.adapter.registration,
+            **{field: ("other",) if field == "content_types" else "other"},
+        )
+        if field
+        else None
+    )
     with pytest.raises(ProviderRefused, match="REGISTRATION_UNVERIFIED"):
         asyncio.run(deliver_pair(fixture))

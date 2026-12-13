@@ -32,13 +32,13 @@ def candidate(tmp_path):
         "max_bytes": 32768,
         "mc_application": "edu",
         "mc_tenant": str(uuid4()),
-        "ks_application": "education",
+        "ks_application": "ai-engineer",
         "ks_tenant": str(uuid4()),
         "ks_installation": "proof",
         "issuer": "proof",
         "issuer_key_file": str(key),
         "subject": "work",
-        "binding": "postgres",
+        "binding": "aiengineer-postgres",
         "audience": "knowledge",
         "url": "http://127.0.0.1:8901",
         "native_contract": {"name": "evidence-report-candidate", "version": "v1"},
@@ -207,3 +207,77 @@ async def test_failed_checks_allow_review_but_block_publication(candidate, check
             "refused",
             {"reason": "candidate_postcondition", "revision": row["revision"]},
         )
+
+
+@pytest.mark.parametrize("field", ["binding", "ks_application", "native_contract"])
+async def test_foreign_profile_refused_before_contact(candidate, field):
+    worker, row = candidate
+    worker.route[field] = "other"
+    transport = httpx.MockTransport(lambda _: pytest.fail("Misdirected candidate left custody"))
+    async with httpx.AsyncClient(transport=transport) as client:
+        assert (await worker.dispatch(client, row))[0] == "refused"
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "subject",
+        "installationId",
+        "issuer",
+        "tenantId",
+        "applicationId",
+        "runId",
+        "operationId",
+        "operationAttempt",
+    ],
+)
+async def test_rehashed_wrong_origin_cannot_settle(candidate, field):
+    worker, row = candidate
+
+    def exchange(request):
+        if request.method == "GET":
+            return httpx.Response(200, json={"disposition": "not_found"})
+        receipt = applied(request, row)
+        origin = receipt["effect"]["originatingOrigin"]
+        if field in origin:
+            origin[field] = "neighbor"
+        else:
+            origin["mission"][field] = 2 if field == "operationAttempt" else "neighbor"
+        del receipt["digest"]
+        return httpx.Response(200, json={**receipt, "digest": hash_canonical(receipt)})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(exchange)) as client:
+        assert await worker.dispatch(client, row) == ("reconciling", {"code": "RECEIPT_MISMATCH"})
+
+
+@pytest.mark.parametrize(
+    ("code", "reason", "status", "state", "mapped"),
+    [
+        ("EFFECT_CONFLICT", None, 409, "refused", True),
+        ("CONFLICT", "idempotency", 409, "refused", True),
+        ("IDEMPOTENCY_CONFLICT", None, 409, "refused", True),
+        ("CONFLICT", "head", 409, "reconciling", False),
+        ("EFFECT_CONFLICT", None, 503, "reconciling", False),
+        ("BUDGET_EXHAUSTED", None, 422, "refused", False),
+        ("STALE_DECISION", None, 409, "refused", False),
+        ("UNRESOLVED_EFFECT", None, 409, "reconciling", False),
+    ],
+)
+async def test_invocation_failure_preserves_supplier_identity(
+    candidate, code, reason, status, state, mapped
+):
+    worker, row = candidate
+
+    def exchange(request):
+        if request.method == "GET":
+            return httpx.Response(200, json={"disposition": "not_found"})
+        return httpx.Response(status, json={"code": code, "reason": reason, "extra": "private"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(exchange)) as client:
+        result, detail = await worker.dispatch(client, row)
+        assert result == state
+        assert detail == {
+            "code": code,
+            "status": status,
+            **({"mc_code": "CONTENT_CONFLICT"} if mapped else {}),
+        }

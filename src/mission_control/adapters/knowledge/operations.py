@@ -21,6 +21,36 @@ def instant(value: datetime) -> str:
     return value.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def invocation_failure(status: int, body: object) -> tuple[str, dict[str, Any]]:
+    """Keep the supplier code and map explicit idempotency conflicts."""
+    error = body if isinstance(body, dict) else {}
+    code = error.get("code")
+    if not isinstance(code, str):
+        code = "KS_UNAVAILABLE"
+    observed: dict[str, Any] = {"code": code, "status": status}
+    if status >= 500:
+        return "reconciling", observed
+    if code in {"EFFECT_CONFLICT", "IDEMPOTENCY_CONFLICT"} or (
+        code == "CONFLICT" and error.get("reason") == "idempotency"
+    ):
+        return "refused", {**observed, "mc_code": "CONTENT_CONFLICT"}
+    if code in {
+        "SCOPE_DENIED",
+        "ORIGIN_MISMATCH",
+        "SCHEMA_UNSUPPORTED",
+        "INVALID_ENVELOPE",
+        "BUDGET_EXHAUSTED",
+        "UNSUPPORTED_MEDIA",
+        "STALE_DECISION",
+        "REVIEW_REQUIRED",
+        "EXACT_REVISION_UNAVAILABLE",
+        "INDEPENDENCE_UNPROVEN",
+        "CANCELLED",
+    }:
+        return "refused", observed
+    return "reconciling", observed
+
+
 class KnowledgeOperations:
     def __init__(self, route: dict[str, Any]) -> None:
         self.route = route
@@ -160,20 +190,10 @@ class KnowledgeOperations:
                 },
             )
             if not result.is_success:
-                code = result.json().get("code", "KS_UNAVAILABLE")
-                state = (
-                    "refused"
-                    if code
-                    in {
-                        "SCOPE_DENIED",
-                        "ORIGIN_MISMATCH",
-                        "EFFECT_CONFLICT",
-                        "SCHEMA_UNSUPPORTED",
-                        "INVALID_ENVELOPE",
-                    }
-                    else "reconciling"
-                )
-                return state, {"code": code, "status": result.status_code}
+                try:
+                    return invocation_failure(result.status_code, result.json())
+                except ValueError:
+                    return invocation_failure(result.status_code, None)
             receipt = result.json()
         else:
             return "reconciling", {"code": "UNRESOLVED_EFFECT"}

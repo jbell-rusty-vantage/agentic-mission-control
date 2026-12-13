@@ -211,11 +211,14 @@ async def serve(settings: ProcessSettings) -> int:
     )
     sandboxes = sandbox_provisioner(settings, pool, custody, secrets)
     remote = McpServerClient(settings.production)
+    binding = settings.values.get("MC_KNOWLEDGE_BINDING_FILE")
+    candidates = CandidateDispatcher(Path(binding), pool, custody) if binding else None
     adapter = DeepAgentsAdapter(
         custody,
         CheckpointStore(pool, custody),
         settings.production,
         remote,
+        registration=candidates.registration if candidates else None,
         notebook=configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE")),
         sandboxes=sandboxes,
         secrets=secrets,
@@ -345,8 +348,8 @@ async def serve(settings: ProcessSettings) -> int:
         async with asyncio.TaskGroup() as tasks:
             tasks.create_task(serve_worker(child_worker, client, settings.installation, RELEASE))
             tasks.create_task(serve_worker(compute_worker, client, settings.installation, RELEASE))
-            if binding := settings.values.get("MC_KNOWLEDGE_BINDING_FILE"):
-                tasks.create_task(CandidateDispatcher(Path(binding), pool, custody).run())
+            if candidates:
+                tasks.create_task(candidates.run())
             if publication := settings.values.get("MC_EXPORT_BINDINGS_FILE"):
                 tasks.create_task(
                     ExportPublisher(ExportRoutes.load(publication), pool, custody).run()

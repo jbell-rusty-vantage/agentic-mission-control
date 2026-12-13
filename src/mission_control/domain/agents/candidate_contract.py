@@ -19,6 +19,19 @@ _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}")
 
 
 @dataclass(frozen=True)
+class RegistrationRoute:
+    """The nonsecret part of the dispatcher grant a reader must match."""
+
+    mc_tenant: str
+    mc_application: str
+    tenant: str
+    application: str
+    binding: str
+    target: str
+    content_types: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class CandidateShape:
     """One exact variant of the KS candidate union, independent of the profile's name."""
 

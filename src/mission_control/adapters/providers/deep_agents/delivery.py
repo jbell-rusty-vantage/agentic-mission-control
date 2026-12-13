@@ -20,6 +20,7 @@ from mission_control.application.ports.provider_port import (
     SessionRef,
     SessionSpec,
 )
+from mission_control.domain.agents.candidate_contract import RegistrationRoute
 from mission_control.domain.engine.canonical_json import (
     Hash,
     encode_value,
@@ -94,7 +95,12 @@ async def restored_files(
     return files
 
 
-async def deliver(custody: BlobBytes, spec: SessionSpec, plan: SealedPlan) -> Delivery:
+async def deliver(
+    custody: BlobBytes,
+    spec: SessionSpec,
+    plan: SealedPlan,
+    registration: RegistrationRoute | None = None,
+) -> Delivery:
     if plan.verified_delivery and (
         plan.address != spec.unit.address
         or plan.attempt != spec.unit.attempt
@@ -177,7 +183,7 @@ async def deliver(custody: BlobBytes, spec: SessionSpec, plan: SealedPlan) -> De
                 }
             )
     if witnesses:
-        verify_registration(plan, receipts)
+        verify_registration(plan, receipts, spec.unit, registration)
     document: dict[str, Any] = {"items": items}
     if plan.verified_delivery:
         document.update({"plan": plan.hash, "recipient": recipient(spec.ref)})

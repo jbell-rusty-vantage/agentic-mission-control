@@ -5,8 +5,9 @@ import re
 from collections.abc import Mapping
 
 from mission_control.application.ports.provider_port import ProviderRefused
-from mission_control.domain.agents.candidate_contract import candidate_shape
+from mission_control.domain.agents.candidate_contract import RegistrationRoute, candidate_shape
 from mission_control.domain.engine.sealed_plan import PlanEntry, PlanSource, SealedPlan
+from mission_control.domain.engine.unit_wire import UnitRef
 
 
 def _whole(entry: PlanEntry | None, form: str) -> PlanSource:
@@ -26,10 +27,13 @@ def _whole(entry: PlanEntry | None, form: str) -> PlanSource:
     return src
 
 
-def _match(report: PlanSource, receipt: PlanSource, raw: bytes) -> None:
+def _match(report: PlanSource, receipt: PlanSource, raw: bytes, route: RegistrationRoute) -> None:
     if (
         report.contract is None
         or (shape := candidate_shape({"content_type": report.contract.content_type})) is None
+        or report.contract.content_type not in route.content_types
+        or shape.application != route.application
+        or shape.binding != route.binding
         or (report.unit, report.source_attempt, report.source_run)
         != (receipt.unit, receipt.source_attempt, receipt.source_run)
         or report.revision_id == receipt.revision_id
@@ -49,7 +53,9 @@ def _match(report: PlanSource, receipt: PlanSource, raw: bytes) -> None:
         or not isinstance(operation, dict)
         or operation.get("protocolVersion") != "ks.knowledge_operation.v2"
         or operation.get("application") != shape.application
-        or not operation.get("tenant")
+        or not route.tenant
+        or operation.get("tenant") != route.tenant
+        or target != route.target
         or operation["tenant"] != ref.get("tenant")
         or operation.get("binding") != shape.binding
         or operation["binding"] != ref.get("binding")
@@ -72,7 +78,15 @@ def _match(report: PlanSource, receipt: PlanSource, raw: bytes) -> None:
         raise ProviderRefused("REGISTRATION_UNVERIFIED", "checks")
 
 
-def verify_registration(plan: SealedPlan, receipts: Mapping[str, bytes]) -> None:
+def verify_registration(
+    plan: SealedPlan, receipts: Mapping[str, bytes], unit: UnitRef, route: RegistrationRoute | None
+) -> None:
+    if (
+        route is None
+        or route.mc_tenant != str(unit.tenant)
+        or route.mc_application != unit.application
+    ):
+        raise ProviderRefused("REGISTRATION_UNVERIFIED", "route")
     # Only worker-issued receipt outputs from the sealed plan qualify. Never trust a
     # Markdown claim, JSON workflow input, or an unrelated previous accepted revision.
     by_name = {entry.binding: entry for entry in plan.entries}
@@ -85,4 +99,5 @@ def verify_registration(plan: SealedPlan, receipts: Mapping[str, bytes]) -> None
                 _whole(entry, "file"),
                 _whole(by_name.get(proof), "receipt"),
                 receipts.get(proof, b""),
+                route,
             )
