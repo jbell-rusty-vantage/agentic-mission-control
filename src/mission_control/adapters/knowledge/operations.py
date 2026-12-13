@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 from joserfc import jwt
+from joserfc.errors import JoseError
 from joserfc.jwk import OKPKey
 
 from mission_control.adapters.local.export_routes import verified_endpoint
@@ -50,6 +52,53 @@ def invocation_failure(status: int, body: object) -> tuple[str, dict[str, Any]]:
     }:
         return "refused", observed
     return "reconciling", observed
+
+
+class WakeVerifier:
+    """Verify an installed KS issuer before admitting a correlation hint to Temporal."""
+
+    def __init__(self, grant: dict[str, Any]) -> None:
+        self.grant = grant
+        self.key = OKPKey.import_key(grant["public"])
+
+    def verify(self, token: bytes, now: int) -> tuple[UUID, str, int, str]:
+        try:
+            decoded = jwt.decode(token, self.key, algorithms=["EdDSA"])
+            body = decoded.claims
+            expected = {
+                "issuer",
+                "audience",
+                "tenant",
+                "binding",
+                "application",
+                "project",
+                "installation",
+            }
+            if (
+                decoded.header.get("typ") != "ks-wake+jwt"
+                or decoded.header.get("kid") != self.grant["public"]["kid"]
+                or set(body)
+                != expected
+                | {"schema", "issued", "run", "address", "attempt", "request", "operation", "event"}
+                or any(body[k] != self.grant[k] for k in expected)
+                or body["schema"] != "ks.wake.v1"
+                or type(body["issued"]) is not int
+                or not now - 120 <= body["issued"] <= now + 5
+                or type(body["attempt"]) is not int
+                or body["attempt"] <= 0
+                or not isinstance(body["address"], str)
+                or not 0 < len(body["address"]) <= 900
+                or any(p in {"", ".", ".."} for p in body["address"].split("/"))
+                or not isinstance(body["request"], str)
+                or not re.fullmatch(r"sha256:[0-9a-f]{64}", body["request"])
+                or str(UUID(body["operation"])) != body["operation"]
+                or body["event"] != hash_bytes(write_canonical(["finish", body["operation"]]))
+            ):
+                raise ValueError("correlation")
+            pin = hash_bytes(write_canonical([body["request"], body["operation"]]))
+            return UUID(body["run"]), body["address"], body["attempt"], pin
+        except (JoseError, ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
+            raise KnowledgeFailure("WAKE_DENIED") from exc
 
 
 class KnowledgeOperations:

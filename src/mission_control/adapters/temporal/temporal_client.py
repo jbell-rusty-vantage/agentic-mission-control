@@ -14,7 +14,7 @@ import asyncio
 import logging
 
 from temporalio.client import Client
-from temporalio.service import PayloadLimitsConfig, RPCError
+from temporalio.service import PayloadLimitsConfig, RPCError, RPCStatusCode
 
 from mission_control.application.edge.edge_codes import log_event
 from mission_control.application.ports.faults import ServiceUnavailable
@@ -58,6 +58,20 @@ class TemporalClient:
                 except UNREACHABLE as error:  # Temporal did not answer; anything else rises
                     raise ServiceUnavailable("temporal") from error
             return self._client
+
+    async def wake_knowledge(self, target: str, correlation: str, attempt: int) -> bool:
+        """Acknowledge terminal and unknown targets alike. No workflow can start here."""
+        try:
+            async with asyncio.timeout(self.probe_seconds):
+                client = await self.connect()
+                await client.get_workflow_handle(target).signal(
+                    "knowledge_wake", args=[correlation, attempt]
+                )
+                return True
+        except RPCError as exc:
+            return exc.status == RPCStatusCode.NOT_FOUND
+        except (ServiceUnavailable, TimeoutError):
+            return False
 
     async def reachable(self) -> bool:
         """True when Temporal answered its health call within the probe's time; it never

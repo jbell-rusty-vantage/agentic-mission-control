@@ -215,7 +215,7 @@ The process that holds every surface; with the start-up and serving shared by th
 
 - Specification: `01-architecture`
 - Layer: bootstrap
-- Paths: `src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/services.py`, `src/mission_control/bootstrap/startup_steps.py`, `src/mission_control/adapters/local/clock.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`
+- Paths: `src/mission_control/bootstrap/api_process.py`, `src/mission_control/bootstrap/services.py`, `src/mission_control/bootstrap/startup_steps.py`, `src/mission_control/adapters/local/clock.py`, `src/mission_control/bootstrap/serving.py`, `src/mission_control/bootstrap/process_settings.py`, `src/mission_control/bootstrap/knowledge.py`
 - Tests: `tests/tables/startup/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
@@ -618,6 +618,16 @@ Read bounded pages and body slices from the tenantÃƒÂ¢Ã¢â€šÂ¬Ã¢â�
 - Paths: `src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_reads.py`, `src/mission_control/application/record/record_stream.py`, `src/mission_control/application/record/entry_batch.py`, `src/mission_control/application/ports/session_recorder_port.py`, `src/mission_control/adapters/postgres/postgres_session_recorder.py`, `src/mission_control/adapters/postgres/postgres_child_broker.py`, `src/mission_control/adapters/postgres/contract_errors.py`
 - Tests: `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`, `tests/tables/entry_reads/`
 - Verify: `./dev check`, `./dev accept 07-record`
+
+## Knowledge contracts
+
+Resolve installed offers and seal the selected principal, purpose, grant, source queries and result contracts.
+
+- Specification: `23-knowledge-services-seam`
+- Layer: domain
+- Paths: `src/mission_control/domain/engine/compiler/knowledge_contracts.py`
+- Tests: `tests/tables/compiler/test_knowledge_stage.py`
+- Verify: `./dev check`
 
 ## Map expansion
 

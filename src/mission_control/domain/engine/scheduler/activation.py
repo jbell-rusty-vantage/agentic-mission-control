@@ -196,7 +196,12 @@ def _bind_one(
     closed = []
     skipped = 0
     for unit, output in sources:
-        if unit is None and available_inputs is not None and output not in available_inputs:
+        if (
+            unit is None
+            and available_inputs is not None
+            and output not in available_inputs
+            and not output.startswith("@ks:")
+        ):
             skipped += 1
             continue
         if unit is None or (classes[unit] == "accepted" and (unit, output) in heads):

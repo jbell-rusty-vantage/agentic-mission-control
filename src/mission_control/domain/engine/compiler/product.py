@@ -224,7 +224,10 @@ def _graph_stage(state: Compilation, stage: PlannedStage, exact_document: object
             GraphBinding(
                 need.binding,
                 need.binding_form,
-                tuple(s.source for s in need.sources),
+                tuple(
+                    "inputs.@ks:" + need.binding if s.source == "knowledge" else s.source
+                    for s in need.sources
+                ),
                 need.select,
                 need.required,
                 tuple(placements) if stage.opens_session else tuple(None for _ in placements),
@@ -239,6 +242,11 @@ def _graph_stage(state: Compilation, stage: PlannedStage, exact_document: object
         for b in range(len(route.branches))
     }
     kind_fields = _kind_fields(stage, exact_document)
+    from mission_control.domain.engine.compiler.knowledge_contracts import installed
+
+    catalog = installed(state.registries)
+    if catalog and (scope := catalog.spec(decl)):
+        kind_fields["knowledge_scope"] = scope
     if decl.kind == "checkpoint" and state.manifest:
         inherited = state.manifest.workflow.owned
         for key in ("reviewers", "second_person"):

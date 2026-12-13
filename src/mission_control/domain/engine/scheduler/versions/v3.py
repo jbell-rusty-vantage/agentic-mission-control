@@ -257,7 +257,9 @@ def instance_step(
                     )
                     more = True
                     continue
-            elif unit.kind not in {"agent", "operator", "call", "wait", "effect"}:
+            elif unit.kind not in {"agent", "operator", "call", "wait", "effect"} and not (
+                unit.kind == "knowledge" and inp.sealed.scheduler == "scheduler@4"
+            ):
                 raise NotBuilt(f"kind:{unit.kind}")
             ready.append(unit)
         ready = [u for u in ready if projection.units[u.address].status == "ready"]

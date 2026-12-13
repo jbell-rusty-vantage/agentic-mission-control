@@ -13,6 +13,8 @@ from jsonpointer import JsonPointerException, resolve_pointer
 from mission_control.application.engine.session_collaborators import EntrySubmitDesk, gate_gone
 from mission_control.application.engine.unit_services import UnitServices
 from mission_control.application.record.session_recorder import SessionRecorder
+from mission_control.application.run.knowledge_port import KnowledgeFailure
+from mission_control.application.run.knowledge_stage import KnowledgeStage, PendingKnowledge
 from mission_control.domain.agents.agent_configuration import ConfigItem, ConfigOutput
 from mission_control.domain.engine.canonical_json import (
     Hash,
@@ -24,7 +26,7 @@ from mission_control.domain.engine.canonical_json import (
 from mission_control.domain.engine.compiler.manifest_types import DeclaredFact
 from mission_control.domain.engine.operator_contracts import OperatorFailure
 from mission_control.domain.engine.operators import cache_key
-from mission_control.domain.engine.unit_wire import SettlementClass, UnitRef, UnitStart
+from mission_control.domain.engine.unit_wire import UnitRef, UnitStart
 from mission_control.domain.record.entry_types import EntryActor, StoredBody
 from mission_control.domain.surface.edge_types import TenantId
 
@@ -214,6 +216,7 @@ class ComputeActivity:
         containers: Mapping[str, ContainerHandler],
         effect: Callable[[UnitStart, dict[str, Any], dict[str, Any]], Awaitable[dict[str, Any]]]
         | None = None,
+        knowledge: KnowledgeStage | None = None,
     ) -> None:
         self.units = units
         self.recorder = recorder
@@ -221,8 +224,32 @@ class ComputeActivity:
         self.runner = runner
         self.containers = containers
         self.effect = effect
+        self.knowledge = knowledge
 
-    async def run(self, start: UnitStart) -> SettlementClass:
+    async def cancel_knowledge(self, start: UnitStart) -> None:
+        if start.kind != "knowledge" or self.knowledge is None:
+            return
+        sealed = await self.units.read_plan(start.unit)
+        if (
+            sealed.plan_hash != start.plan_hash
+            or sealed.configuration_hash != start.configuration_hash
+        ):
+            raise OperatorFailure("/plan", "configuration or plan hash mismatch")
+        raw = await self.recorder.custody.get(
+            TenantId(start.unit.tenant), Hash(start.configuration_hash)
+        )
+        if hash_bytes(raw) != start.configuration_hash:
+            raise OperatorFailure("/plan", "configuration hash mismatch")
+        try:
+            await self.knowledge.collect(
+                start.unit, dict(sealed.plan), json.loads(raw), cancel=True
+            )
+        except KnowledgeFailure as exc:
+            if exc.retryable:
+                raise
+            raise OperatorFailure("/knowledge", exc.code) from exc
+
+    async def run(self, start: UnitStart) -> str:
         unit = start.unit
         if gate_gone(await self.units.read_gate(unit)):
             return "stopped"
@@ -243,7 +270,22 @@ class ComputeActivity:
         config = json.loads(await read(start.configuration_hash))
         receipt: dict[str, Any] = {"plan_hash": start.plan_hash}
         try:
-            if start.kind == "effect":
+            if start.kind == "knowledge":
+                if self.knowledge is None:
+                    raise OperatorFailure("/knowledge", "No knowledge transport is installed")
+                try:
+                    collected = await self.knowledge.collect(unit, plan, config)
+                except KnowledgeFailure as exc:
+                    if exc.retryable:
+                        raise
+                    raise OperatorFailure("/knowledge", exc.code) from exc
+                if isinstance(collected, PendingKnowledge):
+                    return "pending:" + collected.correlation
+                if collected is None:
+                    raise OperatorFailure("/knowledge", "No result")
+                values = collected.values
+                receipt["knowledge"] = collected.receipt
+            elif start.kind == "effect":
                 if self.effect is None:
                     raise OperatorFailure("/effect", "No effect transport is installed")
                 outputs = [out for out in config["outputs"] if not out.get("standard")]

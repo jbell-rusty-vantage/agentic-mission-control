@@ -1,5 +1,9 @@
 """The compiler registries with the checks supplied by the current release's owners."""
 
+from mission_control.domain.engine.compiler.knowledge_contracts import (
+    KnowledgeCatalog,
+    register_knowledge,
+)
 from mission_control.domain.engine.compiler.registry.compiler_registries import (
     CompilerRegistries,
     registries_of_03,
@@ -7,7 +11,10 @@ from mission_control.domain.engine.compiler.registry.compiler_registries import 
 
 
 def release_registries(
-    registries: CompilerRegistries | None = None, *, dynamic_stages: bool = True
+    registries: CompilerRegistries | None = None,
+    *,
+    dynamic_stages: bool = True,
+    knowledge: KnowledgeCatalog | None = None,
 ) -> CompilerRegistries:
     # Load owner modules at composition time. They consume the public compiler types.
     from mission_control.domain.agents.agent_checks import (
@@ -71,6 +78,8 @@ def release_registries(
         result.register_check(CallInterface())
         register_loops(result)
         register_maps(result)
+        if knowledge is not None:
+            register_knowledge(result, knowledge)
         result.register_fragment(CONTEXT)
         result.register_fragment(RUN_MONEY)
         result.register_code(INLINE)

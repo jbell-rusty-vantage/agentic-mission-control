@@ -297,7 +297,8 @@
       "src/mission_control/bootstrap/startup_steps.py",
       "src/mission_control/adapters/local/clock.py",
       "src/mission_control/bootstrap/serving.py",
-      "src/mission_control/bootstrap/process_settings.py"
+      "src/mission_control/bootstrap/process_settings.py",
+      "src/mission_control/bootstrap/knowledge.py"
     ],
     "purpose": "The process that holds every surface; with the start-up and serving shared by the four processes, and the settings they read",
     "tests": ["tests/tables/startup/", "tests/acceptance/test_01_architecture.py"],
@@ -925,6 +926,15 @@
     "purpose": "Read bounded pages and body slices from the tenantÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s record. Write one session log: the record sink gathers ordered entries, places each body, and flushes one batch, kept for an identical retry after an uncertain commit; the contract's refusals decoded at the adapter",
     "tests": ["tests/acceptance/test_07_record.py", "tests/conformance/deep_agents/", "tests/tables/entry_reads/"],
     "verify": ["./dev check", "./dev accept 07-record"]
+  },
+  {
+    "name": "Knowledge contracts",
+    "specification": "23-knowledge-services-seam",
+    "layer": "domain",
+    "paths": ["src/mission_control/domain/engine/compiler/knowledge_contracts.py"],
+    "purpose": "Resolve installed offers and seal the selected principal, purpose, grant, source queries and result contracts.",
+    "tests": ["tests/tables/compiler/test_knowledge_stage.py"],
+    "verify": ["./dev check"]
   },
   {
     "name": "Map expansion",

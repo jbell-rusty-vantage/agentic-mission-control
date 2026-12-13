@@ -4,7 +4,7 @@ from hashlib import sha256
 from uuid import UUID
 
 RUN_WORKFLOW = "mc.run.v2"
-COMPUTE_KINDS = ("operator", "map", "loop", "subgraph", "effect")
+COMPUTE_KINDS = ("knowledge", "operator", "map", "loop", "subgraph", "effect")
 UNIT_WORKFLOW = {"agent": "mc.unit.agent.v2", **dict.fromkeys(COMPUTE_KINDS, "mc.unit.compute.v1")}
 QUEUE_OF_KIND = {"agent": "agent", **dict.fromkeys(COMPUTE_KINDS, "compute")}
 UNIT_WORKFLOW["call"] = "mc.unit.call.v1"

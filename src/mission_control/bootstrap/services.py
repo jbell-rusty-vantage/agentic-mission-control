@@ -84,6 +84,7 @@ from mission_control.application.workflow.workflow_composer import WorkflowCompo
 from mission_control.application.workflow.workflow_handlers import WorkflowHandlers
 from mission_control.application.workflow.world_reader import WorldReader
 from mission_control.bootstrap.install import read_seed
+from mission_control.bootstrap.knowledge import knowledge_catalog
 from mission_control.bootstrap.process_settings import ProcessSettings
 from mission_control.bootstrap.provider_settings import (
     configured_table,
@@ -267,7 +268,9 @@ def build_services(settings: ProcessSettings) -> Services:
     object_storage, object_storage_check, close_storage = build_object_storage(
         "api", settings, pool
     )
-    compiler = Compiler(release_registries(), CelExpressionEvaluator())
+    compiler = Compiler(
+        release_registries(knowledge=knowledge_catalog(settings)), CelExpressionEvaluator()
+    )
     installation = read_seed(settings.path("MC_INSTALLATION_FILE"), settings.installation)
     owner = installation.owner_principal
     secret_store = PostgresSecretStore(pool)

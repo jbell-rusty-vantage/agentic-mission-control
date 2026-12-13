@@ -84,6 +84,7 @@ from mission_control.application.ports.faults import ServiceUnavailable
 from mission_control.application.ports.provider_port import ProviderRefused
 from mission_control.application.ports.sandbox_provisioner_port import ExitAccess
 from mission_control.application.record.session_recorder import SessionRecorder
+from mission_control.bootstrap.knowledge import knowledge_stage
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.provider_settings import configured_table, scripted_model_refusal
 from mission_control.bootstrap.serving import (
@@ -318,6 +319,7 @@ async def serve(settings: ProcessSettings) -> int:
                 run_bounded,
                 {"map": map_outputs, "loop": loop_outputs, "subgraph": subgraph_outputs},
                 IdempotentEffects(pool, os.environ.get("MC_EFFECT_TARGETS_FILE")).deliver,
+                knowledge_stage(settings, custody),
             )
         )
         calls = CallActivities(
@@ -336,6 +338,7 @@ async def serve(settings: ProcessSettings) -> int:
             RELEASE,
             [
                 compute.run,
+                compute.cancel_knowledge,
                 calls.start,
                 calls.reconcile,
                 calls.cancel,

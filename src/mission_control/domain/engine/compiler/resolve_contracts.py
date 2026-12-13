@@ -105,9 +105,9 @@ def resolve_contracts(state: Compilation) -> None:
             holder.outputs = replace(
                 holder.outputs, outputs={**holder.outputs.outputs, **map_projections(state, holder)}
             )
-        if holder.decl.kind == "call" and holder.outputs:
-            fragment = state.registries.fragment("call")
-            if fragment and fragment.owner == "12-kinds-of-stage":
+        if holder.decl.kind in {"call", "knowledge"} and holder.outputs:
+            fragment = state.registries.fragment(holder.decl.kind)
+            if fragment and fragment.owner in {"12-kinds-of-stage", "23-knowledge-services-seam"}:
                 holder.outputs = replace(
                     holder.outputs,
                     outputs={
@@ -270,6 +270,24 @@ def _needs(state: Compilation, stage: PlannedStage) -> list[Need]:
             NeedSource(s.text, _promise(state, stage, s)) for s in list_sources(stage, binding)
         ]
         decl = binding.needs
+        if binding.from_ == "knowledge":
+            from mission_control.domain.engine.compiler.knowledge_contracts import installed
+            from mission_control.domain.engine.compiler.map_contracts import generated
+
+            catalog = installed(state.registries)
+            offered = catalog.offers.get(str(binding.owned.get("query"))) if catalog else None
+            if offered:
+                out = offered["output"]
+                sources = [
+                    NeedSource(
+                        "knowledge",
+                        replace(
+                            generated(stage, out["name"], "text", out["maxBytes"]),
+                            media_type="text/plain",
+                            standard=False,
+                        ),
+                    )
+                ]
         needs.append(
             Need(
                 consumer=stage.address,

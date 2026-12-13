@@ -333,3 +333,71 @@ def test_workflow_nonce_and_scope(candidate):
     ):
         with pytest.raises(KnowledgeFailure, match="SCOPE_DENIED"):
             port.workflow_credential(replace(call, origin=replace(origin, **changed)))
+
+
+def test_pending_wake_is_signed_correlated_and_consumed_once():
+    from joserfc.jwk import OKPKey
+
+    from mission_control.adapters.knowledge.operations import WakeVerifier
+    from mission_control.adapters.local.local_issuer_keys import public_key_set
+    from mission_control.adapters.temporal.runtime.workflows.compute_unit import ComputeUnitWorkflow
+    from mission_control.application.run.knowledge_port import KnowledgeFailure
+
+    private = generate_issuer_key()
+    scope = {
+        name: str(uuid4())
+        for name in [
+            "issuer",
+            "audience",
+            "tenant",
+            "binding",
+            "application",
+            "project",
+            "installation",
+        ]
+    }
+    verifier = WakeVerifier({**scope, "public": public_key_set(private)["keys"][0]})
+    run = uuid4()
+    operation = str(uuid4())
+    request = hash_bytes(b"reserved")
+    body = {
+        **scope,
+        "schema": "ks.wake.v1",
+        "issued": 100,
+        "run": str(run),
+        "address": "known",
+        "attempt": 2,
+        "request": request,
+        "operation": operation,
+        "event": hash_canonical(["finish", operation]),
+    }
+
+    def sign(**delta):
+        return jwt.encode(
+            {"typ": "ks-wake+jwt", "alg": "EdDSA", "kid": private["kid"]},
+            {**body, **delta},
+            OKPKey.import_key(private),
+            algorithms=["EdDSA"],
+        ).encode()
+
+    token = sign()
+    *_, correlation = verifier.verify(token, 120)
+    assert verifier.verify(token, 120) == (run, "known", 2, hash_canonical([request, operation]))
+    for bad in [sign(**{k: "wrong"}) for k in [*scope, "event", "schema", "operation"]] + [
+        sign(issued=1),
+        token[:-7] + b"invalid",
+    ]:
+        with pytest.raises(KnowledgeFailure, match="WAKE_DENIED"):
+            verifier.verify(bad, 130)
+    workflow = ComputeUnitWorkflow()
+    workflow.knowledge_wake(correlation, 2)
+    assert not workflow.awake
+    workflow.waiting = (correlation, 2)
+    workflow.knowledge_wake("different", 2)
+    workflow.knowledge_wake(correlation, 1)
+    assert not workflow.awake
+    workflow.knowledge_wake(correlation, 2)
+    assert workflow.awake
+    workflow.awake = False
+    workflow.knowledge_wake(correlation, 2)
+    assert not workflow.awake

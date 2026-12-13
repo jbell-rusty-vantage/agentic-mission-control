@@ -161,6 +161,9 @@ class SealedPlan:
     context_version: int | None = field(
         default=None, metadata={"canonical_default": True, "omit_default": True}
     )
+    knowledge: Mapping[str, object] | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)

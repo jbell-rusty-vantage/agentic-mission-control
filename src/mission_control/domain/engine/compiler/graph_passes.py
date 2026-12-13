@@ -299,6 +299,12 @@ def _source_finding(
         wrong = state.enclosing(stage, "map") is None
     elif word == "previous":
         wrong = True  # a workflow input's `from` only
+    elif word == "knowledge":
+        wrong = (
+            state.registries.fragment("knowledge") is None
+            or stage.decl.kind not in {"agent", "knowledge", "operator"}
+            or not any(b.from_ == "knowledge" for b in stage.decl.inputs)
+        )
     elif word == "records":
         purpose = state.manifest.workflow.purpose if state.manifest is not None else None
         wrong = purpose != "analysis" or "records" not in allows

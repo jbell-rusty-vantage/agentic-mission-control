@@ -507,7 +507,12 @@ def to_stage(value: dict[str, Any], position: int) -> StageDecl:
         on_reject=_on_outcome(value.get("on_reject")),
         on_fail=_on_outcome(value.get("on_fail")),
         environment=_environment(value.get("environment")),
-        kind_fields={k: v for k, v in value.items() if k not in STAGE_COMMON},
+        kind_fields={
+            k: v
+            for k, v in value.items()
+            if k not in STAGE_COMMON
+            or (k == "routes" and value.get("kind") == "knowledge" and isinstance(v, str))
+        },
     )
 
 

@@ -267,6 +267,25 @@ class CompilerRegistries:
         defs: dict[str, Any] = schema["$defs"]
         stage_all_of: list[Any] = defs["stage"]["allOf"]
         with_fragment = sorted(self._kind_fragments)
+        if "knowledge" in with_fragment:
+            stage_properties = defs["stage"]["properties"]
+            stage_all_of.append(
+                {
+                    "if": {"properties": {"kind": {"const": "knowledge"}}, "required": ["kind"]},
+                    "else": {"properties": {"routes": stage_properties.pop("routes")}},
+                }
+            )
+            binding = defs["binding"]
+            binding["properties"].update(
+                {"query": {"type": "string"}, "params": {"type": "object"}}
+            )
+            binding["allOf"].append(
+                {
+                    "if": {"properties": {"from": {"const": "knowledge"}}, "required": ["from"]},
+                    "then": {"required": ["query", "params"]},
+                    "else": {"not": {"anyOf": [{"required": ["query"]}, {"required": ["params"]}]}},
+                }
+            )
         for kind in with_fragment:
             stage_all_of.append(
                 {

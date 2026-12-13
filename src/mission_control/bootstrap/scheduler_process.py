@@ -20,6 +20,7 @@ from mission_control.adapters.temporal.temporal_client import TemporalClient
 from mission_control.application.edge.settings_schema import PROCESS_LOGINS
 from mission_control.application.edge.show_status import PROBE_SECONDS
 from mission_control.application.engine.tick import Tick
+from mission_control.bootstrap.knowledge import knowledge_stage
 from mission_control.bootstrap.process_settings import BINDS, ProcessSettings
 from mission_control.bootstrap.serving import (
     build_object_storage,
@@ -56,6 +57,7 @@ async def serve(settings: ProcessSettings) -> int:
             installation,
             lambda: datetime.now(UTC),
             custody,
+            knowledge_stage(settings, custody),
         )
         worker = build_scheduler_worker(client, installation, RELEASE, tick)
         await serve_worker(worker, client, installation, RELEASE)

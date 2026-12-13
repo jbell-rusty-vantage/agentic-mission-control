@@ -22,6 +22,8 @@ from mission_control.application.ports.run_ledger_port import (
     RunLedgerPort,
     TickRecord,
 )
+from mission_control.application.run.knowledge_port import KnowledgeFailure
+from mission_control.application.run.knowledge_stage import KnowledgeStage
 from mission_control.domain.engine.canonical_json import (
     Hash,
     decode_value,
@@ -95,12 +97,14 @@ class Tick:
         installation: str,
         clock: Callable[[], datetime],
         custody: MapCustody | None = None,
+        knowledge: KnowledgeStage | None = None,
     ) -> None:
         self.ledger = ledger
         self.scheduler = scheduler
         self.installation = installation
         self.clock = clock
         self.custody = custody
+        self.knowledge = knowledge
 
     async def _writer_agrees(self, unit: UnitRef, reader: SealedPlan) -> bool:
         entries = {entry.binding: entry for entry in reader.entries}
@@ -209,12 +213,61 @@ class Tick:
                         )
                         if origin is None:
                             raise PlanError("accepted workspace has no snapshot")
+                    per_inputs = selected_inputs
+                    inventory = None
+                    if "knowledge_scope" in stage.kind_fields:
+                        ref = UnitRef(
+                            run.tenant,
+                            run.application,
+                            run.run_id,
+                            decision.address,
+                            decision.attempt,
+                        )
+                        try:
+                            if self.knowledge is None or sealed.scheduler != "scheduler@4":
+                                raise KnowledgeFailure("KNOWLEDGE_UNAVAILABLE")
+                            previous_inventory = None
+                            if ref.attempt > 1:
+                                previous_inventory = (
+                                    await self.ledger.unit_plan(
+                                        replace(ref, attempt=ref.attempt - 1)
+                                    )
+                                ).plan.get("knowledge")
+                                if not previous_inventory:
+                                    raise KnowledgeFailure("KNOWLEDGE_PRIOR_PLAN")
+                            prepared = await self.knowledge.prepare(
+                                ref, stage, sealed.graph_hash, previous_inventory
+                            )
+                            stage = prepared.stage
+                            per_inputs = {**selected_inputs, **prepared.inputs}
+                            inventory = prepared.record
+                        except KnowledgeFailure as exc:
+                            if exc.retryable:
+                                raise
+                            decisions[index] = Decide(
+                                decision.address,
+                                decision.attempt - 1,
+                                "wait",
+                                "rejected",
+                                True,
+                                "person",
+                                "knowledge_unavailable",
+                                "wait",
+                                None,
+                                None,
+                                (),
+                                {},
+                                None,
+                                None,
+                                witness={"cause": "knowledge_unavailable", "code": exc.code},
+                            )
+                            continue
                     plan = seal_plan(
                         stage,
                         decision,
                         incoming,
                         step.view.accepted_heads,
-                        selected_inputs,
+                        per_inputs,
                         check_input_presence=sealed.scheduler != "scheduler@1",
                         source_attempts={a: u.attempt for a, u in step.view.units.items()}
                         if sealed.scheduler != "scheduler@1"
@@ -223,6 +276,8 @@ class Tick:
                         workspace_source=origin,
                         describe_inputs=stage.kind == "agent" and sealed.scheduler == "scheduler@4",
                     )
+                    if inventory is not None:
+                        plan = replace(plan, knowledge=inventory)
                     if stage.kind == "loop":
                         summary = cast(dict[str, Any], state.units[decision.address].expansion)
                         plan = replace(
@@ -354,6 +409,7 @@ class Tick:
                     if (
                         stage.kind in {"map", "loop", "subgraph"}
                         or plan.loop_round
+                        or plan.knowledge
                         or plan.fragment_hosts
                         or plan.map_collections
                         or plan.review_source

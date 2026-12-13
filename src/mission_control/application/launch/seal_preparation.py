@@ -253,6 +253,19 @@ async def prepare_seal(
                 raise ConfigDefect("navigation_snapshot_too_large")
             digest = await blobs.put(call.tenant, stamp, "text/plain")
             input_refs.append(InputRef(f"@navigation:{address}", digest, len(stamp), "text/plain"))
+        knowledge = stage.kind_fields.get("knowledge_scope")
+        if isinstance(knowledge, dict):
+            leaves.append(
+                f"Stage `{address}` reads a frozen knowledge packet for {knowledge['purpose']} "
+                f"under {knowledge['catalog']} ({knowledge['route']})."
+            )
+            if stage.kind == "knowledge":
+                pinned = LockedItems(out.lock, items)
+                stage_hashes[address] = await put_json(
+                    {"knowledge": knowledge, "outputs": build_output_contracts(stage, pinned)}
+                )
+                leaves.append(f"Run `{knowledge['operation']}` without a model session.")
+                continue
         if stage.kind == "effect":
             pinned = LockedItems(out.lock, items)
             item = pinned.item(stage.kind_fields["effect"], "effect")
