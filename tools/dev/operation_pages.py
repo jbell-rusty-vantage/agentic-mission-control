@@ -6,9 +6,11 @@ with its `missionctl` words and MCP tool name, its request fields with their lim
 fields, the refusals it declares, and each example as the CLI command and the MCP call, with the
 text a reader sees (U17's renderer) where the example carries a reply. `README.md` lists the
 domains. The pages are in `docs_generated.py`'s `generated`, so `shells.generated` fails a page
-that is not what `./dev docs` writes (U21 checks them against the stack).
+that is not what `./dev docs` writes. An example's command and MCP call are built by
+`command_argv` and `tool_arguments`, which the stack walk sends too (U21), so a page shows the
+calls the walk proves.
 
-Called by: tools/dev/docs_generated.py `generated`.
+Called by: tools/dev/docs_generated.py `generated`; tests/acceptance/support/example_calls.py.
 Calls: registry_snapshot.make_operations, domain/surface's `cli_commands`, `routes` and
 `rendered_text`.
 Spec: CODEX-START §6 (per-domain docs pages, U17); plan SPEC §4.
@@ -230,17 +232,73 @@ def _refusal_table(bound: BoundOperation, operations: Operations) -> list[str]:
     return lines
 
 
-def _cli_words(field: str, value: JsonValue, command: CommandSpec) -> list[str]:
-    """One request field of an example as the command's flag and value."""
-    flag = next(flag for flag in command.flags if flag.field == field)
-    if flag.form == "secret":  # never an argument: read from standard input
-        return []
-    if flag.form == "switch":
-        return [flag.flag] if value is True else []
-    if flag.form == "repeat" and isinstance(value, list):
-        return [part for item in value for part in (flag.flag, shlex.quote(str(item)))]
-    shown = json.dumps(value) if isinstance(value, dict | list) else str(value)
-    return [flag.flag, shlex.quote(shown)]
+def command_argv(
+    command: CommandSpec, request: Mapping[str, JsonValue], document: str | None
+) -> list[str]:
+    """A request as `missionctl`'s words, one argument each, unquoted: what the stack walk
+    (`tests/acceptance/operation_walks.py`) runs and what a page shows, so the two cannot drift.
+
+    Each field is its flag and value, in the request's order: a switch is bare when true, a
+    repeated flag is given once for each item of a list (a list of objects is one JSON list, which
+    `missionctl` reads whole), any other list or object is its JSON.
+    A secret is never an argument: `missionctl` reads it from standard input when its flag is
+    absent. The document field is the path `document`, last.
+
+    Args:
+        command: The operation's `missionctl` command.
+        request: The request's fields, as wire values.
+        document: The document's path (or a placeholder), when the command takes one.
+
+    Returns:
+        `missionctl`, the command's words, then its arguments.
+    """
+    words = ["missionctl", *command.words]
+    for field, value in request.items():
+        if field == command.document_field:  # the document is the path, last
+            continue
+        flag = next(flag for flag in command.flags if flag.field == field)
+        if flag.form == "secret":
+            continue
+        if flag.form == "switch":
+            words += [flag.flag] if value is True else []
+        elif flag.form == "repeat" and isinstance(value, list):
+            if any(isinstance(item, dict | list) for item in value):  # objects: one JSON list
+                words += [flag.flag, json.dumps(value)]
+            else:
+                words += [part for item in value for part in (flag.flag, str(item))]
+        else:
+            words += [
+                flag.flag,
+                json.dumps(value) if isinstance(value, dict | list) else str(value),
+            ]
+    if command.document_field is not None:
+        words.append(document or f"<{command.document_field}>")
+    return words
+
+
+def tool_arguments(
+    spec: OperationSpec, request: Mapping[str, JsonValue], document: str | None
+) -> dict[str, JsonValue]:
+    """A request as an MCP tool call's (or the API body's) arguments: the fields, and the
+    document's text in its field when one is given. The stack walk sends these too.
+
+    Args:
+        spec: The operation.
+        request: The request's fields, as wire values.
+        document: The document's text, when there is one beside the fields.
+
+    Returns:
+        The arguments.
+    """
+    arguments: dict[str, JsonValue] = dict(request)
+    if spec.document_field is not None and document is not None:
+        arguments[spec.document_field] = document
+    return arguments
+
+
+def _shown(word: str) -> str:
+    """One argument as a reader types it: quoted when it needs it, a `<placeholder>` as written."""
+    return word if word.startswith("<") and word.endswith(">") else shlex.quote(word)
 
 
 def example_lines(
@@ -251,19 +309,14 @@ def example_lines(
     lines = [f"**Example: {example.title}** (expect: {example.expect})", ""]
     command = commands.get(spec.name)
     if command is not None:
-        words = ["missionctl", *command.words]
-        for field, value in example.request.items():
-            if field != command.document_field:  # the document is the path, last
-                words += _cli_words(field, value, command)
-        if command.document_field is not None:
-            words.append(example.document or f"<{command.document_field}>")
+        words = [_shown(word) for word in command_argv(command, example.request, example.document)]
         secrets = [flag.field for flag in command.flags if flag.form == "secret"]
-        given = [field for field in secrets if field in example.request]
-        words += [f"< <a file holding the {field}>" for field in given]
+        words += [
+            f"< <a file holding the {field}>" for field in secrets if field in example.request
+        ]
         lines.append("    " + " ".join(words))
-    arguments: dict[str, JsonValue] = dict(example.request)
-    if spec.document_field is not None and example.document is not None:
-        arguments[spec.document_field] = f"<the text of {example.document}>"
+    shown = f"<the text of {example.document}>" if example.document is not None else None
+    arguments = tool_arguments(spec, example.request, shown)
     if "mcp" in spec.surfaces:
         call = json.dumps({"name": spec.name, "arguments": arguments}, ensure_ascii=False)
     else:  # the API's body: an operation on no tool list is still called over HTTP

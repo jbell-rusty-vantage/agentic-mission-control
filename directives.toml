@@ -688,6 +688,20 @@ test = "tests/acceptance/test_03_manifest_and_compiler.py"
 state = "enforced"
 waiver = ""
 
+# The operation walk reads admit's audit row: one row under the first call's request id (the repeat
+# adds none), the owner as subject and only actor, a person, by the owner's grant (U21).
+[[directive]]
+id = "SD-136"
+rule = "Every act records its subject, its actor chain with each actor's kind, and the authority that let it through. The subject is set once at the start of the chain and never rewritten. Extends SD-124 from one call to every act"
+paths = [
+    "packages/mission-control-db-contract/functions/admit_catalog_item.sql",
+]
+enforcer_kind = "test"
+enforcer = "pytest tests/acceptance/operation_walks.py"
+test = "tests/acceptance/operation_walks.py"
+state = "enforced"
+waiver = ""
+
 [[directive]]
 id = "SD-148"
 rule = "Every tool, command and route declares the principal kinds that may call it and whether it is person-only. The command surface refuses by that declaration, and a caller's tool list holds only what its kind may call. Applies SD-45 and serves SD-92"

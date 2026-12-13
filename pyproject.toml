@@ -219,6 +219,7 @@ known-first-party = ["mission_control", "mission_control_db_contract"]
 "tests/acceptance/session_history_walk.py" = ["S608"]
 "tests/acceptance/check_result_database.py" = ["S608"]
 "tests/checks/test_execution_state_boundary.py" = ["S608"]
+"tests/acceptance/operation_walks.py" = ["S608"]
 # Tests: stdout in live drills, fake credentials, fixture-level globals and probe classes.
 "tests/**" = ["T201", "S105", "S106", "S107", "RUF012"]
 "packages/*/tests/**" = ["T201", "S105", "S106", "S107", "RUF012"]

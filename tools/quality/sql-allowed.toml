@@ -182,3 +182,8 @@ specification = "09-subagents section 18"
 path = "tests/acceptance/test_22_people_and_grants.py"
 reason = "22's walks read the principal, person_passkey, person_challenge and audit rows as mc_owner, read-only, to show the sign-in, the replay refusals and the approval's passkey authority"
 specification = "22-people-and-grants section 18"
+
+[[allowed]]
+path = "tests/acceptance/operation_walks.py"
+reason = "The operation walk reads, as mc_owner and read-only, the audit row of catalog_admit, which it makes as the owner, to hold SD-136 (subject, actor chain, authority) for the admit"
+specification = "08-agent-configuration section 18.3 (SD-136; plan unit U21)"

@@ -36,7 +36,7 @@ What each surface needs, made from a registry snapshot: the routes, the tools by
 - Specification: `01-architecture`
 - Layer: domain
 - Paths: `src/mission_control/domain/surface/surface_generator.py`, `src/mission_control/domain/surface/rendered_reply.py`
-- Tests: `tests/tables/surface_generator/`, `tests/tables/rendered_reply/`, `tests/checks/test_rendered_replies.py`, `tests/acceptance/test_01_architecture.py`
+- Tests: `tests/tables/surface_generator/`, `tests/tables/rendered_reply/`, `tests/checks/test_rendered_replies.py`, `tests/acceptance/test_01_architecture.py`, `tests/acceptance/operation_walks.py`
 - Verify: `./dev check`, `./dev accept 01-architecture`
 
 ## Operation dispatcher

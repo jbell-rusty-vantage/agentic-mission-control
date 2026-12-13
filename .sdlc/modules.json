@@ -46,7 +46,8 @@
       "tests/tables/surface_generator/",
       "tests/tables/rendered_reply/",
       "tests/checks/test_rendered_replies.py",
-      "tests/acceptance/test_01_architecture.py"
+      "tests/acceptance/test_01_architecture.py",
+      "tests/acceptance/operation_walks.py"
     ],
     "verify": ["./dev check", "./dev accept 01-architecture"]
   },

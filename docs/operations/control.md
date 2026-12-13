@@ -417,7 +417,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 
 **Example: Fork one stage with a sharper instruction** (expect: reply)
 
-    missionctl control fork prepare --source '{"run_id": "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10", "address": "frame", "attempt": 1, "generation": 1, "entry": "frame/entry:7", "position": 96}' --variants '{'"'"'name'"'"': '"'"'primary-only'"'"', '"'"'allocation'"'"': {'"'"'USD'"'"': '"'"'0.50'"'"'}, '"'"'instruction'"'"': '"'"'Use primary sources only.'"'"'}'
+    missionctl control fork prepare --source '{"run_id": "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10", "address": "frame", "attempt": 1, "generation": 1, "entry": "frame/entry:7", "position": 96}' --variants '[{"name": "primary-only", "allocation": {"USD": "0.50"}, "instruction": "Use primary sources only."}]'
     {"name": "control_fork_prepare", "arguments": {"source": {"run_id": "0b6f2c1e-58a4-4f2b-9d53-0f6f3c1f7a10", "address": "frame", "attempt": 1, "generation": 1, "entry": "frame/entry:7", "position": 96}, "variants": [{"name": "primary-only", "allocation": {"USD": "0.50"}, "instruction": "Use primary sources only."}]}}
 
 ---
