@@ -1,5 +1,7 @@
 """`missionctl`, the command line of Mission Control (01, 7.4, the binders; 5.8; 9.3 and 9.4).
 
+The local openai subcommand has its own SDK environment and never enters operation dispatch.
+
 A client program, not one of the four processes. Its commands are `cli_commands` of the snapshot it
 was built at: at the release `dev`, `.generated/registry.json` of the working tree (which `./dev
 docs` writes); in a cut release, its shipped `mission_control/shipped/registry.json` (A2). In order
@@ -59,6 +61,7 @@ from mission_control.domain.surface.surface_generator import (
 from mission_control.interfaces.cli import missionctl_help as cli_help
 from mission_control.interfaces.cli.missionctl_client import call_server
 from mission_control.interfaces.cli.missionctl_files import list_items, read_file
+from mission_control.interfaces.cli.missionctl_openai import run_openai
 from mission_control.interfaces.cli.missionctl_text import printed_text
 from mission_control.release import RELEASE
 
@@ -268,6 +271,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     words = sys.argv[1:] if argv is None else argv
+    if words and words[0] == "openai":
+        return run_openai(words[1:])
     if cli_help.asks_for_help(words):
         with contextlib.suppress(Refused):  # an unreadable snapshot is refused as any call is
             asked = read_globals([w for w in words if w not in cli_help.HELP_WORDS]).words

@@ -1,0 +1,25 @@
+{
+  "session": "sandbox",
+  "goal": "Verify the Python runtime in the hosted shell.",
+  "step": "shell",
+  "call": "responses.create",
+  "args": {
+    "model": "gpt-6-luna",
+    "input": "Use the hosted shell to print the Python version.",
+    "tools": [
+      {
+        "type": "shell",
+        "environment": {
+          "type": "container_auto",
+          "memory_limit": "1g",
+          "network_policy": {
+            "type": "disabled"
+          }
+        }
+      }
+    ],
+    "max_tool_calls": 1,
+    "max_output_tokens": 300
+  },
+  "variables": {}
+}

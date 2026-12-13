@@ -16,6 +16,18 @@ from mission_control.domain.surface.surface_generator import cli_commands, skill
 from mission_control.interfaces.cli.missionctl import load_snapshot, main, read_flags
 
 
+def test_openai_uses_the_separate_provider_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The operator's SDK request never enters registry lookup or the retrying API caller."""
+    from mission_control.interfaces.cli import missionctl
+
+    def direct(words: list[str]) -> int:
+        assert words == ["run", "-", "--send"]
+        return 3
+
+    monkeypatch.setattr(missionctl, "run_openai", direct)
+    assert main(["openai", "run", "-", "--send"]) == 3
+
+
 @pytest.mark.parametrize("argv", [[], ["--help"], ["-h"], ["help"]])
 def test_the_help_lists_every_operation_of_the_snapshot(
     argv: list[str], capsys: pytest.CaptureFixture[str]

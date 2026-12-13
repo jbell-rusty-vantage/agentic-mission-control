@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mission-control-openai"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "openai==3.68.0",
+  "httpx2>=2.12,<3",
+  "jsonschema>=4.26,<5",
+  "pydantic>=2.12,<3",
+  "python-dotenv>=1,<2",
+]
+
+[project.scripts]
+mc-openai = "mc_openai.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mc_openai"]
+
+[dependency-groups]
+dev = ["pytest>=8.4,<10"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["../../tests/checks/openai_direct"]
+addopts = "--strict-config"
+
+[[tool.mypy.overrides]]
+module = "jsonschema.*"
+follow_untyped_imports = true

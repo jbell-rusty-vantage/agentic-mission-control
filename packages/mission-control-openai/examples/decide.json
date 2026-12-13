@@ -1,0 +1,22 @@
+{
+  "session": "review",
+  "goal": "Review one submission for a missing date.",
+  "step": "decision",
+  "call": "decisions.create",
+  "args": {
+    "model": "gpt-6-luna",
+    "input": {
+      "$var": "document"
+    },
+    "questions": [
+      {
+        "type": "predicate",
+        "name": "missing_date",
+        "instructions": "Does the submission omit a date?"
+      }
+    ]
+  },
+  "variables": {
+    "document": "I sent the form on April 8."
+  }
+}

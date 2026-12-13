@@ -1,0 +1,47 @@
+{
+  "session": "review",
+  "goal": "Review one submission for a missing date.",
+  "step": "queue",
+  "call": "batches.submit",
+  "args": {
+    "endpoint": "/v1/responses",
+    "requests": [
+      {
+        "custom_id": "form-1",
+        "body": {
+          "model": "gpt-6-luna",
+          "input": {
+            "$var": "document"
+          },
+          "instructions": {
+            "$goal": true
+          },
+          "max_output_tokens": 300,
+          "prompt_cache_key": "date-review-v1",
+          "text": {
+            "format": {
+              "type": "json_schema",
+              "name": "review",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "missing_date": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "missing_date"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "variables": {
+    "document": "I sent the form on April 8."
+  }
+}

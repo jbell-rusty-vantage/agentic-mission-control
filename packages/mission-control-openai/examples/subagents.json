@@ -1,0 +1,25 @@
+{
+  "session": "review",
+  "goal": "Review one submission for a missing date.",
+  "step": "parallel",
+  "call": "beta.responses.create",
+  "args": {
+    "model": "gpt-6.2-sol",
+    "betas": [
+      "responses_multi_agent=v1"
+    ],
+    "multi_agent": {
+      "enabled": true,
+      "max_concurrent_subagents": 2
+    },
+    "instructions": {
+      "$goal": true
+    },
+    "input": {
+      "$var": "document"
+    }
+  },
+  "variables": {
+    "document": "I sent the form on April 8."
+  }
+}

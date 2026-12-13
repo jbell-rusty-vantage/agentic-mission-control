@@ -70,6 +70,7 @@ def help_text(snapshot: RegistrySnapshot, domain: str | None = None) -> str:
         " [--profile P] [--server URL] [--request-id ID]",
         "       missionctl <domain> --help            for one domain's commands",
         "       missionctl <domain> <verb...> --help  for one command's flags",
+        "       missionctl openai --help             local direct SDK, separate credentials",
     ]
     shown = None
     for entry in skill_entries(snapshot):
