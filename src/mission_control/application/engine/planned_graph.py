@@ -40,8 +40,19 @@ if TYPE_CHECKING:
 async def hydrated_graph(
     graph: GraphIR, state: RunState, custody: MapCustody, tenant: TenantId
 ) -> GraphIR:
+    """The sealed graph with every installed fragment's stages added.
+
+    The declared order is kept, because a binding ceiling admits by it (05 R-05-33, SD-118);
+    `graph.stages` decodes in address order and must not replace it. Each fragment's own order
+    follows, by its host's declared position, then address (a nested host comes after its parent).
+    """
     stages = dict(graph.stages)
-    for u in state.units.values():
+    declared = {address: index for index, address in enumerate(graph.order)}
+    hosts = sorted(
+        state.units.values(), key=lambda u: (declared.get(u.stage, len(declared)), u.address)
+    )
+    added: list[Address] = []
+    for u in hosts:
         blob = (u.expansion or {}).get("installed_product")
         if not isinstance(blob, str):
             continue
@@ -62,7 +73,8 @@ async def hydrated_graph(
             if address in stages:
                 raise ValueError("installed fragment collides with an existing definition")
             stages[address] = fragment.stages[address]
-    return replace(graph, stages=stages, order=tuple(stages))
+            added.append(address)
+    return replace(graph, stages=stages, order=(*graph.order, *added))
 
 
 def compile_candidate(
