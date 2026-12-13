@@ -1,7 +1,7 @@
 """The run and evidence runners of `./dev` (MCB-16): drive one workflow run on the local stack.
 
     ./dev send MANIFEST [--input NAME=VALUE]... [--inputs-file F] [--no-approve] [--profile P]
-    ./dev watch RUN_ID [--timeout SECONDS] [--interval SECONDS] [--profile P]
+    ./dev watch RUN_ID [--timeout SECONDS] [--interval SECONDS] [--transcript FILE] [--profile P]
     ./dev record RUN_ID [--kind KIND]... [--address PREFIX] [--limit N] [--profile P]
     ./dev evidence RUN_ID [--out DIR] [--objective TEXT] [--receipt FILE] [--profile P]
     ./dev evidence --check DIR
@@ -49,6 +49,8 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.record.paid_transcript import export_transcript, pages  # noqa: E402
+from tools.record.run_review import RunReview  # noqa: E402
+from tools.record.run_timeline import Timeline  # noqa: E402
 
 from mission_control.adapters.local.missionctl_profile import (  # noqa: E402
     MissionctlProfile,
@@ -60,6 +62,8 @@ SNAPSHOT = ROOT / ".generated" / "registry.json"  # the registry this tree serve
 DEFAULT_EVIDENCE = Path(".generated") / "runs"
 RECEIPT = "receipt.json"
 TRANSCRIPT = "transcript.md"
+# Reopening bodies under the current grant is more expensive than polling the overview.
+TRANSCRIPT_INTERVAL = 15.0
 SUFFIXES = {"application/json": ".json", "text/markdown": ".md", "text/plain": ".txt"}
 
 
@@ -78,6 +82,10 @@ class Usage(Exception):
 
 class NotReady(Exception):
     """No profile, or a server that does not answer: exit 3."""
+
+
+class Disconnected(NotReady):
+    """Transport interruption. Only watch retries, and only for reads."""
 
 
 def say(message: str) -> None:
@@ -125,14 +133,19 @@ class Client:
                 }
                 response = self.http.post(f"/v1/{family}/{operation}", files=parts, headers=headers)
         except httpx.TransportError as error:
-            raise NotReady(
+            raise Disconnected(
                 f"the API at {self.profile.server} does not answer ({type(error).__name__}):"
                 " ./dev up, then ./dev status"
             ) from None
         try:
             envelope = response.json()
         except ValueError:
-            raise Refused(f"{operation}: HTTP {response.status_code}, not an envelope") from None
+            envelope = None
+        if not isinstance(envelope, dict) or not ("reply" in envelope or "refusals" in envelope):
+            message = f"{operation}: HTTP {response.status_code}, not an envelope"
+            if mode == "read" and response.status_code in {502, 503, 504}:
+                raise Disconnected(message)
+            raise Refused(message)
         if response.status_code != 200 or envelope.get("reply") is None:
             codes = tuple(str(item.get("code")) for item in envelope.get("refusals") or [])
             raise Refused(f"{operation} refused: {describe_refusals(envelope)}", codes)
@@ -263,21 +276,80 @@ def send(client: Client, manifest: Path, inputs: dict[str, Any], approve: bool) 
 # ----------------------------------------------------------------------------------- watch
 
 
-def watch(client: Client, run_id: str, timeout: float, interval: float) -> int:
+class WatchReads:
+    """Retry one interrupted page without discarding the timeline or repeating an act."""
+
+    def __init__(self, client: Client, deadline: float) -> None:
+        self.client = client
+        self.modes = getattr(client, "modes", {})
+        self.deadline = deadline
+
+    def read(self, operation: str, fields: Mapping[str, Any]) -> dict[str, Any]:
+        if self.modes and self.modes.get(operation) != "read":
+            raise NotReady(f"{operation} is not a watch read")
+        delay = 0.5
+        until = min(self.deadline, time.monotonic() + 30)
+        while True:
+            try:
+                return self.client.read(operation, fields)
+            except Disconnected:
+                if time.monotonic() + delay >= until:
+                    raise
+                say(f"API unavailable during {operation}. Retrying this read in {delay:g}s.")
+                time.sleep(delay)
+                delay = min(4, delay * 2)
+
+
+def read_timeline(client: Client | WatchReads, timeline: Timeline) -> Timeline | None:
+    """Older installations and entry-only readers can still export their public entries."""
+    if "run_feed" not in getattr(client, "modes", {}):
+        return None
+    try:
+        return timeline.refresh(client.read)
+    except Refused as exc:
+        if timeline.cursor is not None or not exc.codes:
+            raise
+        say(f"Timeline unavailable ({', '.join(exc.codes)}). Reading entries only.")
+        return None
+
+
+def watch(
+    client: Client, run_id: str, timeout: float, interval: float, transcript: Path | None = None
+) -> int:
     """One JSON line each time the run's status, units or waiting change; the end's view last."""
     deadline = time.monotonic() + timeout
+    reads = WatchReads(client, deadline)
     seen = None
+    refresh_at = 0.0
+    rendered = None
+    timeline = Timeline(run_id)
     while True:
-        view = client.call("run_show", {"run_id": run_id})
+        view = reads.read("run_show", {"run_id": run_id})
+        if transcript is not None:
+            now_seconds = time.monotonic()
+            state = (view["position"], view["status"])
+            if state != rendered and (
+                now_seconds >= refresh_at or now_seconds >= deadline or view["status"] == "ended"
+            ):
+                export_transcript(
+                    reads.read,
+                    run_id,
+                    "Mission record",
+                    transcript,
+                    overview=view,
+                    timeline=read_timeline(reads, timeline),
+                )
+                refresh_at = time.monotonic() + TRANSCRIPT_INTERVAL
+                rendered = state
         counts = {state: count for state, count in view["units"].items() if count}
         line = {"status": view["status"], "units": counts, "waiting": view["waiting"]}
         if view["waiting"]:
-            line["waits"] = read_waits(client, run_id)
+            line["waits"] = read_waits(reads, run_id)
         if line != seen:
             print(json.dumps({"at": now(), **line}, ensure_ascii=False), flush=True)
             seen = line
         if view["status"] == "ended":
-            units = list(pages(client.read, run_id, "run_units", "units"))
+            units = list(pages(reads.read, run_id, "run_units", "units"))
             emit(
                 {
                     "run_id": run_id,
@@ -309,7 +381,7 @@ def watch(client: Client, run_id: str, timeout: float, interval: float) -> int:
         time.sleep(interval)
 
 
-def read_waits(client: Client, run_id: str) -> list[dict[str, Any]]:
+def read_waits(client: Client | WatchReads, run_id: str) -> list[dict[str, Any]]:
     """Each unit that waits or is blocked, with why: a wait on a person whose detail is `fault`
     is a fault no person can mend (such as a scripted model with no script for the stage, on a
     stack not started with the fixture's seed: `./dev status` shows the seed); its fault entry is
@@ -402,19 +474,45 @@ def evidence(
     run = client.call("run_show", {"run_id": run_id})
     units = list(pages(client.read, run_id, "run_units", "units"))
     outputs = []
+    transfers: list[dict[str, Any]] = []
+    openings = []
     usage: Counter[str] = Counter()
     emitted_paths: set[Path] = set()
     entries = 0
     folder.mkdir(parents=True, exist_ok=True)
-    for row in pages(client.read, run_id, "run_entries", "entries", limit=100, budget=32000):
+    review = RunReview()
+
+    def capture(row: dict[str, Any]) -> None:
+        nonlocal entries
+        review.observe(row)
         entries += 1
+        if row["kind"] == "input_opened":
+            facts = row["facts"]
+            openings.append(
+                {
+                    "recipient": row["address"].rsplit("/entry:", 1)[0],
+                    "position": row["position"],
+                    **({"page": facts["page"]} if "page" in facts else {}),
+                    **{
+                        key: facts.get(key)
+                        for key in (
+                            "binding",
+                            "placement",
+                            "revision_id",
+                            "hash",
+                            "plan_hash",
+                            "call_id",
+                        )
+                    },
+                }
+            )
         if row["kind"] == "model_call":
             usage["model_calls"] += 1
             for key in ("input_tokens", "cache_read_tokens", "output_tokens"):
                 value = row["facts"].get(key)
                 usage[key] += value if isinstance(value, int) else 0
         if row["kind"] != "output_submitted":
-            continue
+            return
         body = row["body"] or {}
         data = read_body(client, run_id, row["address"])
         stage = row["address"].split("/", 1)[0]
@@ -435,6 +533,8 @@ def evidence(
         outputs.append(
             {
                 "stage": stage,
+                "unit": row["address"].split("/attempt:", 1)[0],
+                "position": row["position"],
                 "name": name,
                 "address": row["address"],
                 "file": path.as_posix(),
@@ -445,8 +545,21 @@ def evidence(
                 "matches": body.get("hash") == sha256(data) and body.get("size") == len(data),
             }
         )
+
     priced = json.loads(receipt.read_bytes()) if receipt else None
-    export_transcript(client.read, run_id, objective, folder / TRANSCRIPT, priced)
+    timeline = read_timeline(client, Timeline(run_id))
+    export_transcript(
+        client.read,
+        run_id,
+        objective,
+        folder / TRANSCRIPT,
+        priced,
+        overview=run,
+        transfers=transfers,
+        timeline=timeline,
+        units=units,
+        on_entry=capture,
+    )
     written = {
         "run_id": run_id,
         "objective": objective,
@@ -461,6 +574,10 @@ def evidence(
             {"address": u["address"], "status": u["status"], "reason": u["reason"]} for u in units
         ],
         "outputs": outputs,
+        "position_at_start": run.get("position"),
+        "continuity": review.index(run, units, timeline),
+        "transfers": transfers,
+        "openings": openings,
         "usage": dict(usage),
         "priced_receipt": None if receipt is None else str(receipt),
         "provider_cost_usd": None if priced is None else priced.get("recorded_usd"),
@@ -468,6 +585,9 @@ def evidence(
         "transcript": TRANSCRIPT,
         "transcript_hash": sha256((folder / TRANSCRIPT).read_bytes()),
     }
+    report = review.render(written)
+    (folder / "review.html").write_bytes(report)
+    written["review_hash"] = sha256(report)
     (folder / RECEIPT).write_text(
         json.dumps(written, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
     )
@@ -484,6 +604,10 @@ def check_evidence(folder: Path) -> list[str]:
         return [f"{RECEIPT} cannot be read as a receipt: {error}"]
     transcript = folder / TRANSCRIPT
     problems = []
+    if "review_hash" in receipt:
+        review = folder / "review.html"
+        if not review.is_file() or sha256(review.read_bytes()) != receipt["review_hash"]:
+            problems.append("review.html is missing or differs from the receipt")
     if not transcript.is_file():
         problems.append(f"{TRANSCRIPT} is missing")
     elif (
@@ -552,6 +676,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_watch.add_argument("run_id", type=UUID)
     p_watch.add_argument("--timeout", type=float, default=300.0, help="seconds (default 300)")
     p_watch.add_argument("--interval", type=float, default=1.0, help="seconds between reads")
+    p_watch.add_argument(
+        "--transcript", type=Path, help="refresh this Markdown file during the run and at its end"
+    )
     p_record = sub.add_parser(
         "record",
         help="a run's record entries, paged: kind, address, state, body hash",
@@ -614,7 +741,7 @@ def main(argv: list[str] | None = None) -> int:
             emit(send(client, args.manifest, inputs, not args.no_approve))
             return 0
         if args.verb == "watch":
-            return watch(client, run_id, args.timeout, args.interval)
+            return watch(client, run_id, args.timeout, args.interval, args.transcript)
         if args.verb == "record":
             emit(record(client, run_id, args.kind, args.address, args.limit))
             return 0

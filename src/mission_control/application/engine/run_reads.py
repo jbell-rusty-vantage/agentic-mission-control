@@ -33,6 +33,45 @@ class StopRunReply:
 
 
 @dataclass(frozen=True)
+class ProbeEffectRequest:
+    run_id: UUID
+    address: str
+    position: int
+    attempt: int
+
+
+@dataclass(frozen=True)
+class ProbeEffectReply:
+    run_id: UUID
+    address: str
+    attempt: int
+    probe_attempt: int
+    original_attempt: int
+    key: UUID
+    input_hash: str
+    position: int
+
+
+@dataclass(frozen=True)
+class RetryAgentRequest:
+    run_id: UUID
+    address: str
+    position: int
+    attempt: int
+
+
+@dataclass(frozen=True)
+class RetryAgentReply:
+    run_id: UUID
+    address: str
+    attempt: int
+    next_attempt: int
+    prior_plan_hash: str
+    configuration_hash: str
+    position: int
+
+
+@dataclass(frozen=True)
 class ExtendLimitRequest:
     run_id: UUID
     address: str

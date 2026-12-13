@@ -13,6 +13,7 @@ current one through `tools/quality/retired-operations.toml`.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import tomllib
@@ -60,6 +61,8 @@ def pages(read, run_id, operation, collection, **fields):
     after = None
     while True:
         reply = read(operation, {"run_id": run_id, "after": after, **fields})
+        if reply.get("run_id", run_id) != run_id:
+            raise ValueError(f"{operation} returned another run")
         yield from reply[collection]
         # `run_units` replies with one `page` object; `run_entries`, and every reply written
         # before 2.1.0, with a top-level `next`.
@@ -71,7 +74,39 @@ def pages(read, run_id, operation, collection, **fields):
         after = cursor
 
 
-def body_text(read, run_id, row):
+def delivery_item(run_id, row, document):
+    """Project a verified per-item receipt without vendor, tenant or thread identifiers."""
+    if not isinstance(document, dict) or not isinstance(document.get("item"), dict):
+        return None  # Older whole-plan records, empty plans and workspace restores.
+    who = document.get("recipient")
+    if not isinstance(who, dict) or who.get("run") != run_id:
+        raise ValueError("Delivery receipt belongs to a different run")
+    prefix = f"{who['address']}/attempt:{who['attempt']}/session:{who['session']}"
+    if row["address"].rsplit("/entry:", 1)[0] != prefix:
+        raise ValueError("Delivery receipt belongs to a different session")
+    item = document["item"]
+    return {
+        "recipient": prefix,
+        "position": row["position"],
+        "plan": document["plan"],
+        "receipt_hash": row["body"]["hash"],
+        "binding": item["binding"],
+        "source": item["source"],
+        "output": item["output"],
+        "source_attempt": item.get("source_attempt"),
+        "revision_id": item.get("revision_id"),
+        "source_hash": item.get("source_hash") or item["hash"],
+        "select": item.get("select"),
+        "placement": item["placement"],
+        "delivered_hash": item["hash"],
+        "delivered_bytes": item["size"],
+        "contract": item.get("contract"),
+        "needs": item.get("needs"),
+        **({"sections": item["sections"]} if item.get("sections") else {}),
+    }
+
+
+def body_text(read, run_id, row, *, transfers=None):
     body = row["body"]
     if body is None:
         return "_No body recorded._"
@@ -87,6 +122,16 @@ def body_text(read, run_id, row):
         )
         if page["state"] != "present":
             return f"_Body {page['state']}._"
+        if (
+            page.get("run_id", run_id) != run_id
+            or page.get("address", row["address"]) != row["address"]
+            or page.get("offset", offset) != offset
+            or any(
+                page.get(field) != body[field] for field in ("hash", "media_type") if field in body
+            )
+            or (not page.get("redacted") and "size" in body and page.get("size") != body["size"])
+        ):
+            raise ValueError("Transcript body differs from the record entry")
         if page["text"] is None:
             return f"_Binary body • {page['media_type']} • {page['size']} bytes • {page['hash']}._"
         pieces.append(page["text"])
@@ -96,8 +141,26 @@ def body_text(read, run_id, row):
             break
         if cursor <= offset:
             raise ValueError("Body cursor stopped advancing")
+        if cursor != offset + len(page["text"].encode()):
+            raise ValueError("Transcript page skipped bytes")
         offset = cursor
     content = "".join(pieces)
+    if "size" in page and len(content.encode()) != page["size"]:
+        raise ValueError("Transcript body length differs from its delivery")
+    if not redacted and "hash" in body:
+        digest = "sha256:" + hashlib.sha256(content.encode()).hexdigest()
+        if digest != body["hash"]:
+            raise ValueError("Transcript body bytes differ from the record")
+    if row["kind"] == "plan_delivered":
+        summary = f"Delivery record · `{body['hash']}` · {body['state']}"
+        if redacted:
+            return summary + " · redacted"
+        projected = delivery_item(run_id, row, json.loads(content))
+        if projected is None:
+            return summary
+        if transfers is not None:
+            transfers.append(projected)
+        content = json.dumps({k: v for k, v in projected.items() if v is not None})
     if content == "":
         return "_Empty message body._" if row["kind"] == "message" else "_Empty body._"
     language = ""
@@ -109,11 +172,28 @@ def body_text(read, run_id, row):
             pass  # Preserve the recorded text even if it cannot be pretty-printed.
     fence = "`" * max(3, 1 + max(map(len, re.findall(r"`+", content)), default=0))
     notice = "_The record service redacted this body._\n\n" if redacted else ""
-    return f"{notice}{fence}{language}\n{content}\n{fence}"
+    rendered, count = re.subn(
+        r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]",
+        lambda match: f"\\u{ord(match[0]):04x}",
+        content,
+    )
+    if count:
+        notice += f"_Escaped {count} control character(s) for display._\n\n"
+    return f"{notice}{fence}{language}\n{rendered}\n{fence}"
 
 
 def describe(row):
     kind, facts = row["kind"], row["facts"]
+    if kind == "plan_delivered":
+        return f"Delivery attested · {facts['items']} inputs"
+    if kind == "input_opened":
+        revision = facts.get("revision_id") or "workflow input"
+        label = f"Opened {facts['placement']} `{facts['binding']}` · {revision} · `{facts['hash']}`"
+        if page := facts.get("page"):
+            label += f" · offset {page['offset']}, {page['returned']} of {page['size']} bytes"
+        return label
+    if kind == "addition":
+        return f"Intervention received at {facts['boundary']} · `{facts['digest']}`"
     if kind == "message":
         return {"agent": "Agent message", "system": "Runtime message", "person": "Person message"}[
             facts["role"]
@@ -139,8 +219,19 @@ def describe(row):
     return kind.replace("_", " ").capitalize()
 
 
-def transcript_lines(read, run_id, objective, receipt):
-    run = read("run_show", {"run_id": run_id})
+def transcript_lines(
+    read,
+    run_id,
+    objective,
+    receipt,
+    *,
+    overview=None,
+    timeline=None,
+    transfers=None,
+    units=None,
+    on_entry=None,
+):
+    run = overview or read("run_show", {"run_id": run_id})
     if run["run_id"] != run_id or (receipt and receipt["run"]["run_id"] != run_id):
         raise ValueError("Run ID differs from the record or receipt")
     yield "# Run transcript"
@@ -154,6 +245,8 @@ def transcript_lines(read, run_id, objective, receipt):
         yield f"Started {run['started_at']} · ended {run['ended_at']}"
     else:
         yield "_Interim read. The run can produce more entries._"
+    if "position" in run:
+        yield f"Run position at start of read · {run['position']}"
     if receipt:
         exact = run["ended_at"] and receipt["whole_run_priced_from_record"]
         qualifier = "Reconciled" if exact else "Partial"
@@ -169,14 +262,28 @@ def transcript_lines(read, run_id, objective, receipt):
             )
     else:
         yield "_No priced receipt supplied. The entries below show recorded usage._"
+    if timeline is not None:
+        if timeline.run_id != run_id:
+            raise ValueError("Timeline belongs to another run")
+        yield from timeline.lines()
     yield "## Stage outcomes"
-    for unit in pages(read, run_id, "run_units", "units"):
+    for unit in units if units is not None else pages(read, run_id, "run_units", "units"):
         reason = f" ({unit['reason']})" if unit["reason"] else ""
-        yield f"- `{unit['address']}` · {unit['status']}{reason}"
+        attempt = f" · attempt {unit['attempt']}" if unit.get("attempt") else ""
+        waiting = f" · waiting for {unit['wait_reason']}" if unit.get("wait_reason") else ""
+        yield f"- `{unit['address']}` · {unit['status']}{reason}{attempt}{waiting}"
     counts = Counter()
     previous_session = None
+    last_position = -1
     for row in pages(read, run_id, "run_entries", "entries", limit=100, budget=32000):
+        if row["position"] <= last_position:
+            raise ValueError("Transcript positions must advance")
+        last_position = row["position"]
         kind = row["kind"]
+        if kind == "reasoning" or row.get("data_class") is not None or row.get("terms") is not None:
+            raise ValueError("Restricted entry appeared in the public transcript")
+        if on_entry is not None:
+            on_entry(row)
         counts[kind] += 1
         if kind == "point":
             continue
@@ -190,24 +297,61 @@ def transcript_lines(read, run_id, objective, receipt):
                 f"Filled in {row['filled_in']} · reopened {row['reopened']} · "
                 f"abandonment {row['abandoned_reason']}"
             )
-        if kind in BODY_KINDS:
-            yield body_text(read, run_id, row)
+        if kind in BODY_KINDS or kind == "plan_delivered":
+            yield body_text(read, run_id, row, transfers=transfers)
+        elif row.get("body") and kind in {"workspace_snapshot", "memory_opened"}:
+            yield f"Record body · `{row['body']['hash']}` · {row['body']['state']}"
     yield "## Record coverage"
     yield (
         f"Read {sum(counts.values())} entries in run order. Checkpoints are counted below. "
         "Message, tool and output sections show the bodies available through the record API."
     )
     yield "\n".join(f"- `{kind}` · {number}" for kind, number in sorted(counts.items()))
+    if "position" in run:
+        latest = read("run_show", {"run_id": run_id})
+        if latest["run_id"] != run_id or latest["position"] < max(run["position"], last_position):
+            raise ValueError("Run position moved backwards during transcript read")
+        if latest["position"] != run["position"]:
+            yield (
+                f"Run advanced to position {latest['position']} during this read. "
+                "The next refresh will reconcile changes to earlier entries."
+            )
+        else:
+            yield f"Run position unchanged through the read · {latest['position']}"
 
 
-def export_transcript(read, run_id, objective, destination, receipt=None):
+def export_transcript(
+    read,
+    run_id,
+    objective,
+    destination,
+    receipt=None,
+    *,
+    overview=None,
+    timeline=None,
+    transfers=None,
+    units=None,
+    on_entry=None,
+):
     """Replace the prior export only after all reads and writes succeed."""
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as folder:
         path = Path(folder) / "transcript.md"
         with path.open("w", encoding="utf-8", newline="\n") as stream:
-            for index, part in enumerate(transcript_lines(read, run_id, objective, receipt)):
+            for index, part in enumerate(
+                transcript_lines(
+                    read,
+                    run_id,
+                    objective,
+                    receipt,
+                    overview=overview,
+                    timeline=timeline,
+                    transfers=transfers,
+                    units=units,
+                    on_entry=on_entry,
+                )
+            ):
                 if index:
                     stream.write("\n")
                 stream.write(part + "\n")

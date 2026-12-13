@@ -6,6 +6,41 @@ import pytest
 from mission_control.adapters.temporal.runtime import capacity_reporter as capacity
 
 
+async def test_capacity_changes_during_reports_and_parent_waits_are_published():
+    slots = capacity.RunningActivities(2)
+    reports = asyncio.Queue()
+    unblock = asyncio.Event()
+
+    async def report(process, queue, total, free):
+        assert (process, queue, total) == ("fixture", "agent", 2)
+        reports.put_nowait(free)
+        await unblock.wait()
+
+    async def next_free():
+        return await asyncio.wait_for(reports.get(), 2)
+
+    ledger = SimpleNamespace(report_capacity=report)
+    reporter = capacity.CapacityReporter(ledger, "fixture", 2, slots)
+    task = asyncio.create_task(reporter.run_forever())
+    try:
+        assert await next_free() == 2
+        async with slots.drive_slot():
+            async with slots.drive_slot():
+                unblock.set()
+                assert await next_free() == 0
+                async with slots.tool_slot(waiting=True):
+                    assert await next_free() == 1
+                assert await next_free() == 0
+        assert await next_free() == 2
+    finally:
+        unblock.set()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    assert reports.get_nowait() == 0
+    assert reports.empty()
+
+
 async def test_pending_drives_keep_the_checkpoint_and_release_cancelled_slots(monkeypatch):
     slots = capacity.RunningActivities(2)
     checkpoint = {"checkpoint": "previous-attempt"}

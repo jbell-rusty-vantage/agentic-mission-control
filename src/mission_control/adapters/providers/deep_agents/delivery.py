@@ -8,6 +8,11 @@ from uuid import UUID
 
 from jsonpointer import JsonPointerException, resolve_pointer
 
+from mission_control.adapters.providers.deep_agents.input_sections import (
+    describe_sections,
+    section_guide,
+)
+from mission_control.adapters.providers.deep_agents.registration import verify_registration
 from mission_control.application.ports.blob_custody_port import BlobBytes, BlobLost
 from mission_control.application.ports.provider_port import (
     Delivery,
@@ -17,6 +22,7 @@ from mission_control.application.ports.provider_port import (
 )
 from mission_control.domain.engine.canonical_json import (
     Hash,
+    encode_value,
     hash_bytes,
     hash_canonical,
     write_canonical,
@@ -96,8 +102,18 @@ async def deliver(custody: BlobBytes, spec: SessionSpec, plan: SealedPlan) -> De
     ):
         raise ProviderRefused("CONFIGURATION_CHANGED", "plan")
     items: list[dict[str, Any]] = []
+    witnesses = {
+        entry.needs.registered_by
+        for entry in plan.entries
+        if entry.needs and entry.needs.registered_by
+    }
+    receipts: dict[str, bytes] = {}
     for entry in plan.entries:
+        sections = entry.needs.sections if entry.needs else ()
+        if sections and (len(entry.sources) != 1 or not plan.verified_delivery):
+            raise ProviderRefused("INPUT_SECTION_INVALID", "source")
         for src in entry.sources:
+            index = None
             digest, size, media = src.hash, src.size, src.media_type
             placement = "absent" if not digest else src.placement or "file"
             source = str(src.unit) if src.unit else "inputs"
@@ -106,6 +122,8 @@ async def deliver(custody: BlobBytes, spec: SessionSpec, plan: SealedPlan) -> De
                 raw = await read_input(custody, spec.unit.tenant, digest)
                 if len(raw) != size:
                     raise ProviderRefused("INPUT_LOST", "size")
+                if entry.binding in witnesses:
+                    receipts[entry.binding] = raw
                 if entry.select is not None:
                     try:
                         raw = write_canonical(resolve_pointer(json.loads(raw), str(entry.select)))
@@ -125,9 +143,14 @@ async def deliver(custody: BlobBytes, spec: SessionSpec, plan: SealedPlan) -> De
                     )
                 elif placement not in {"absent", "inline"}:
                     raise ValueError("unknown input placement")
+            if sections:
+                if placement not in {"file", "reference"} or not digest:
+                    raise ProviderRefused("INPUT_SECTION_INVALID", "source")
+                index = describe_sections(raw, sections)
             items.append(
                 {
                     "binding": entry.binding,
+                    **({"sections": index} if index else {}),
                     "source": source,
                     "output": src.output,
                     "select": entry.select,
@@ -138,6 +161,8 @@ async def deliver(custody: BlobBytes, spec: SessionSpec, plan: SealedPlan) -> De
                     "source_size": src.size if entry.select is not None else None,
                     "placement": placement,
                     "path": path,
+                    **({"needs": encode_value(entry.needs)} if entry.needs else {}),
+                    **({"contract": encode_value(src.contract)} if src.contract else {}),
                     **(
                         {
                             "form": entry.form,
@@ -151,9 +176,13 @@ async def deliver(custody: BlobBytes, spec: SessionSpec, plan: SealedPlan) -> De
                     ),
                 }
             )
+    if witnesses:
+        verify_registration(plan, receipts)
     document: dict[str, Any] = {"items": items}
     if plan.verified_delivery:
         document.update({"plan": plan.hash, "recipient": recipient(spec.ref)})
+    if plan.context_version:
+        document["context_version"] = plan.context_version
     if plan.workspace_source:
         origin = plan.workspace_source
         document["restore"] = {
@@ -182,21 +211,43 @@ async def opening(
     )
     for item in items:
         binding = item["binding"]
+        missing_selection = item["placement"] == "absent" and item.get("source_hash")
         if item.get("form") == "collect":
-            lines.append(
-                f"Member {binding}: {item['source']}.{item['output']} "
-                f"({item['status'] or 'present'})"
+            status = (
+                "absent" if missing_selection and payload.get("context_version") else item["status"]
             )
+            lines.append(
+                f"Member {binding}: {item['source']}.{item['output']} ({status or 'present'})"
+            )
+        elif missing_selection and payload.get("context_version"):
+            lines.append(f"Input {binding} is absent at the selected pointer.")
         if item["placement"] == "absent":
+            continue
+        if item.get("sections"):
+            lines.append(section_guide(binding, item["sections"]))
+        if item["placement"] == "reference":
+            if item.get("needs", {}).get("opened"):
+                handle = json.dumps(item["path"])
+                lines.append(
+                    f"Reference {binding} ({item['size']} bytes). Before submission call "
+                    f"open_reference(reference={handle}, offset=0). "
+                    "This handle is only available through open_reference. "
+                    "Follow next_offset until null."
+                )
+            else:
+                lines.append(f"Reference {binding}: {item['path']} (open_reference)")
             continue
         data = await read_input(custody, session.unit.tenant, item["hash"])
         if item["placement"] == "inline":
             lines.append(f"Input {binding}:\n{data.decode()}")
-        elif item["placement"] == "reference":
-            lines.append(f"Reference {binding}: {item['path']} (open_reference)")
         else:
             path = item["path"]
-            lines.append(f"File {binding}: {path}")
+            if path in files:
+                raise ProviderRefused("CONFIGURATION_CHANGED", "input_path")
+            line = f"File {binding}: {path}"
+            if item.get("needs", {}).get("opened"):
+                line += f" (call read_file(file_path={json.dumps(path)}) before submission)"
+            lines.append(line)
             try:
                 content = {"content": data.decode(), "encoding": "utf-8"}
             except UnicodeDecodeError:

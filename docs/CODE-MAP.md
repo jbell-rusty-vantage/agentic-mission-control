@@ -575,7 +575,7 @@ Check the agent stage against provider capabilities, seal its configuration from
 
 - Specification: `08-agent-configuration`
 - Layer: domain
-- Paths: `src/mission_control/domain/agents/agent_configuration.py`, `src/mission_control/domain/agents/subagent_fragments.py`, `src/mission_control/domain/agents/agent_checks.py`, `src/mission_control/domain/agents/hook_rules.py`
+- Paths: `src/mission_control/domain/agents/agent_configuration.py`, `src/mission_control/domain/agents/subagent_fragments.py`, `src/mission_control/domain/agents/agent_checks.py`, `src/mission_control/domain/agents/candidate_contract.py`, `src/mission_control/domain/agents/candidate_profiles.v1.json`, `src/mission_control/domain/agents/submission_facts.py`, `src/mission_control/domain/agents/hook_rules.py`
 - Tests: `tests/tables/agent_configuration/`, `tests/tables/agent_fragments/`, `tests/tables/hook_rules/`, `tests/acceptance/test_08_agent_configuration.py`
 - Verify: `./dev check`, `./dev accept 08-agent-configuration`
 
@@ -585,7 +585,7 @@ The stand-in for 11's composition until step 3: the stage's instruction and the 
 
 - Specification: `06-provider-port-and-deep-agents-adapter`
 - Layer: domain
-- Paths: `src/mission_control/domain/context/composition_stand_in.py`, `src/mission_control/domain/context/window_rules.py`
+- Paths: `src/mission_control/domain/context/composition_stand_in.py`, `src/mission_control/domain/context/window_rules.py`, `src/mission_control/domain/context/stage_brief.py`
 - Tests: `tests/conformance/deep_agents/`, `tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py`
 - Verify: `./dev check`, `./dev accept 06-provider-port-and-deep-agents-adapter`
 

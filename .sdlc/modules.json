@@ -867,6 +867,9 @@
     "paths": [
       "src/mission_control/domain/agents/agent_configuration.py", "src/mission_control/domain/agents/subagent_fragments.py",
       "src/mission_control/domain/agents/agent_checks.py",
+      "src/mission_control/domain/agents/candidate_contract.py",
+      "src/mission_control/domain/agents/candidate_profiles.v1.json",
+      "src/mission_control/domain/agents/submission_facts.py",
       "src/mission_control/domain/agents/hook_rules.py"
     ],
     "purpose": "Check the agent stage against provider capabilities, seal its configuration from the lock, and read its instruction sections and ordered hooks at execution.",
@@ -877,7 +880,7 @@
     "name": "Composition stand-in",
     "specification": "06-provider-port-and-deep-agents-adapter",
     "layer": "domain",
-    "paths": ["src/mission_control/domain/context/composition_stand_in.py", "src/mission_control/domain/context/window_rules.py"],
+    "paths": ["src/mission_control/domain/context/composition_stand_in.py", "src/mission_control/domain/context/window_rules.py", "src/mission_control/domain/context/stage_brief.py"],
     "purpose": "The stand-in for 11's composition until step 3: the stage's instruction and the provider's defaults, composed from the sealed plan",
     "tests": ["tests/conformance/deep_agents/", "tests/acceptance/test_06_provider_port_and_deep_agents_adapter.py"],
     "verify": ["./dev check", "./dev accept 06-provider-port-and-deep-agents-adapter"]

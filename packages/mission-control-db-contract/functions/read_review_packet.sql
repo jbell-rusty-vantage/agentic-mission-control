@@ -8,7 +8,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
  JOIN mission_control.workflow w ON w.id=c.workflow_id AND w.tenant_id=r.tenant_id
  JOIN mission_control.principal p ON p.id=w.owner_id AND p.tenant_id=r.tenant_id
  WHERE j.tenant_id=current_tenant() AND r.tenant_id=j.tenant_id AND j.run_id=p_run_id
- AND j.kind='decision' AND j.scheduler='scheduler@3' AND p.id=p_actor AND p.kind='person'
+ AND j.kind='decision' AND j.scheduler IN ('scheduler@3','scheduler@4') AND p.id=p_actor AND p.kind='person'
  AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now())
  AND decision->>'address'=p_address AND decision->>'wait_detail'='checkpoint_review'
  AND decision#>'{witness,packet,round}'=to_jsonb(p_round)

@@ -20,7 +20,7 @@ from mission_control_db_contract.install import (
     read_held_version,
 )
 
-TARGET = "2.1.0"
+TARGET = "2.1.8"
 EARLIER = {
     "1.0.0",
     "1.1.0",
@@ -87,6 +87,14 @@ EARLIER = {
     "1.6.55",
     "2.0.0",
     "2.0.1",
+    "2.1.0",
+    "2.1.1",
+    "2.1.2",
+    "2.1.3",
+    "2.1.4",
+    "2.1.5",
+    "2.1.6",
+    "2.1.7",
 }
 
 # The operations 2.1.0 renames, today's name to the domain name (PROPOSAL section 3). `check` folds
@@ -273,6 +281,34 @@ def rename_operations(connection: psycopg.Connection, tenant: object) -> None:
     )
 
 
+def _patch_functions(
+    connection: psycopg.Connection, versions: Path, previous: set[tuple[str, str]]
+) -> None:
+    """Apply 2.1.x functions and exact recovery grants without replaying tenant grant renames."""
+    recovery_acl = {
+        "REVOKE EXECUTE ON FUNCTION mission_control.request_effect_probe FROM PUBLIC;",
+        "GRANT EXECUTE ON FUNCTION mission_control.request_effect_probe TO mc_api;",
+        "REVOKE EXECUTE ON FUNCTION mission_control.request_agent_retry FROM PUBLIC;",
+        "GRANT EXECUTE ON FUNCTION mission_control.request_agent_retry TO mc_api;",
+    }
+    connection.execute("SET LOCAL ROLE mc_owner")
+    connection.execute("GRANT CREATE ON SCHEMA mission_control TO mc_installation")
+    for role, statement in _statements(versions, TARGET):
+        if (role, statement) in previous:
+            continue
+        if not statement.startswith("CREATE FUNCTION ") and not (
+            role == "mc_owner" and statement in recovery_acl
+        ):
+            raise ContractError("the 2.1.x patch supports functions and recovery grants only")
+        connection.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
+        connection.execute(statement.replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION", 1))
+    connection.execute("SET LOCAL ROLE mc_owner")
+    connection.execute("REVOKE CREATE ON SCHEMA mission_control FROM mc_installation")
+    connection.execute("RESET ROLE")
+    if read_held_version(connection) != TARGET:
+        raise ContractError("function patch did not establish the requested version")
+
+
 def upgrade(connection: psycopg.Connection) -> str:
     """Use the reviewed cut's DDL for new objects, retaining rows and existing ownership."""
     with installer_lock(connection), connection.transaction():
@@ -283,6 +319,9 @@ def upgrade(connection: psycopg.Connection) -> str:
             raise ContractError(f"no upgrade to {TARGET} from {held}")
         versions = find_versions_folder()
         previous = set(_statements(versions, held))
+        if held.startswith("2.1."):
+            _patch_functions(connection, versions, previous)
+            return "upgraded"
         # 10's login mc_exit (1.6.55): made when missing, as roles.sql makes it on a new install.
         connection.execute("""DO $$ BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mc_exit') THEN

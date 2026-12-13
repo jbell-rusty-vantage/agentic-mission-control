@@ -31,8 +31,8 @@ BEGIN
     END IF;
     pos:=mission_control.command_event(p_run_id,p_address,0,CASE WHEN state='applied' THEN 'command.accepted' ELSE 'command.refused' END,
          jsonb_build_object('actor',p_actor,'request_id',p_request,'digest',p_digest,'kind',p_kind,'generation',p_generation));
-    INSERT INTO mission_control.addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition)
-       VALUES(mission_control.current_tenant(),p_run_id,p_address,0,p_generation,p_actor,p_request,p_kind,p_payload,p_digest,pos,state) RETURNING * INTO cmd;
+    INSERT INTO mission_control.addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition,operation)
+       VALUES(mission_control.current_tenant(),p_run_id,p_address,0,p_generation,p_actor,p_request,p_kind,p_payload,p_digest,pos,state,p_operation) RETURNING * INTO cmd;
     IF state='applied' THEN
       IF p_kind='raise_budget' THEN
         PERFORM mission_control.release_budget_waiters(p_run_id,p_actor,p_request,p_payload->'waiters');

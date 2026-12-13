@@ -15,7 +15,7 @@ BEGIN
   IF pos IS NULL THEN
     IF st NOT IN ('active','paused') OR NOT EXISTS (
       SELECT 1 FROM mission_control.effective_run_configuration c
-      WHERE c.run_id=p_run_id AND c.scheduler='scheduler@3') THEN RETURN NULL; END IF;
+      WHERE c.run_id=p_run_id AND c.scheduler IN ('scheduler@3','scheduler@4')) THEN RETURN NULL; END IF;
     PERFORM mission_control.append_event(p_run_id,'','run.stop_requested','',0,jsonb_build_object('person',p_actor));
     pos:=mission_control.take_positions(p_run_id,1);
     UPDATE mission_control.run_journal SET position=pos WHERE run_id=p_run_id AND tx=txid_current() AND position IS NULL;

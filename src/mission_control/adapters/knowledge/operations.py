@@ -116,8 +116,10 @@ class KnowledgeOperations:
         if not lookup.is_success:
             return "reconciling", {"code": "KS_LOOKUP_UNAVAILABLE", "status": lookup.status_code}
         response = lookup.json()
+        if not isinstance(response, dict):
+            return "reconciling", {"code": "KS_LOOKUP_UNAVAILABLE"}
         if response.get("disposition") == "found":
-            receipt = response["receipt"]
+            receipt = response.get("receipt")
         elif response.get("disposition") == "not_found":
             dispatch = str(uuid4())
             envelope = {
@@ -177,13 +179,28 @@ class KnowledgeOperations:
             return "reconciling", {"code": "UNRESOLVED_EFFECT"}
         if not isinstance(receipt, dict) or not isinstance(receipt.get("effect"), dict):
             return "reconciling", {"code": "RECEIPT_MISMATCH"}
+        handle = receipt.get("handle")
+        original = receipt["effect"].get("originatingOrigin")
         if (
-            receipt["effect"].get("effectKey") != key
-            or receipt["effect"].get("boundEffectDigest") != effect["boundEffectDigest"]
+            not isinstance(handle, dict)
+            or handle.get("protocolVersion") != "ks.knowledge_operation.v2"
+            or handle.get("tenant") != route["ks_tenant"]
+            or handle.get("application") != route["ks_application"]
+            or handle.get("binding") != route["binding"]
+            or not isinstance(handle.get("operationId"), str)
+            or not handle["operationId"]
+            or not isinstance(original, dict)
+            or {k: v for k, v in original.items() if k not in {"authenticatedAt", "invocationId"}}
+            != identity
+            or any(
+                receipt["effect"].get(k) != v for k, v in effect.items() if k != "originatingOrigin"
+            )
             or hash_bytes(write_canonical({k: v for k, v in receipt.items() if k != "digest"}))
             != receipt.get("digest")
         ):
             return "reconciling", {"code": "RECEIPT_MISMATCH"}
+        if receipt.get("outcome") == "pending_dispatch":
+            return "reconciling", receipt
         if receipt.get("outcome") != "applied":
             return "refused", receipt
         return "applied", receipt

@@ -12,6 +12,7 @@ from mission_control.domain.agents.agent_configuration import ChildProfile, Effe
 from mission_control.domain.surface.edge_types import TenantId
 
 from .child_tools import subagent_ask_back
+from .features import feature_middleware
 from .kernel.budget_middleware import BudgetMiddleware
 from .kernel.catalog_hooks import CatalogHooksMiddleware
 from .kernel.command_boundary import CommandBoundaryMiddleware
@@ -53,9 +54,13 @@ def build_child(
             RecorderMiddleware(),
             BudgetMiddleware(),
             *([CatalogHooksMiddleware(cfg.hooks)] if cfg.hooks else []),
+            *(feature_middleware(feature) for feature in cfg.features),
         ],
         checkpointer=saver,
         name=profile.name,
     )
     graph.__dict__["mc_model"] = model
+    # Command attachments and read receipts must use the very same backend
+    # as read_file. An in-memory files channel exists only for historical plans.
+    graph.__dict__["mc_backend"] = backend
     return graph

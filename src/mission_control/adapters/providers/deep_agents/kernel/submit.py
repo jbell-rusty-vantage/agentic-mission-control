@@ -10,13 +10,14 @@ from deepagents.backends.protocol import FileData
 from deepagents.backends.utils import file_data_to_string
 from langchain.agents.middleware import AgentMiddleware, hook_config
 from langchain.agents.middleware.types import AgentState
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import StructuredTool
 from langchain_core.utils.json_schema import dereference_refs
 from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.runtime import Runtime
 
 from mission_control.adapters.providers.deep_agents.code_change import verify_change
+from mission_control.adapters.providers.deep_agents.input_receipts import missing_open
 from mission_control.adapters.providers.deep_agents.kernel.hook_types import ToolHandler, ToolResult
 from mission_control.adapters.providers.deep_agents.run_context import CURRENT_RUN, RunContext
 from mission_control.adapters.providers.deep_agents.script_hold import wait_for_hold
@@ -24,6 +25,8 @@ from mission_control.adapters.providers.deep_agents.session_files import session
 from mission_control.application.ports.blob_custody_port import BlobTooLarge
 from mission_control.application.ports.provider_port import SubmitAnswer
 from mission_control.domain.agents.agent_configuration import WorkerConfiguration, uses_row_schema
+from mission_control.domain.agents.candidate_contract import candidate_shape
+from mission_control.domain.agents.submission_facts import submission_facts
 from mission_control.domain.engine.canonical_json import (
     Hash,
     encode_value,
@@ -49,20 +52,49 @@ def file_bytes(file: FileData) -> bytes:
     )
 
 
-def refused(name: str, reason: str, message: str, digest: Hash) -> SubmitAnswer:
+def refused(
+    name: str, reason: str, message: str, digest: Hash, where: str = "/value"
+) -> SubmitAnswer:
     refusal = Refusal(
         "OUTPUT_INVALID",
         reason,
-        JsonPointer("/value"),
+        JsonPointer(where),
         name,
         message,
         True,
         Remedy(message),
         "06#s5-submit",
         "fixable",
-        make_fingerprint("OUTPUT_INVALID", reason, "/value", digest),
+        make_fingerprint("OUTPUT_INVALID", reason, where, digest),
     )
     return SubmitAnswer("refused", {}, (refusal,))
+
+
+def receipt_sources(cfg: WorkerConfiguration) -> dict[str, str]:
+    if not any(o.form == "receipt" and not o.standard for o in cfg.outputs):
+        return {}
+    return {
+        o.name: registration["target"]
+        for o in cfg.outputs
+        if not o.standard
+        and (registration := getattr(o, "candidate_registration", None))
+        and isinstance(registration.get("target"), str)
+    }
+
+
+def receipt_hint(cfg: WorkerConfiguration) -> str:
+    pairs = receipt_sources(cfg)
+    if not pairs:
+        return ""
+    choices = [
+        write_canonical({"source": source, "revision": 1, "target": target}).decode()
+        for source, target in pairs.items()
+    ]
+    return (
+        " After the source output is recorded, use stated={} and the matching receipt value "
+        + " or ".join(choices)
+        + ". Use the recorded revision number, starting at 1. Never use a path as the target."
+    )
 
 
 async def submit_value(
@@ -103,7 +135,9 @@ async def submit_value(
             return refused(
                 name,
                 "unverified_origin",
-                "Choose a committed operation of this attempt.",
+                "No confirmed registration for this source, revision and target. Check the "
+                "recorded output of this attempt. If pending, retry just the receipt."
+                + receipt_hint(run.cfg),
                 hash_canonical(value),
             ), None
         data, media, verified_form = write_canonical(dict(evidence)), "application/json", "receipt"
@@ -138,6 +172,34 @@ def submit_tool(cfg: WorkerConfiguration) -> StructuredTool:
         raise RuntimeError("submission dispatched outside its middleware")
 
     declared = [o for o in cfg.outputs if not o.standard]
+    pairs = receipt_sources(cfg)
+    stated_fields: dict[str, object] = {}
+    for declared_output in declared:
+        registration = getattr(declared_output, "candidate_registration", None)
+        if not registration or not (shape := candidate_shape(registration)):
+            continue
+        identifier = {"type": "string", "description": "Existing ID from the supplied evidence"}
+        stated_fields["assertions"] = {
+            "type": "array",
+            "items": identifier,
+            "minItems": 1,
+            "maxItems": 128,
+        }
+        stated_fields.setdefault("facets", {"type": "object", "properties": {}})
+        facets = cast(dict[str, Any], stated_fields["facets"])
+        facets["properties"].update(dict.fromkeys(shape.facets, identifier))
+        if shape.spans:
+            stated_fields["evidence"] = {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"assertion": identifier, "span": identifier},
+                    "required": ["assertion", "span"],
+                    "additionalProperties": False,
+                },
+                "minItems": 1,
+                "maxItems": 128,
+            }
     row = files("mission_control.domain.search").joinpath("table_data/providers/deep_agents.yaml")
     subset = ProviderSchemaSubset(
         Ref(cfg.provider), frozenset(yaml.safe_load(row.read_bytes())["schema_subset"])
@@ -157,9 +219,12 @@ def submit_tool(cfg: WorkerConfiguration) -> StructuredTool:
             form = {
                 "type": "object",
                 "properties": {
-                    "source": {"type": "string"},
+                    "source": {"type": "string", **({"enum": list(pairs)} if pairs else {})},
                     "revision": {"type": "integer", "minimum": 1},
-                    "target": {"type": "string"},
+                    "target": {
+                        "type": "string",
+                        **({"enum": sorted(set(pairs.values()))} if pairs else {}),
+                    },
                 },
                 "required": ["source", "revision", "target"],
                 "additionalProperties": False,
@@ -188,16 +253,45 @@ def submit_tool(cfg: WorkerConfiguration) -> StructuredTool:
         "properties": {
             "output": {"type": "string", "enum": [o.name for o in declared]},
             "value": {"anyOf": forms},
-            "stated": {"type": "object"},
+            "stated": {
+                "type": "object",
+                **({"properties": stated_fields} if stated_fields else {}),
+            },
         },
         "required": ["output", "value", "stated"],
     }
     return StructuredTool.from_function(
         coroutine=submit_output,
         name="submit_output",
-        description="Submit a declared output with its value and stated facts.",
+        description="Use output for the declared name only and value for the result. "
+        "Use stated={} unless facts are requested."
+        + (
+            " For a candidate, write the file first. Submit the file path with stated.facets "
+            "and stated.assertions, plus the required evidence pairs if requested."
+            if stated_fields
+            else ""
+        )
+        + receipt_hint(cfg),
         args_schema=schema,
     )
+
+
+def parallel_submissions(request: ToolCallRequest, call_id: str, name: str) -> bool:
+    """Do not let the scheduler's tool completion order choose an output revision."""
+    for message in reversed(request.state.get("messages", [])):
+        if not isinstance(message, AIMessage):
+            continue
+        if not any(call["id"] == call_id for call in message.tool_calls):
+            continue
+        return (
+            sum(
+                1
+                for call in message.tool_calls
+                if call["name"] == "submit_output" and call["args"].get("output") == name
+            )
+            > 1
+        )
+    return False
 
 
 class SubmitMiddleware(AgentMiddleware):
@@ -240,13 +334,23 @@ class SubmitMiddleware(AgentMiddleware):
             return await handler(request)
         run = CURRENT_RUN.get()
         ctx = run.ctx
-        name = call["args"]["output"]
+        arguments = call["args"]
+        name = arguments.get("output")
+        if not isinstance(name, str) or not name:
+            name = "(missing)"
         call_id = call["id"]
         if not call_id:
             raise ValueError("a submit call must have an id")
-        value = call["args"]["value"]
+        value = arguments.get("value")
+        stated = arguments.get("stated")
         source_hash = None
-        form = next((o.form for o in run.cfg.outputs if o.name == name), None)
+        declared = [o for o in run.cfg.outputs if not o.standard]
+        form = next((o.form for o in declared if o.name == name), None)
+        # A model can place the whole report in output. Keep it out of public
+        # identifiers and diagnostic text. The request hash still binds the bytes.
+        supplied = name
+        if form is None and name != "(missing)":
+            name = "(undeclared)"
         path = (
             value
             if form == "file"
@@ -262,7 +366,7 @@ class SubmitMiddleware(AgentMiddleware):
         previous = await ctx.entries("output_submitted", [(call_id,)])
         for row in previous.values():
             if row.state == "closed":
-                if row.facts.get("name") != name or (
+                if row.facts.get("name") not in (name, supplied) or (
                     "request_hash" in row.facts and row.facts["request_hash"] != request_hash
                 ):
                     return ToolMessage(
@@ -292,25 +396,61 @@ class SubmitMiddleware(AgentMiddleware):
                     tool_call_id=call_id,
                     name="submit_output",
                 )
-        answer, stored = await submit_value(
-            run, request, name, call_id, call["args"]["value"], call["args"]["stated"]
-        )
+        if form is None:
+            answer, stored = (
+                refused(
+                    name,
+                    "undeclared",
+                    "Choose a declared name for output ("
+                    + ", ".join(o.name for o in declared)[:400]
+                    + "). Put the result in value and the facts in stated.",
+                    request_hash,
+                    "/output",
+                ),
+                None,
+            )
+        elif parallel_submissions(request, call_id, name):
+            answer, stored = (
+                refused(
+                    name,
+                    "parallel_submissions",
+                    f"Multiple calls submitted {name} in one turn. None of that batch was "
+                    f"recorded for {name}. Combine the parts into one complete value and "
+                    "call submit_output once for this output.",
+                    request_hash,
+                    "/output",
+                ),
+                None,
+            )
+        elif "value" not in arguments:
+            answer, stored = refused(name, "form", "Supply the output value.", request_hash), None
+        elif not isinstance(stated, dict):
+            answer, stored = (
+                refused(
+                    name,
+                    "form",
+                    "Supply stated as an object. Use {} for no facts."
+                    + (receipt_hint(run.cfg) if form == "receipt" else ""),
+                    request_hash,
+                    "/stated",
+                ),
+                None,
+            )
+        elif required := await missing_open(run, request.state.get("messages", [])):
+            answer, stored = (
+                refused(name, "input_not_opened", required, request_hash, "/output"),
+                None,
+            )
+        else:
+            answer, stored = await submit_value(run, request, name, call_id, value, stated)
         if answer.outcome == "recorded":
+            if not isinstance(stated, dict):
+                raise ValueError("A recorded submission must have stated metadata")
             contract = next(o for o in run.cfg.outputs if o.name == name and not o.standard)
             await ctx.record.open_and_close(
                 "output_submitted",
                 (call_id,),
-                facts={
-                    "name": name,
-                    "request_hash": request_hash,
-                    "facts": dict(answer.facts),
-                    "contract": {
-                        "hash": hash_canonical(contract),
-                        "stated": call["args"]["stated"],
-                        "checks": [dict(check) for check in answer.checks],
-                        "candidate_registration": getattr(contract, "candidate_registration", None),
-                    },
-                },
+                facts=submission_facts(contract, request_hash, stated, answer.facts, answer.checks),
                 body=stored,
             )
             reply = "recorded"

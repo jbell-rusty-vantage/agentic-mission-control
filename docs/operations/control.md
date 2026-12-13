@@ -11,6 +11,8 @@
 | [`control_add_context`](#control_add_context) | act | writes | agent, person | api, cli, mcp, page | Attach immutable file bytes to one addressed generation, for an add_context command. |
 | [`control_stop`](#control_stop) | act | destructive | person only | api, cli | Request a durable stop of an active run and its outstanding work. |
 | [`control_extend_limit`](#control_extend_limit) | act | starts_work | person only | api | Increase a held map or loop limit at the displayed run position. |
+| [`control_probe_effect`](#control_probe_effect) | act | starts_work | person only | api | As sponsor, request a status lookup for a top-level effect waiting for confirmation on the selected line. The original key and inputs stay fixed. An inconclusive lookup leaves the effect waiting. |
+| [`control_retry_agent`](#control_retry_agent) | act | starts_work | person only | api | As sponsor, request a fresh attempt for a faulted top-level agent on the selected line. This can incur new model charges. The failed attempt must have a complete isolated record, only immutable launch inputs, no external calls besides its model and no edits or output revisions. Earlier costs and records remain. |
 | [`control_budget`](#control_budget) | act | writes | person only | api, page | Set the signed-in sponsor's USD ceiling and price policy. |
 | [`control_answer`](#control_answer) | act | starts_work | person only | api, cli, mcp, page | Answer a versioned stage decision addressed to the signed-in person. |
 | [`control_review_resolve`](#control_review_resolve) | act | starts_work | person only | page | Resolve the displayed checkpoint round using an action signed on the person page. |
@@ -242,6 +244,66 @@ request id: <request id>
 | `limit` | integer | yes | an integer from 1 to 2,147,483,647 | The new limit. |
 
 Reply fields: `state`, `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+---
+
+## control_probe_effect
+
+**Check an uncertain effect.** As sponsor, request a status lookup for a top-level effect waiting for confirmation on the selected line. The original key and inputs stay fixed. An inconclusive lookup leaves the effect waiting.
+
+- **Mode / effect:** act / starts_work
+- **Who:** person only
+- **CLI:** not a `missionctl` command
+- **MCP tool:** not an MCP tool
+- **HTTP:** `POST /v1/acts/control_probe_effect`
+- **Acts on:** a run, named by `run_id`
+- **Database contract:** `functions.request_effect_probe`
+- **Repeating it** (by request_id): The first receipt again: the database accepts an act once for a request id.
+
+| Request field | Type | Required | Limits | What it means |
+| --- | --- | --- | --- | --- |
+| `run_id` | string | yes | - | The active run you sponsored. |
+| `address` | string | yes | a text of 1 to 900 characters | The top-level effect whose target supports status lookup. |
+| `position` | integer | yes | an integer from 0 to 9,223,372,036,854,775,807 | The run position displayed when you inspected the wait. |
+| `attempt` | integer | yes | an integer from 1 to 2,147,483,647 | The attempt waiting with detail uncertain. |
+
+Reply fields: `run_id`, `address`, `attempt`, `probe_attempt`, `original_attempt`, `key`, `input_hash`, `position`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_CHANGED` | It changed since it was read. | Read it again and send the act with what you read. |
+
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+
+---
+
+## control_retry_agent
+
+**Retry a faulted agent.** As sponsor, request a fresh attempt for a faulted top-level agent on the selected line. This can incur new model charges. The failed attempt must have a complete isolated record, only immutable launch inputs, no external calls besides its model and no edits or output revisions. Earlier costs and records remain.
+
+- **Mode / effect:** act / starts_work
+- **Who:** person only
+- **CLI:** not a `missionctl` command
+- **MCP tool:** not an MCP tool
+- **HTTP:** `POST /v1/acts/control_retry_agent`
+- **Acts on:** a run, named by `run_id`
+- **Database contract:** `functions.request_agent_retry`
+- **Repeating it** (by request_id): The first receipt again: the database accepts an act once for a request id.
+
+| Request field | Type | Required | Limits | What it means |
+| --- | --- | --- | --- | --- |
+| `run_id` | string | yes | - | The active run you sponsored. |
+| `address` | string | yes | a text of 1 to 900 characters | The top-level agent whose wait detail is fault. |
+| `position` | integer | yes | an integer from 0 to 9,223,372,036,854,775,807 | The run position displayed when you inspected the fault. |
+| `attempt` | integer | yes | an integer from 1 to 2,147,483,647 | The settled attempt you inspected. |
+
+Reply fields: `run_id`, `address`, `attempt`, `next_attempt`, `prior_plan_hash`, `configuration_hash`, `position`
 
 | Can refuse with | Meaning | Fix |
 | --- | --- | --- |

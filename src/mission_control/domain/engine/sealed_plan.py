@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from mission_control.domain.engine.canonical_json import Hash, hash_canonical, write_canonical
 from mission_control.domain.engine.compiler.compile_types import (
@@ -12,11 +12,22 @@ from mission_control.domain.engine.compiler.compile_types import (
     GraphBinding,
     GraphStage,
 )
-from mission_control.domain.engine.compiler.manifest_types import JsonPointer
+from mission_control.domain.engine.compiler.manifest_types import JsonPointer, NeedDecl
 from mission_control.domain.engine.engine_errors import PlanError
 from mission_control.domain.engine.scheduler.activation import Incoming, bind, binding_source
 from mission_control.domain.engine.scheduler.decisions import Admit
 from mission_control.domain.engine.scheduler.state import AcceptedHeadView
+
+
+@dataclass(frozen=True)
+class InputContract:
+    """The receiver's obligation and the selected producer's public type, without its body."""
+
+    required: bool
+    form: str | None = None
+    schema: str | None = None
+    profile: str | None = None
+    content_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -44,6 +55,9 @@ class PlanSource:
     terminal_position: int | None = field(
         default=None, metadata={"canonical_default": True, "omit_default": True}
     )
+    contract: InputContract | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -52,6 +66,9 @@ class PlanEntry:
     form: BindingForm
     select: JsonPointer | None
     sources: tuple[PlanSource, ...]
+    needs: NeedDecl | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -141,6 +158,9 @@ class SealedPlan:
     loop_round: LoopRound | None = field(
         default=None, metadata={"canonical_default": True, "omit_default": True}
     )
+    context_version: int | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -192,8 +212,6 @@ def _sources(
             else:
                 status = edge.status or edge.klass
         if isinstance(ref, InputRef) and ref.selected is not None:
-            from dataclasses import replace
-
             rows.append(replace(ref.selected, placement=placement))
             if binding.form == "from_any":
                 break
@@ -226,6 +244,29 @@ def _sources(
     return tuple(rows)
 
 
+def _describe_source(
+    source: PlanSource, binding: GraphBinding, stages: Mapping[Address, GraphStage]
+) -> PlanSource:
+    """Resolve the exact selected output, never a sibling or an unchosen alternative."""
+    producer = stages.get(source.unit) if source.unit is not None else None
+    required = binding.required
+    contract = InputContract(required)
+    if source.unit is None and source.hash and source.output in binding.input_types:
+        declared = binding.input_types[source.output]
+        contract = InputContract(required, declared.form, declared.schema)
+    if producer and source.hash:
+        output = next((item for item in producer.outputs if item.name == source.output), None)
+        if output:
+            contract = InputContract(
+                required=required,
+                form=output.form,
+                schema=output.schema.ref if output.schema else None,
+                profile=output.profile,
+                content_type=output.content_type,
+            )
+    return replace(source, contract=contract)
+
+
 def seal_plan(
     stage: GraphStage,
     admit: Admit,
@@ -237,6 +278,7 @@ def seal_plan(
     source_attempts: Mapping[Address, int] | None = None,
     graph_stages: Mapping[Address, GraphStage] | None = None,
     workspace_source: WorkspaceSource | None = None,
+    describe_inputs: bool = False,
 ) -> SealedPlan:
     by_unit = {edge.upstream: edge for edge in incoming}
     available = frozenset(inputs) if check_input_presence else None
@@ -258,6 +300,19 @@ def seal_plan(
         for binding in stage.bindings
         if binding.name in bound
     )
+    if describe_inputs:
+        bindings = {binding.name: binding for binding in stage.bindings}
+        entries = tuple(
+            replace(
+                entry,
+                sources=tuple(
+                    _describe_source(source, bindings[entry.binding], graph_stages or {})
+                    for source in entry.sources
+                ),
+                needs=bindings[entry.binding].needs,
+            )
+            for entry in entries
+        )
     members: dict[str, object] = {
         "address": admit.address,
         "attempt": admit.attempt,
@@ -265,6 +320,8 @@ def seal_plan(
     }
     if check_input_presence:
         members["verified_delivery"] = True
+    if describe_inputs:
+        members["context_version"] = 1
     grant = None
     checks: dict[str, tuple[str, ...]] = {}
     parent, sep, key = stage.address.rpartition("/")
@@ -365,4 +422,5 @@ def seal_plan(
         collect_workspace,
         workspace_source,
         standards,
+        context_version=1 if describe_inputs else None,
     )

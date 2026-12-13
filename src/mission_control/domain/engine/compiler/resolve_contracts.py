@@ -286,6 +286,10 @@ def _needs(state: Compilation, stage: PlannedStage) -> list[Need]:
                 form=decl.form if decl is not None else None,
                 facts=tuple(decl.facts) if decl is not None else (),
                 max_bytes=decl.max_bytes if decl is not None else None,
+                opened=decl.opened if decl is not None else None,
+                all_pages=decl.all_pages if decl is not None else None,
+                registered_by=decl.registered_by if decl is not None else None,
+                sections=tuple(decl.sections) if decl is not None else (),
                 placement=binding.placement,
                 required=True if binding.required is None else binding.required,
             )

@@ -2,6 +2,10 @@
 
 Submit the workflow to the Mission Control API. The API seals the checked manifest, inputs, catalog lock and effective stage configurations. A person approves the displayed launch. Starting that run hands its graph to the Temporal scheduler. The work process opens Deep Agents sessions for agent stages and runs registered compute activities for operators and effects. Callers can disconnect after start and reopen the same run by ID.
 
+## Follow a live graph
+
+Open [the mission record guide](MISSION-RECORD.md) to trace an input back to its producer, check a Knowledge Services registration or rebuild a transcript after a worker restart. The guide also explains when cancelled map members stop blocking readers and when the run itself can end.
+
 ## Run the receipt example
 
 Use a local installation with the API, ingress, scheduler and work processes, PostgreSQL, Temporal and object custody. The operator needs the installation's catalog publisher and person profiles. The worker needs an installation-owned binding for the approved effect target. The receipt driver provisions the fixture's model and effect catalog items, mints a scoped author and hosts the two loopback suppliers. It reads the original manifest from the specification atlas. Its scripted supplier runs behind the installed Deep Agents adapter.

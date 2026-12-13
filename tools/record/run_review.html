@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-%%@script_hash%%'; base-uri 'none'; form-action 'none'">
+<title>Mission review · %%@run%%</title>
+<style>
+:root{--paper:#f6f6f0;--ink:#172e33;--quiet:#48616a;--edge:#d1dad6;--sea:#087469;--amber:#925220;--wash:#e5efea;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:15px/1.55 "Segoe UI",system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+main{max-width:1170px;padding:2.4rem 4vw 5rem;margin:auto}
+a{color:var(--sea);text-underline-offset:4px;font-weight:600;margin-right:.9rem}
+h1,h2,p{margin:0 0 .8rem}h1{font:500 clamp(30px,4vw,48px)/1.1 Georgia,serif;letter-spacing:-1px;margin-top:1.6rem}
+h2{font-size:20px;margin-top:2rem}h3{font-size:15px;overflow-wrap:anywhere;margin:1rem 0 .3rem}
+nav,.tools{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+nav{border-bottom:1px solid var(--ink);padding-bottom:1rem}nav b{margin-right:auto;text-transform:uppercase;font-size:12px;letter-spacing:.16em}
+.mono,small,.signal{font:13px/1.7 ui-monospace,Consolas,monospace;color:var(--quiet);overflow-wrap:anywhere}
+.status{font-size:13px;border-radius:3px;background:var(--wash);padding:.22rem .6rem;color:var(--ink)}
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;border-block:1px solid var(--edge);padding:1rem 0;margin:1.35rem 0}
+.metrics div{display:flex;flex-direction:column;color:var(--quiet);font-size:.85rem}
+.metrics strong{font-size:25px;color:var(--ink);font-weight:600}
+input,button{padding:.6rem .8rem;border-radius:4px;background:white;border:1px solid #8b9f9d;color:var(--ink);font:inherit}
+input{min-width:10rem;flex:auto}button,summary{cursor:pointer}button[aria-pressed="true"]{background:var(--ink);color:white}
+button:hover,input:focus,summary:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+summary,.columns{display:grid;grid-template-columns:minmax(150px,1.35fr) minmax(85px,.65fr) 2fr 74px 46px;gap:14px;align-items:center;padding:10px 12px}
+summary::-webkit-details-marker{display:none}
+.columns{color:var(--quiet);font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding-top:1rem}
+summary span:nth-last-child(-n+2),.columns span:nth-last-child(-n+2){text-align:right}
+summary:hover,details[open] summary{background:var(--wash)}
+.name{font-weight:600;overflow-wrap:anywhere}
+.name:before{content:"+";display:inline-block;color:var(--sea);width:1.25em}
+[open] .name:before{content:"−"}
+.state{color:var(--sea);font-size:14px}
+.bar{display:block;position:relative;height:14px;background:repeating-linear-gradient(90deg,#e3e9e6 0 1px,transparent 1px 10%)}
+.bar span{display:block;position:absolute;background:var(--sea);border-radius:2px;top:1px;height:12px;min-width:2px}
+[data-issue="1"] .state,.warn{color:var(--amber)}
+[data-issue="1"] .bar span{background:#bb7135}
+details{border-bottom:1px solid var(--edge);background:white}
+section{padding:10px 25px 22px;overflow-wrap:anywhere}
+section p{margin:.25rem 0 .6rem}
+.signal{display:inline-block;background:#eff2f1;padding:1px 6px;margin:2px}
+.note{font-size:14px;color:var(--quiet);max-width:82ch}
+ol{padding:0;list-style:none;font:13px/1.75 ui-monospace,Consolas,monospace}
+li{border-bottom:1px solid var(--edge);padding:4px;overflow-wrap:anywhere}
+li b{display:inline-block;min-width:48px;color:var(--sea)}
+[hidden]{display:none!important}
+@media(max-width:700px){
+.metrics{grid-template-columns:repeat(3,1fr)}main{padding-top:1.4rem}
+summary,.columns{grid-template-columns:minmax(110px,1fr) 74px 64px 40px;gap:5px;padding:10px 5px;font-size:13px}
+summary .bar{grid-row:2;grid-column:1/-1}.columns span:nth-child(3){display:none}
+section{padding:10px}.state,.columns{font-size:12px}.tools{gap:6px}
+}
+</style>
+</head>
+<body>
+<main>
+<nav><b>Mission Control / Review</b><span class="status">%%@result%%</span><a href="transcript.md">Transcript</a><a href="receipt.json">Receipt</a></nav>
+<h1>Mission record</h1>
+<p>%%@objective%%</p>
+<p class="mono">%%@run%% · initial position %%@position%% · event history through %%@through%%</p>
+<div class="metrics">
+<div><strong>%%@duration%%</strong>Elapsed</div><div><strong>%%@units%%</strong>Stages and units</div>
+<div><strong>%%@peak%%</strong>Peak admitted</div><div><strong>%%@calls%%</strong>Model calls</div>
+<div><strong>%%@entries%%</strong>Entries</div></div>
+<h2>Stage timing</h2>
+<p class="note">Bars span admission to settlement for the recorded attempt. They include waiting and can overlap while a worker is queued. Open a row for session history, input access and outputs. An opening establishes access only.</p>
+<div class="tools">
+<input id="query" type="search" aria-label="Find a stage or revision" placeholder="Find a stage, revision or binding">
+<button id="issue" aria-pressed="false">Needs review · %%@attention%%</button>
+<button id="expand" aria-pressed="false">Expand all</button>
+</div>
+<div class="columns"><span>Stage</span><span>State</span><span>Elapsed time →</span><span>Span</span><span>Calls</span></div>
+<div id="rows">%%@stages%%</div>
+<p id="empty" hidden>No matching stages.</p>
+<h2>Lifecycle events</h2>
+<p class="note">Numbers are record positions. See the transcript for intervening messages and the final read position. Live exports may span several positions. Approval and release remain separate decisions.</p>
+<ol>%%@events%%</ol>
+</main>
+<script>
+const items=Array.from(document.querySelectorAll("details"));
+const query=document.querySelector("#query");
+const issue=document.querySelector("#issue");
+const expand=document.querySelector("#expand");
+function pressed(button){return button.getAttribute("aria-pressed")==="true"}
+function toggle(button){button.setAttribute("aria-pressed",String(!pressed(button)))}
+function filter(){
+ const term=query.value.toLowerCase().trim();
+ for(const row of items){
+  row.hidden=(pressed(issue)&&row.dataset.issue==="0")||!row.textContent.toLowerCase().includes(term);
+ }
+ document.querySelector("#empty").hidden=items.some(row=>!row.hidden);
+}
+query.addEventListener("input",filter);
+issue.addEventListener("click",()=>{toggle(issue);filter()});
+expand.addEventListener("click",()=>{
+ toggle(expand);
+ expand.textContent=pressed(expand)?"Collapse all":"Expand all";
+ for(const row of items)row.open=pressed(expand);
+});
+</script>
+</body></html>

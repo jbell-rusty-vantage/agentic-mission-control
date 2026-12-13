@@ -408,6 +408,10 @@ def _binding(value: dict[str, Any], position: int) -> StageInputBinding:
             form=cast(Any, _str(needs.get("form"))),
             facts=_strs(needs.get("facts")),
             max_bytes=_int(needs.get("max_bytes")),
+            opened=_bool(needs.get("opened")),
+            all_pages=_bool(needs.get("all_pages")),
+            registered_by=_str(needs.get("registered_by")),
+            sections=_strs(needs.get("sections")),
         )
     name = _str(value.get("name")) or str(position)
     placement = value.get("placement")

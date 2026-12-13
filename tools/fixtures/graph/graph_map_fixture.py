@@ -82,8 +82,8 @@ class MapGateway(Gateway):
         match = re.search(r"Input payload:\n(.*)", prompt)
         if match:
             key = json.JSONDecoder().raw_decode(match[1])[0]["key"]
-            if self.server.arm == "stagger-timeout" and key == "a":
-                time.sleep(8)
+            # The timeout arm holds the disposable worker before the first call.
+            # At this point the pilot call is already recorded.
             if self.server.arm in {"percent29", "percent30"} and key in {"k0", "k1", "k2"}:
                 return None
             if self.server.case == "map-all" and self.server.arm == "positive" and key == "a":
@@ -299,7 +299,7 @@ def run(args, out, owner, author, doc, reply):
                 save(dest / "start.json", client.call("launch_start", {"run_id": run_id}))
 
             if args.arm in {"install-after-put-replay", "scope-start-replay"}:
-                from graph_fragment_fault import start_through_fault
+                from tools.fixtures.graph.graph_fragment_fault import start_through_fault
 
                 mode = "scope" if args.arm == "scope-start-replay" else "fragment"
                 start_through_fault(run_id, dest, start, mode)
@@ -489,7 +489,7 @@ def run(args, out, owner, author, doc, reply):
                     import asyncio
                     from uuid import UUID
 
-                    from graph_fragment_fault import verify
+                    from tools.fixtures.graph.graph_fragment_fault import verify
 
                     asyncio.run(verify(UUID(run_id), dest))
                 return
@@ -504,7 +504,7 @@ def run(args, out, owner, author, doc, reply):
                 import asyncio
                 from uuid import UUID
 
-                from graph_fragment_fault import verify_scope
+                from tools.fixtures.graph.graph_fragment_fault import verify_scope
 
                 require(actual == ["accepted"] * 3, "Scope recovery lost a member")
                 asyncio.run(verify_scope(UUID(run_id), dest))
@@ -514,7 +514,7 @@ def run(args, out, owner, author, doc, reply):
                     f"Wrong deadline rows {actual}",
                 )
             if args.arm.startswith("stagger-"):
-                from graph_stagger_witness import read_stagger
+                from tools.fixtures.graph.graph_stagger_witness import read_stagger
 
                 receipt = read_stagger(run_id)
                 save(dest / "stagger.json", receipt)

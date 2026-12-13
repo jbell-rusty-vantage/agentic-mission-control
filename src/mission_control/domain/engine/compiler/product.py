@@ -31,6 +31,7 @@ from mission_control.domain.engine.compiler.compile_types import (
     ResolvedCheck,
     ResolvedOutputContract,
     TransferRow,
+    WorkflowInputType,
 )
 from mission_control.domain.engine.compiler.contracts.contract_resolver import narrow_promise
 from mission_control.domain.engine.compiler.export_targets import route as publication_route
@@ -207,8 +208,18 @@ def _graph_stage(state: Compilation, stage: PlannedStage, exact_document: object
             branches.append((program, _addresses(state, branch.release)))
         routes.append(GraphRoute(route.mode, tuple(branches), _addresses(state, route.else_)))
     bindings = []
+    requirements = {str(binding.name): binding.needs for binding in decl.inputs if binding.needs}
     for need in stage.needs:
         placements = stage.placements.get(need.binding, ())
+        input_types = {}
+        if stage.opens_session:
+            for source in need.sources:
+                promise = source.promise
+                if promise and source.source.startswith("inputs."):
+                    input_types[source.source.removeprefix("inputs.")] = WorkflowInputType(
+                        promise.form,
+                        str(_exact(state, promise.schema.ref)) if promise.schema else None,
+                    )
         bindings.append(
             GraphBinding(
                 need.binding,
@@ -217,6 +228,8 @@ def _graph_stage(state: Compilation, stage: PlannedStage, exact_document: object
                 need.select,
                 need.required,
                 tuple(placements) if stage.opens_session else tuple(None for _ in placements),
+                requirements.get(need.binding) if stage.opens_session else None,
+                input_types,
             )
         )
     outputs = stage.outputs.outputs.values() if stage.outputs is not None else ()

@@ -16,7 +16,11 @@ from mission_control.application.engine.run_reads import (
     LimitReply,
     ListUnitsReply,
     ListUnitsRequest,
+    ProbeEffectReply,
+    ProbeEffectRequest,
     PublicationStatus,
+    RetryAgentReply,
+    RetryAgentRequest,
     ShowRunReply,
     StopRunReply,
     UnitLine,
@@ -314,6 +318,55 @@ class PostgresRunReads:
             call.actor_chain[-1].principal,
         )
         return TypeAdapter(PacketReply).validate_python(asdict(rows[0])) if rows else None
+
+    async def probe_effect(
+        self, call: CallContext, request: ProbeEffectRequest
+    ) -> ProbeEffectReply | None:
+        row = await functions.request_effect_probe(
+            self.pool,
+            Scope(call.tenant, call.application),
+            request.run_id,
+            request.address,
+            request.attempt,
+            request.position,
+            call.actor_chain[-1].principal,
+        )
+        if not row:
+            return None
+        return ProbeEffectReply(
+            UUID(row["run_id"]),
+            row["address"],
+            row["attempt"],
+            row["probe_attempt"],
+            row["original_attempt"],
+            UUID(row["key"]),
+            row["input_hash"],
+            row["position"],
+        )
+
+    async def retry_agent(
+        self, call: CallContext, request: RetryAgentRequest
+    ) -> RetryAgentReply | None:
+        row = await functions.request_agent_retry(
+            self.pool,
+            Scope(call.tenant, call.application),
+            request.run_id,
+            request.address,
+            request.attempt,
+            request.position,
+            call.actor_chain[-1].principal,
+        )
+        if not row:
+            return None
+        return RetryAgentReply(
+            UUID(row["run_id"]),
+            row["address"],
+            row["attempt"],
+            row["next_attempt"],
+            row["prior_plan_hash"],
+            row["configuration_hash"],
+            row["position"],
+        )
 
     async def extend_limit(
         self, call: CallContext, request: ExtendLimitRequest

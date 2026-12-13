@@ -8,6 +8,10 @@ from mission_control.application.engine.run_reads import (
     LimitReply,
     ListUnitsReply,
     ListUnitsRequest,
+    ProbeEffectReply,
+    ProbeEffectRequest,
+    RetryAgentReply,
+    RetryAgentRequest,
     ShowRunReply,
     StopRunReply,
 )
@@ -39,6 +43,18 @@ class RunControlPort(Protocol):
 
     async def request_stop(self, call: CallContext, run_id: UUID) -> StopRunReply | None:
         """Record a stop for a run visible to the caller."""
+        ...
+
+    async def probe_effect(
+        self, call: CallContext, request: ProbeEffectRequest
+    ) -> ProbeEffectReply | None:
+        """Request a status lookup for an uncertain effect at the displayed position."""
+        ...
+
+    async def retry_agent(
+        self, call: CallContext, request: RetryAgentRequest
+    ) -> RetryAgentReply | None:
+        """Queue an eligible isolated agent after sponsor intervention."""
         ...
 
     async def extend_limit(

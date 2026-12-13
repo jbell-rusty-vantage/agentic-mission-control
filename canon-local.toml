@@ -3783,3 +3783,200 @@ class = "refusal code"
 name = "TARGET_UNAVAILABLE"
 why = "U23: the control codes O-5 settled (CODEX-START §6)"
 added = "2026-12-13"
+
+[[name]]
+class = "function"
+name = "request_effect_probe"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "event type"
+name = "effect.probe_requested"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "operation"
+name = "control_probe_effect"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "control_probe_effect request"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "attempt"
+owner = "control_probe_effect request"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "position"
+owner = "control_probe_effect request"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_probe_effect request"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "control_probe_effect reply"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "attempt"
+owner = "control_probe_effect reply"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "input_hash"
+owner = "control_probe_effect reply"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "key"
+owner = "control_probe_effect reply"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "original_attempt"
+owner = "control_probe_effect reply"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "position"
+owner = "control_probe_effect reply"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "probe_attempt"
+owner = "control_probe_effect reply"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_probe_effect reply"
+why = "Status-only recovery of an uncertain top-level effect at the sponsor's displayed position."
+added = "2026-12-13"
+
+[[name]]
+class = "function"
+name = "request_agent_retry"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "event type"
+name = "agent.retry_requested"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "operation"
+name = "control_retry_agent"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "control_retry_agent request"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "attempt"
+owner = "control_retry_agent request"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "position"
+owner = "control_retry_agent request"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_retry_agent request"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "address"
+owner = "control_retry_agent reply"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "attempt"
+owner = "control_retry_agent reply"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "configuration_hash"
+owner = "control_retry_agent reply"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "next_attempt"
+owner = "control_retry_agent reply"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "position"
+owner = "control_retry_agent reply"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "prior_plan_hash"
+owner = "control_retry_agent reply"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "control_retry_agent reply"
+why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
+added = "2026-12-13"

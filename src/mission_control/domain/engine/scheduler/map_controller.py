@@ -91,8 +91,18 @@ def expand_map(
 
 
 def member_rows(
-    unit: UnitView, view: DecidedView, *, include_outputs: bool = True
+    unit: UnitView,
+    view: DecidedView,
+    *,
+    include_outputs: bool = True,
+    fenced_cancellations: bool = False,
 ) -> list[dict[str, Any]]:
+    """A cancelled attempt can drain after its immutable gap is known on scheduler 4.
+
+    Only a prior decision can fence an in-flight member. Preserve its pending guard,
+    the settlement obligation and the run completion barrier. A late reply cannot
+    create an accepted head for a cancelled member.
+    """
     expansion = cast(Mapping[str, Any], unit.expansion or {})
     by_address: dict[Address, list[tuple[str, AcceptedHeadView]]] = defaultdict(list)
     if include_outputs:
@@ -103,7 +113,18 @@ def member_rows(
         addresses = member["units"]
         children = [view.units[a] for a in addresses]
         row: dict[str, Any] = {"key": member["key"], "status": "open"}
-        if all(settled(u) and not u.pending for u in children):
+        if all(
+            settled(u)
+            and (
+                not u.pending
+                or (
+                    fenced_cancellations
+                    and u.status == "cancelled"
+                    and u.reason in ("surplus", "deadline")
+                )
+            )
+            for u in children
+        ):
             failures = [u for u in children if u.status in {"rejected", "failed"}]
             cancelled = [u for u in children if u.status == "cancelled"]
             if failures:

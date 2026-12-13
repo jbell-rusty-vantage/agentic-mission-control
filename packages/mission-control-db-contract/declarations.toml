@@ -262,7 +262,7 @@ writes = {stage_request=["update"],run_journal=["insert","update"],run=["update"
 scope = "tenant"
 reason = ""
 logins = ["mc_api"]
-reads = ["stage_request","principal"]
+reads = ["stage_request","principal","run_journal"]
 writes = {}
 [function.read_attempt_answers]
 scope = "tenant"
@@ -891,6 +891,20 @@ reason = ""
 logins = ["mc_api"]
 reads = ["principal","run","run_head","run_journal","effective_run_configuration","stage_call","addressed_command"]
 writes = {run_journal=["insert","update"],run=["update"],run_head=["update"],stage_call=["update"],addressed_command=["update"]}
+
+[function.request_agent_retry]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["principal","run","unit","unit_attempt","fork_group","fork_line","run_journal","run_head","entry","run_control_fence","run_prefix_stop","output_revision","submit_outcome","stage_request","addressed_command","steering_file"]
+writes = {unit=["update"],run_journal=["insert","update"],run=["update"],run_head=["update"]}
+
+[function.request_effect_probe]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["principal","run","unit","unit_attempt","catalog_item","effect_invocation","fork_group","fork_line","run_journal","run_head"]
+writes = {unit=["update"],run_journal=["insert","update"],run=["update"],run_head=["update"]}
 
 [function.extend_container_limit]
 scope = "tenant"

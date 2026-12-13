@@ -104,6 +104,18 @@ class NeedDecl:  # written `needs`
     form: Form | None = None
     facts: Sequence[str] = ()
     max_bytes: int | None = None
+    opened: bool | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    all_pages: bool | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    registered_by: str | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    sections: Sequence[str] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)

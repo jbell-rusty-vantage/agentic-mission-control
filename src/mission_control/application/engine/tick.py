@@ -163,12 +163,13 @@ class Tick:
                 raise RunNotActive
             woke = tuple("reconcile" if w == "timer" and not state.timers else w for w in inp.woke)
             graph = base_graph
-            if sealed.scheduler == "scheduler@3" and self.custody is not None:
+            dynamic = sealed.scheduler in ("scheduler@3", "scheduler@4")
+            if dynamic and self.custody is not None:
                 graph = await hydrated_graph(base_graph, state, self.custody, scope.tenant)
             stages = graph
             selected_inputs = inputs
             expansions = {}
-            if sealed.scheduler == "scheduler@3":
+            if dynamic:
                 stages = graph_for_instances(graph, state.units)
                 selected_inputs = instance_inputs(inputs, state)
                 if self.custody is not None:
@@ -220,6 +221,7 @@ class Tick:
                         else None,
                         graph_stages=stages.stages if sealed.scheduler != "scheduler@1" else None,
                         workspace_source=origin,
+                        describe_inputs=stage.kind == "agent" and sealed.scheduler == "scheduler@4",
                     )
                     if stage.kind == "loop":
                         summary = cast(dict[str, Any], state.units[decision.address].expansion)
@@ -227,7 +229,11 @@ class Tick:
                             plan, loop_selection=summary["exports"], loop_history=summary["history"]
                         )
                     elif stage.kind == "map":
-                        members = member_rows(state.units[decision.address], step.view)
+                        members = member_rows(
+                            state.units[decision.address],
+                            step.view,
+                            fenced_cancellations=sealed.scheduler == "scheduler@4",
+                        )
                         projections = {
                             o.name: o.form for o in stage.outputs if o.name.startswith("results.")
                         }
@@ -251,7 +257,7 @@ class Tick:
                         plan = replace(
                             plan, subgraph_exports=exports, subgraph_contracts=cast(Any, contracts)
                         )
-                    if stage.kind == "agent" and sealed.scheduler == "scheduler@3":
+                    if stage.kind == "agent" and dynamic:
                         hosts: dict[str, dict[str, Hash]] = {}
                         map_collections = set()
                         parent, _, key = stage.address.rpartition("/")
@@ -351,6 +357,7 @@ class Tick:
                         or plan.fragment_hosts
                         or plan.map_collections
                         or plan.review_source
+                        or plan.fork_variant
                     ):
                         plan = replace(
                             plan,

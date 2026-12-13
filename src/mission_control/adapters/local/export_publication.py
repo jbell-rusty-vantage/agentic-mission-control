@@ -16,6 +16,7 @@ from mission_control.adapters.local.export_routes import ExportRoute, ExportRout
 from mission_control.adapters.postgres.scope import LoginPool, Scope, in_transaction
 from mission_control.adapters.postgres.wrappers import functions
 from mission_control.application.ports.blob_custody_port import BlobBytes
+from mission_control.domain.agents.candidate_contract import candidate_checks_passed
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
 from mission_control.domain.surface.edge_types import TenantId
 
@@ -108,6 +109,9 @@ async def knowledge_delivery(
         or (registration.get("effect") or {}).get("effectKey") != row.get("candidate_key")
     ):
         return "reconciling", {"reason": "awaiting_candidate_registration"}
+    checks = registration["details"].get("postconditions")
+    if not candidate_checks_passed(registration["details"].get("state"), checks):
+        return "refused", {"reason": "candidate_postcondition", "revision": candidate}
     claims = json.loads(claim_bytes)
     payload = {
         "outputRevision": row["revision_id"],
@@ -134,6 +138,8 @@ async def knowledge_delivery(
     }
     if (
         any(details.get(k) != v for k, v in expected.items())
+        or native.get("kind") != "artifact"
+        or native.get("version") != "evidence-report-admission.v1"
         or native.get("id") != expected["captureId"]
         or native.get("digest") != row["hash"]
         or native.get("tenant") != service.route["ks_tenant"]

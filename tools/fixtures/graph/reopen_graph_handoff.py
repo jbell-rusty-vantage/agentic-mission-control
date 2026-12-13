@@ -11,8 +11,14 @@ from tools.dev.runs import Client
 from mission_control.adapters.local.missionctl_profile import read_profile_file
 
 
-def reopen(client, run, stage, name):
-    fields = {"run_id": run, "address": stage, "attempt": 1, "output": name, "revision": 1}
+def reopen(client, run, stage, name, *, attempt=1, revision_number=1):
+    fields = {
+        "run_id": run,
+        "address": stage,
+        "attempt": attempt,
+        "output": name,
+        "revision": revision_number,
+    }
     revision = client.call("run_output", fields)["revision"]
     if not revision or revision.get("acceptance_position") is None:
         raise ValueError(f"Missing accepted revision at {stage}.{name}")

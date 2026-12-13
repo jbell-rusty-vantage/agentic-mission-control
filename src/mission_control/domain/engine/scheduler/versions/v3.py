@@ -41,6 +41,17 @@ name = "scheduler@3"
 
 
 def step(graph: GraphIR, state: RunState, inp: TickInputs, evaluator: ExpressionEvaluator) -> Step:
+    return instance_step(graph, state, inp, evaluator, fenced_cancellations=False)
+
+
+def instance_step(
+    graph: GraphIR,
+    state: RunState,
+    inp: TickInputs,
+    evaluator: ExpressionEvaluator,
+    *,
+    fenced_cancellations: bool,
+) -> Step:
     ir = graph_for_instances(graph, state.units)
     if state.allocated_slots is not None:
         cap = min(ir.ceilings.get("max_sessions", state.allocated_slots), state.allocated_slots)
@@ -200,7 +211,12 @@ def step(graph: GraphIR, state: RunState, inp: TickInputs, evaluator: Expression
                         projection.append(opening)
                     more = True
                     continue
-                rows = member_rows(unit, projection.view, include_outputs=False)
+                rows = member_rows(
+                    unit,
+                    projection.view,
+                    include_outputs=False,
+                    fenced_cancellations=fenced_cancellations,
+                )
                 closes, acceptable = map_threshold(ir.stages[address], rows)
                 until = unit.expansion.get("deadline_at")
                 deadline = datetime.fromisoformat(until) if isinstance(until, str) else None
@@ -233,7 +249,9 @@ def step(graph: GraphIR, state: RunState, inp: TickInputs, evaluator: Expression
                             _change(unit, "closed", "rejected"),
                             witness={
                                 "cause": "map_completion",
-                                "members": member_rows(unit, projection.view),
+                                "members": member_rows(
+                                    unit, projection.view, fenced_cancellations=fenced_cancellations
+                                ),
                             },
                         )
                     )

@@ -28,6 +28,7 @@ class RunContext:
     end: SessionEnd = "complete"
     disposition_turn: str | None = None
     window: dict[str, Any] | None = None
+    required_opens: tuple[dict[str, Any], ...] = ()
 
 
 CURRENT_RUN: ContextVar[RunContext] = ContextVar("mission_control_drive")

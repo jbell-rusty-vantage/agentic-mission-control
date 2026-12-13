@@ -6,13 +6,15 @@ from dataclasses import dataclass, field
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.provider_port import ProviderRefused
 from mission_control.application.record.session_recorder import SessionRecorder
-from mission_control.domain.engine.canonical_json import write_canonical
+from mission_control.domain.engine.canonical_json import hash_bytes, write_canonical
 from mission_control.domain.engine.scheduler.state import RunId
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.redaction import redact
 from mission_control.domain.surface.edge_types import TenantId
+
+PAGE_SIZE = 2
 
 
 @dataclass(frozen=True)
@@ -23,12 +25,17 @@ class CitedHandoffView:
     omitted: int
     opened: set[int] = field(default_factory=set)
 
-    def page(self, offset: int) -> str:
-        if offset != len(self.opened) or offset > len(self.entries):
+    def _render(self, offset: int) -> tuple[int, str]:
+        # A resumed writer can reopen earlier pages, but cannot jump over an unseen page.
+        if (
+            type(offset) is not int
+            or not 0 <= offset <= len(self.opened)
+            or offset % PAGE_SIZE
+            or (offset and offset >= len(self.entries))
+        ):
             raise ValueError("Invalid transcript cursor")
-        end = min(len(self.entries), offset + 2)
-        self.opened.update(range(offset, end))
-        return json.dumps(
+        end = min(len(self.entries), offset + PAGE_SIZE)
+        return end, json.dumps(
             {
                 "recipient": self.receiver,
                 "sources": self.sources,
@@ -38,6 +45,24 @@ class CitedHandoffView:
             },
             ensure_ascii=False,
         )
+
+    def page(self, offset: int) -> str:
+        end, text = self._render(offset)
+        self.opened.update(range(offset, end))
+        return text
+
+    def restore(self, raw: bytes) -> None:
+        """Restore citation authority only for an unchanged page delivered to this writer."""
+        try:
+            payload = json.loads(raw)
+            offset = payload["arguments"].get("offset", 0)
+            end, expected = self._render(offset)
+            actual = json.loads(payload["result"])
+            if write_canonical(actual) != write_canonical(json.loads(expected)):
+                raise ValueError("Prior transcript page changed")
+        except (AttributeError, TypeError, ValueError, KeyError) as exc:
+            raise ProviderRefused("CONFIGURATION_CHANGED", "handoff_transcript") from exc
+        self.opened.update(range(offset, end))
 
     def valid(self, value: JsonValue) -> bool:
         if not isinstance(value, dict):
@@ -95,7 +120,8 @@ async def sealed_view(
             if ref not in sources:
                 sources.append(ref)
             if src.unit in grant.sources:
-                attempts[(src.unit, src.source_attempt)] = position
+                key = (src.unit, src.source_attempt)
+                attempts[key] = max(position, attempts.get(key, 0))
     viewed: list[dict[str, JsonValue]] = []
     remaining = grant.max_bytes
     omitted = 0
@@ -111,7 +137,9 @@ async def sealed_view(
                 if (
                     row.state != "closed"
                     or row.kind != "tool_call"
-                    or row.data_class
+                    or row.data_class is not None
+                    or row.terms is not None
+                    or not row.address.startswith(prefix + "/session:")
                     or not row.address.removeprefix(prefix + "/session:").isdecimal()
                     or not str(row.facts.get("tool", "")).startswith("mcp__")
                     or row.facts.get("status") != "ok"
@@ -127,6 +155,8 @@ async def sealed_view(
                     if row.inline is not None
                     else await record.custody.get(scope.tenant, row.body.hash)
                 )
+                if len(raw) != row.body.size or hash_bytes(raw) != row.body.hash:
+                    raise ProviderRefused("CONFIGURATION_CHANGED", "handoff_source_body")
                 payload = json.loads(redact(raw.decode("utf-8"), record.patterns))
                 citation: dict[str, JsonValue] = {
                     "run": str(run),
@@ -162,8 +192,11 @@ async def sealed_view(
                 or row.kind != "tool_call"
                 or row.facts.get("tool") != "read_source_transcript"
                 or row.facts.get("status") != "ok"
+                or row.data_class is not None
+                or row.terms is not None
                 or not row.body
                 or row.body.state != "present"
+                or not row.address.startswith(writer_prefix + "/session:")
                 or not row.address.removeprefix(writer_prefix + "/session:").isdecimal()
             ):
                 continue
@@ -172,9 +205,9 @@ async def sealed_view(
                 if row.inline is not None
                 else await record.custody.get(scope.tenant, row.body.hash)
             )
-            offset = json.loads(raw)["arguments"].get("offset", 0)
-            if offset == len(view.opened) and offset <= len(view.entries):
-                view.opened.update(range(offset, min(len(view.entries), offset + 2)))
+            if len(raw) != row.body.size or hash_bytes(raw) != row.body.hash:
+                raise ProviderRefused("CONFIGURATION_CHANGED", "handoff_transcript_body")
+            view.restore(raw)
         if len(batch) < 32:
             break
         cursor = batch[-1].position

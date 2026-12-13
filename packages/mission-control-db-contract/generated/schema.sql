@@ -4766,8 +4766,8 @@ BEGIN
     END IF;
     pos:=mission_control.command_event(p_run_id,p_address,0,CASE WHEN state='applied' THEN 'command.accepted' ELSE 'command.refused' END,
          jsonb_build_object('actor',p_actor,'request_id',p_request,'digest',p_digest,'kind',p_kind,'generation',p_generation));
-    INSERT INTO mission_control.addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition)
-       VALUES(mission_control.current_tenant(),p_run_id,p_address,0,p_generation,p_actor,p_request,p_kind,p_payload,p_digest,pos,state) RETURNING * INTO cmd;
+    INSERT INTO mission_control.addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition,operation)
+       VALUES(mission_control.current_tenant(),p_run_id,p_address,0,p_generation,p_actor,p_request,p_kind,p_payload,p_digest,pos,state,p_operation) RETURNING * INTO cmd;
     IF state='applied' THEN
       IF p_kind='raise_budget' THEN
         PERFORM mission_control.release_budget_waiters(p_run_id,p_actor,p_request,p_payload->'waiters');
@@ -4844,7 +4844,7 @@ DECLARE
 BEGIN
   -- 1. The tick lock.
   v_t0 := clock_timestamp();
-  IF p_decisions->>'scheduler'='scheduler@3' THEN
+  IF p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') THEN
     PERFORM pg_advisory_xact_lock(hashtextextended('scopes:' || p_run_id, 0));
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('tick:' || p_run_id || ':' || p_scope, 0));
@@ -4859,7 +4859,7 @@ BEGIN
   SELECT position INTO v_head FROM mission_control.run_head
    WHERE run_id = p_run_id AND scope = p_scope
    FOR UPDATE;
-  IF FOUND AND p_decisions->>'scheduler'='scheduler@3' THEN
+  IF FOUND AND p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') THEN
     SELECT max(position) INTO v_head FROM mission_control.run_head WHERE run_id=p_run_id;
   END IF;
   IF v_head IS NULL OR v_head IS DISTINCT FROM p_loaded_position THEN
@@ -4878,7 +4878,7 @@ BEGIN
   -- 5. Guard: the kinds built at step 2, and the argument's size.
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(v_decisions) AS e
               WHERE (e->>'kind') IS NULL OR e->>'kind' NOT IN ('decide', 'skip', 'route', 'admit', 'complete')
-                    AND NOT (p_decisions->>'scheduler' = 'scheduler@3' AND e->>'kind' IN ('expand','iterate'))) THEN
+                    AND NOT (p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') AND e->>'kind' IN ('expand','iterate'))) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC505', MESSAGE = 'DECISION_NOT_BUILT',
       DETAIL = json_build_object('run_id', p_run_id, 'kinds',
         (SELECT jsonb_agg(DISTINCT e->>'kind') FROM jsonb_array_elements(v_decisions) AS e))::text;
@@ -4896,7 +4896,7 @@ BEGIN
    WHERE e->>'kind' = 'admit';
   SELECT e INTO v_complete FROM jsonb_array_elements(v_decisions) WITH ORDINALITY AS t(e, n)
    WHERE e->>'kind' = 'complete' ORDER BY n LIMIT 1;
-  IF p_decisions->>'scheduler'='scheduler@3' THEN
+  IF p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') THEN
     FOR v_body IN SELECT jsonb_build_object('scope',u.scope,'rows',jsonb_agg(e ORDER BY n))
       FROM jsonb_array_elements(v_results) WITH ORDINALITY AS d(e,n) JOIN mission_control.unit u
       ON u.run_id=p_run_id AND u.address=coalesce(e->>'address', e->>'upstream') GROUP BY u.scope LOOP
@@ -4957,7 +4957,7 @@ BEGIN
   v_work := jsonb_build_object('start', v_listed->'start', 'cancel', v_listed->'cancel', 'ended', v_ended,
                                'next_wake', p_record->'next_wake', 'more', COALESCE(p_decisions->'more', 'false'),
                                'repeated', false);
-  IF p_decisions->>'scheduler'='scheduler@3' THEN
+  IF p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') THEN
     v_work := v_work || jsonb_build_object('scopes',(
       SELECT coalesce(jsonb_agg(h.scope ORDER BY h.scope),'[]'::jsonb)
       FROM mission_control.run_head h JOIN mission_control.unit u ON u.run_id=h.run_id
@@ -5893,7 +5893,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '2.1.0';
+  RETURN '2.1.8';
 END
 $$;
 -- role: mc_installation
@@ -6083,9 +6083,15 @@ CREATE FUNCTION mission_control.effect_intent(p_run uuid,p_address text,p_attemp
  p_key uuid,p_confirm jsonb) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE t_ uuid:=current_tenant(); origin_ uuid; row_ effect_invocation%ROWTYPE; pos_ bigint;
-        created_ boolean:=false; event_ boolean:=false;
+        created_ boolean:=false; event_ boolean:=false; probe_ jsonb;
 BEGIN
- PERFORM 1 FROM run WHERE id=p_run AND tenant_id=t_ FOR SHARE;
+ -- Parallel effects can hold the same control fence. A stop, pause, or scheduling
+ -- decision takes it exclusively. Do not upgrade a run SHARE lock when advancing
+ -- its position: two siblings would wait on one another after the supplier call.
+ PERFORM pg_advisory_xact_lock_shared(hashtextextended('scopes:' || p_run,0));
+ PERFORM 1 FROM run WHERE id=p_run AND tenant_id=t_ FOR KEY SHARE;
+ IF NOT FOUND OR EXISTS(SELECT 1 FROM run_journal j WHERE j.run_id=p_run AND j.tenant_id=t_
+     AND j.event_type='run.stop_requested') THEN RETURN jsonb_build_object('state','stale'); END IF;
  PERFORM 1 FROM unit u JOIN unit_attempt a ON (a.run_id,a.address,a.attempt)=(u.run_id,u.address,u.attempt)
     JOIN run r ON r.id=u.run_id WHERE u.tenant_id=t_ AND u.run_id=p_run AND u.address=p_address AND u.attempt=p_attempt
       AND u.kind='effect' AND u.status='running' AND r.status='active' AND a.plan_hash=p_plan AND a.settled_at IS NULL
@@ -6099,14 +6105,31 @@ BEGIN
  IF NOT selected_effect_line(p_run) THEN RETURN jsonb_build_object('state','not_chosen_line');END IF;
  WITH RECURSIVE ancestors(r) AS(SELECT p_run UNION ALL SELECT g.source_run FROM ancestors a JOIN fork_line l ON l.run_id=a.r
   JOIN fork_group g ON g.id=l.group_id) SELECT r INTO STRICT origin_ FROM ancestors a WHERE NOT EXISTS(SELECT FROM fork_line l WHERE l.run_id=a.r);
- IF p_key IS NULL THEN
+ -- A person-requested observation gets a new unit attempt, never a new supplier intent.
+ SELECT j.body->'ids' INTO probe_ FROM run_journal j WHERE j.run_id=p_run AND j.tenant_id=t_
+    AND j.event_type='effect.probe_requested' AND j.body->>'address'=p_address
+    AND j.body->'ids'->>'probe_attempt'=p_attempt::text;
+ IF p_key IS NULL AND probe_ IS NULL THEN
   INSERT INTO effect_invocation(tenant_id,origin,address,run_id,attempt,target,input_hash,plan_hash)
     VALUES(t_,origin_,p_address,p_run,p_attempt,p_target,p_digest,p_plan) ON CONFLICT DO NOTHING;
   created_:=FOUND;
  END IF;
  SELECT * INTO row_ FROM effect_invocation WHERE tenant_id=t_ AND origin=origin_ AND address=p_address AND target=p_target FOR UPDATE;
- IF NOT FOUND OR (row_.run_id,row_.attempt,row_.input_hash,row_.plan_hash) IS DISTINCT FROM (p_run,p_attempt,p_digest,p_plan)
+ IF NOT FOUND OR (row_.run_id,row_.input_hash) IS DISTINCT FROM (p_run,p_digest)
     OR (p_key IS NOT NULL AND row_.key<>p_key) THEN RETURN jsonb_build_object('state','conflict'); END IF;
+ IF probe_ IS NULL THEN
+    IF (row_.attempt,row_.plan_hash) IS DISTINCT FROM (p_attempt,p_plan) THEN
+       RETURN jsonb_build_object('state','conflict'); END IF;
+ ELSIF NOT (probe_ @> jsonb_build_object('key',row_.key,'original_attempt',row_.attempt,
+     'target',p_target,'input_hash',p_digest,'plan_hash',row_.plan_hash))
+     OR (p_confirm IS NOT NULL AND p_confirm->>'observed_via' IS DISTINCT FROM 'probe')
+     OR NOT EXISTS (SELECT 1 FROM unit_attempt a JOIN unit_attempt prior
+         ON (prior.run_id,prior.address,prior.attempt)=(p_run,p_address,row_.attempt)
+         WHERE a.run_id=p_run AND a.address=p_address AND a.attempt=p_attempt
+         AND prior.plan_hash=row_.plan_hash AND prior.configuration_hash=a.configuration_hash
+         AND (prior.plan-'attempt'-'hash')=(a.plan-'attempt'-'hash')) THEN
+    RETURN jsonb_build_object('state','conflict');
+ END IF;
  IF created_ THEN
   PERFORM append_event(p_run,'','effect.prepared',p_address,p_attempt,
      jsonb_build_object('target',p_target,'input_hash',p_digest,'key',row_.key,'plan_hash',p_plan));
@@ -7193,11 +7216,14 @@ AS $$
  SELECT jsonb_build_object('operation',c.receipt->'handle','key',c.registration_key,
       'target',c.target,'input_digest',c.receipt->'effect'->>'semanticPayloadDigest',
       'disposition',c.receipt->>'outcome','evidence_ref',c.receipt->>'digest',
-      'served_revision',r.revision_id,'artifact',c.receipt->'nativeReceiptRef')
+      'served_revision',r.revision_id,'artifact',c.receipt->'nativeReceiptRef',
+      'registration_state',c.receipt#>'{details,state}',
+      'postconditions',c.receipt#>'{details,postconditions}')
  FROM output_revision r JOIN output_candidate c USING (tenant_id,revision_id)
- WHERE r.run_id=p_run_id AND r.address=p_address AND r.attempt=p_attempt AND r.output=p_output
+ WHERE r.tenant_id=current_tenant() AND r.run_id=p_run_id AND r.address=p_address AND r.attempt=p_attempt AND r.output=p_output
    AND r.revision=p_revision AND c.target=p_target AND c.state='registered'
    AND c.receipt->>'outcome'='applied' AND c.receipt->'effect'->>'effectKey'=c.registration_key
+   AND c.registration_key=r.revision_id::text || '/' || p_target AND c.intent->>'target'=p_target
    AND c.receipt->'details'->>'servedRevision'=r.revision_id::text
    AND c.receipt->'nativeReceiptRef'->>'digest'=r.hash
 $$;
@@ -7539,7 +7565,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
  JOIN mission_control.workflow w ON w.id=c.workflow_id AND w.tenant_id=r.tenant_id
  JOIN mission_control.principal p ON p.id=w.owner_id AND p.tenant_id=r.tenant_id
  WHERE j.tenant_id=current_tenant() AND r.tenant_id=j.tenant_id AND j.run_id=p_run_id
- AND j.kind='decision' AND j.scheduler='scheduler@3' AND p.id=p_actor AND p.kind='person'
+ AND j.kind='decision' AND j.scheduler IN ('scheduler@3','scheduler@4') AND p.id=p_actor AND p.kind='person'
  AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now())
  AND decision->>'address'=p_address AND decision->>'wait_detail'='checkpoint_review'
  AND decision#>'{witness,packet,round}'=to_jsonb(p_round)
@@ -7557,6 +7583,7 @@ DECLARE
   previous bigint;
   resume_at bigint;
   mark uuid;
+  beginning uuid;
   items jsonb;
   extra boolean;
 BEGIN
@@ -7567,6 +7594,17 @@ BEGIN
     SELECT position INTO previous FROM record_resume WHERE id=p_mark AND reader=p_reader
       AND run_id=p_run_id AND prefix=p_prefix AND tenant_id=current_tenant();
     IF NOT FOUND THEN RETURN jsonb_build_object('state','unknown_cursor'); END IF;
+  ELSE
+    -- The same scope can also replay from the start. This is one reusable mark, not
+    -- another transcript. It remains available when a snapshot exceeds the page.
+    SELECT id INTO beginning FROM record_resume
+      WHERE run_id=p_run_id AND reader=p_reader AND prefix=p_prefix AND position=0 AND tenant_id=current_tenant();
+    IF NOT FOUND THEN
+      INSERT INTO record_resume(tenant_id,run_id,reader,prefix,position)
+        VALUES(current_tenant(),p_run_id,p_reader,p_prefix,0)
+        ON CONFLICT(run_id,reader,prefix,position) DO UPDATE SET position=EXCLUDED.position
+        RETURNING id INTO beginning;
+    END IF;
   END IF;
   -- H, the open entries and the suffix all come from one statement snapshot.
   WITH high AS (SELECT r.position FROM run r WHERE r.id=p_run_id AND r.tenant_id=current_tenant()),
@@ -7582,24 +7620,52 @@ BEGIN
       AND c.descriptor->>'kind'<>'reasoning' AND NOT c.descriptor ?| ARRAY['class','terms']
       AND (p_prefix='' OR c.address=p_prefix OR starts_with(c.address,p_prefix||'/'))
     UNION ALL
+    -- Keep first snapshots small. Suffixes include public lifecycle transitions,
+    -- never decision bodies, messages, actor names, credentials or command payloads.
     SELECT j.position,jsonb_build_object('type','event','kind',j.event_type,'address',j.body->>'address',
-      'attempt',j.body->'attempt','plan_hash',j.body#>'{ids,plan_hash}') FROM run_journal j
-      WHERE j.run_id=p_run_id AND j.event_type='stage.admitted' AND (previous IS NULL OR j.position>previous)
+      'attempt',j.body->'attempt','plan_hash',j.body#>'{ids,plan_hash}') ||
+      CASE WHEN previous IS NULL THEN '{}'::jsonb ELSE
+        jsonb_strip_nulls(jsonb_build_object('at',j.at,
+          'command',CASE WHEN j.event_type IN ('command.accepted','command.refused') AND
+             j.body#>>'{ids,kind}' IN ('pause','resume','stop','tell','interrupt','relay','add_context','raise_budget')
+             THEN j.body#>>'{ids,kind}' END,
+          'generation',CASE WHEN jsonb_typeof(j.body#>'{ids,generation}')='number' THEN j.body#>'{ids,generation}' END,
+          'exchange',CASE WHEN jsonb_typeof(j.body#>'{ids,exchange}')='number' THEN j.body#>'{ids,exchange}' END))
+      END FROM run_journal j
+      WHERE j.run_id=p_run_id AND j.position IS NOT NULL
+      AND ((previous IS NULL AND j.event_type='stage.admitted') OR
+           (previous IS NOT NULL AND j.position>previous AND j.event_type IN (
+             'launch.waiting','launch.decided','run.started','run.ended','run.stop_requested',
+             'stage.ready','stage.admitted','stage.waiting','stage.paused','stage.resumed','stage.skipped',
+             'stage.accepted','stage.rejected','stage.failed','stage.cancelled','stage.invalidated',
+             'command.accepted','command.claimed','command.applied','command.refused',
+             'request.opened','request.answered','subagent.spawn','subagent.native_spawn',
+             'subagent.begin','subagent.exchange_replied','subagent.ask_back','subagent.send',
+             'subagent.report','subagent.closed','subagent.relayed')))
       AND (p_prefix='' OR j.body->>'address'=p_prefix OR starts_with(j.body->>'address',p_prefix||'/'))
   ), page AS (SELECT position,item FROM visible ORDER BY position LIMIT p_limit+1),
   kept AS (SELECT * FROM page ORDER BY position LIMIT p_limit)
   SELECT high.position,coalesce((SELECT jsonb_agg(item || jsonb_build_object('position',position)
     ORDER BY position) FROM kept),'[]'::jsonb),(SELECT count(*)>p_limit FROM page),
     (SELECT max(position) FROM kept) INTO h,items,extra,resume_at FROM high;
-  IF previous IS NULL AND extra THEN RETURN jsonb_build_object('state','narrow_prefix'); END IF;
+  IF previous IS NULL AND extra THEN
+    RETURN jsonb_build_object('state','narrow_prefix','history_cursor',beginning,
+      'run_id',p_run_id,'prefix',p_prefix);
+  END IF;
   IF NOT extra THEN resume_at:=h; END IF;
-  INSERT INTO record_resume(tenant_id,run_id,reader,prefix,position)
-    VALUES(current_tenant(),p_run_id,p_reader,p_prefix,resume_at)
-    ON CONFLICT(run_id,reader,prefix,position) DO UPDATE SET position=EXCLUDED.position
-    RETURNING id INTO mark;
+  -- Do not rewrite a row on every idle poll or repeated export.
+  SELECT id INTO mark FROM record_resume
+    WHERE run_id=p_run_id AND reader=p_reader AND prefix=p_prefix AND position=resume_at AND tenant_id=current_tenant();
+  IF NOT FOUND THEN
+    INSERT INTO record_resume(tenant_id,run_id,reader,prefix,position)
+      VALUES(current_tenant(),p_run_id,p_reader,p_prefix,resume_at)
+      ON CONFLICT(run_id,reader,prefix,position) DO UPDATE SET position=EXCLUDED.position
+      RETURNING id INTO mark;
+  END IF;
   RETURN jsonb_build_object('state',CASE WHEN previous IS NULL THEN 'snapshot' ELSE 'changes' END,
     'cursor',mark,'items',items,'more',extra,'run_id',p_run_id,'line',p_run_id,'prefix',p_prefix,
-    'high_water',CASE WHEN p_prefix='' THEN h END);
+    'high_water',CASE WHEN p_prefix='' THEN h END) ||
+    CASE WHEN previous IS NULL THEN jsonb_build_object('history_cursor',beginning) ELSE '{}'::jsonb END;
 END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.read_run_feed FROM PUBLIC;
@@ -7663,6 +7729,9 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
    FROM mission_control.stage_request s JOIN mission_control.principal p ON p.id=s.reviewer AND p.tenant_id=s.tenant_id
    WHERE s.tenant_id=mission_control.current_tenant() AND s.run_id=p_run_id AND s.address=p_address
      AND s.attempt=p_attempt AND s.reviewer=p_actor AND s.request_kind='terminal_hold'
+     AND NOT EXISTS(SELECT 1 FROM mission_control.run_journal j
+          WHERE j.tenant_id=s.tenant_id AND j.run_id=s.run_id AND j.event_type='agent.retry_requested'
+          AND j.body->'ids'->>'superseded_request'=s.request_ref::text)
      AND p.kind='person' AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now())),
    '{"state":"unavailable"}'::jsonb)
 $$;
@@ -8137,6 +8206,157 @@ $$;
 -- role: mc_installation
 REVOKE EXECUTE ON FUNCTION mission_control.report_capacity FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.request_agent_retry(p_run uuid,p_address text,p_attempt integer,p_position bigint,p_actor uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+DECLARE t_ uuid:=current_tenant(); pos_ bigint; receipt_ jsonb; prior_ unit_attempt%ROWTYPE;
+        eligible_ boolean; hold_ uuid;
+BEGIN
+ PERFORM pg_advisory_xact_lock(hashtextextended('scopes:' || p_run,0));
+ PERFORM pg_advisory_xact_lock(hashtextextended('tick:' || p_run || ':',0));
+ PERFORM 1 FROM principal p JOIN run r ON r.sponsor_id=p.id AND r.tenant_id=p.tenant_id
+    WHERE p.id=p_actor AND p.kind='person' AND p.tenant_id=t_ AND r.id=p_run
+      AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now()) FOR SHARE OF p;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ SELECT position INTO pos_ FROM run WHERE id=p_run AND tenant_id=t_ AND sponsor_id=p_actor FOR UPDATE;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ SELECT j.body->'ids'||jsonb_build_object('position',j.position) INTO receipt_
+    FROM run_journal j WHERE j.run_id=p_run AND j.tenant_id=t_ AND j.event_type='agent.retry_requested'
+      AND j.body->>'address'=p_address AND (j.body->>'attempt')::integer=p_attempt
+      AND (j.body->'ids'->>'observed')::bigint=p_position AND j.body->'ids'->>'person'=p_actor::text;
+ IF FOUND THEN RETURN receipt_; END IF;
+ IF p_position IS NULL OR pos_<>p_position OR p_attempt IS NULL OR p_attempt NOT BETWEEN 1 AND 2147483646
+    OR NOT EXISTS(SELECT 1 FROM run WHERE id=p_run AND status='active')
+    OR EXISTS(SELECT 1 FROM run_journal j WHERE j.run_id=p_run AND j.tenant_id=t_
+              AND j.event_type='run.stop_requested') THEN RETURN NULL; END IF;
+ PERFORM 1 FROM fork_group g WHERE g.tenant_id=t_ AND g.id IN (WITH RECURSIVE ancestors(r) AS (
+    SELECT p_run UNION ALL SELECT p.source_run FROM ancestors a JOIN fork_line l ON l.run_id=a.r JOIN fork_group p ON p.id=l.group_id
+ ) SELECT l.group_id FROM ancestors a JOIN fork_line l ON l.run_id=a.r UNION SELECT id FROM fork_group WHERE source_run=p_run)
+ ORDER BY g.id FOR SHARE;
+ IF NOT selected_effect_line(p_run) THEN RETURN NULL; END IF;
+ IF EXISTS(SELECT 1 FROM run_control_fence f WHERE f.run_id=p_run AND f.cleared IS NULL
+             AND (f.prefix='' OR p_address=f.prefix OR starts_with(p_address,f.prefix||'/')))
+    OR EXISTS(SELECT 1 FROM run_prefix_stop s WHERE s.run_id=p_run
+             AND (s.prefix='' OR p_address=s.prefix OR starts_with(p_address,s.prefix||'/')))
+    THEN RETURN NULL; END IF;
+
+ SELECT a.* INTO prior_ FROM unit u
+ JOIN unit_attempt a ON (a.run_id,a.address,a.attempt,a.tenant_id)=(u.run_id,u.address,u.attempt,u.tenant_id)
+ WHERE u.run_id=p_run AND u.address=p_address AND u.tenant_id=t_ AND u.attempt=p_attempt
+    AND u.kind='agent' AND u.scope='' AND u.parent='' AND u.status='waiting'
+    AND u.wait_reason='person' AND u.wait_detail='fault' AND a.settlement='fault'
+    AND a.decided_at IS NOT NULL AND a.configuration_hash=u.configuration_hash
+    AND a.saved_result->'outputs'='[]'::jsonb AND a.plan->>'context_version' IS NOT NULL
+    AND a.plan->'verified_delivery'='true'::jsonb AND jsonb_array_length(a.sessions)=1
+    AND jsonb_typeof(a.plan->'entries')='array'
+ FOR UPDATE OF u;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+
+ -- Only immutable launch inputs. A new resolution must never follow a moving head.
+ IF EXISTS (SELECT 1 FROM jsonb_array_elements(prior_.plan->'entries') AS binding
+    WHERE binding->>'form' IS DISTINCT FROM 'from'
+       OR jsonb_array_length(binding->'sources') IS DISTINCT FROM 1
+       OR (binding#>'{sources,0,unit}') IS DISTINCT FROM 'null'::jsonb
+       OR NOT starts_with(COALESCE(binding#>>'{sources,0,binding_source}',''),'inputs.')
+       OR binding#>>'{sources,0,hash}' IS NULL) THEN RETURN NULL; END IF;
+
+ IF EXISTS (SELECT 1 FROM output_revision o WHERE o.run_id=p_run AND o.address=p_address)
+    OR EXISTS (SELECT 1 FROM submit_outcome o WHERE o.run_id=p_run AND o.address=p_address AND o.revision_id IS NOT NULL)
+    OR EXISTS (SELECT 1 FROM stage_request q WHERE q.run_id=p_run AND q.address=p_address
+               AND q.request_kind<>'terminal_hold')
+    OR EXISTS (SELECT 1 FROM addressed_command c WHERE c.run_id=p_run AND c.address=p_address
+                 AND c.attempt=p_attempt AND c.disposition IN ('accepted','applied'))
+    OR EXISTS (SELECT 1 FROM steering_file f WHERE f.run_id=p_run AND f.address=p_address AND f.attempt=p_attempt)
+    THEN RETURN NULL; END IF;
+
+ -- Only the sponsor's own unresolved fault decision can be superseded. Never
+ -- answer it on their behalf. A competing final failure holds the same tick lock.
+ SELECT q.request_ref INTO hold_ FROM stage_request q WHERE q.run_id=p_run AND q.address=p_address
+    AND q.tenant_id=t_ AND q.attempt=p_attempt AND q.reviewer=p_actor AND q.version=1
+    AND q.request_kind='terminal_hold' AND q.answer_ref IS NULL AND q.choices='["final_fail"]'::jsonb
+ FOR UPDATE;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+
+ -- A closed, gap-free provider session with no children or external tool calls.
+ SELECT bool_or(kind='session_started' AND state='closed' AND facts->>'provider'='provider:deep_agents'
+                AND facts#>>'{sandbox,network}'='locked')
+    AND bool_or(kind='session_ended' AND state='closed' AND facts->>'settlement'='fault'
+                AND facts->'complete'='true'::jsonb AND facts->'gap_count'='0'::jsonb)
+    AND bool_or(kind='fault' AND state='closed')
+    AND bool_and(session=1 AND sub='' AND kind IN
+        ('session_started','session_ended','fault','point','plan_delivered','message','model_call',
+         'tool_call','input_opened','output_refused')
+        AND (kind<>'tool_call' OR COALESCE(facts->>'tool','') IN ('read_file','open_reference','submit_output')))
+ INTO eligible_ FROM entry WHERE tenant_id=t_ AND run_id=p_run AND unit_address=p_address AND attempt=p_attempt;
+ IF eligible_ IS NOT TRUE THEN RETURN NULL; END IF;
+
+ receipt_:=jsonb_build_object('run_id',p_run,'scope','','address',p_address,'attempt',p_attempt,
+    'next_attempt',p_attempt+1,'prior_plan_hash',prior_.plan_hash,'configuration_hash',prior_.configuration_hash,
+    'observed',p_position,'person',p_actor,'superseded_request',hold_);
+ UPDATE unit SET status='ready',wait_reason=NULL,wait_detail=NULL,ready_at=now(),updated_at=now()
+     WHERE run_id=p_run AND address=p_address AND attempt=p_attempt;
+ PERFORM append_event(p_run,'','agent.retry_requested',p_address,p_attempt,receipt_);
+ pos_:=take_positions(p_run,1);
+ UPDATE run_journal SET position=pos_ WHERE run_id=p_run AND tx=txid_current() AND position IS NULL;
+ UPDATE run_head SET position=pos_,hint=true,hint_set_at=now() WHERE run_id=p_run AND scope='';
+ RETURN receipt_||jsonb_build_object('position',pos_);
+END $$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.request_agent_retry FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.request_effect_probe(p_run uuid,p_address text,p_attempt integer,p_position bigint,p_actor uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+DECLARE t_ uuid:=current_tenant(); pos_ bigint; receipt_ jsonb; prior_ effect_invocation%ROWTYPE;
+BEGIN
+ PERFORM pg_advisory_xact_lock(hashtextextended('scopes:' || p_run,0));
+ PERFORM 1 FROM principal p JOIN run r ON r.sponsor_id=p.id AND r.tenant_id=p.tenant_id
+    WHERE p.id=p_actor AND p.kind='person' AND p.tenant_id=t_ AND r.id=p_run
+      AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now()) FOR SHARE OF p;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ SELECT position INTO pos_ FROM run WHERE id=p_run AND tenant_id=t_ AND sponsor_id=p_actor FOR UPDATE;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ SELECT j.body->'ids'||jsonb_build_object('position',j.position) INTO receipt_
+    FROM run_journal j WHERE j.run_id=p_run AND j.tenant_id=t_ AND j.event_type='effect.probe_requested'
+      AND j.body->>'address'=p_address AND (j.body->>'attempt')::integer=p_attempt
+      AND (j.body->'ids'->>'observed')::bigint=p_position AND j.body->'ids'->>'person'=p_actor::text;
+ IF FOUND THEN RETURN receipt_; END IF;
+ IF p_position IS NULL OR pos_<>p_position OR p_attempt IS NULL OR p_attempt NOT BETWEEN 1 AND 2147483646
+    OR NOT EXISTS(SELECT 1 FROM run WHERE id=p_run AND status='active')
+    OR EXISTS(SELECT 1 FROM run_journal j WHERE j.run_id=p_run AND j.tenant_id=t_
+              AND j.event_type='run.stop_requested') THEN RETURN NULL; END IF;
+ PERFORM 1 FROM fork_group g WHERE g.tenant_id=t_ AND g.id IN (WITH RECURSIVE ancestors(r) AS (
+    SELECT p_run UNION ALL SELECT p.source_run FROM ancestors a JOIN fork_line l ON l.run_id=a.r JOIN fork_group p ON p.id=l.group_id
+ ) SELECT l.group_id FROM ancestors a JOIN fork_line l ON l.run_id=a.r UNION SELECT id FROM fork_group WHERE source_run=p_run)
+ ORDER BY g.id FOR SHARE;
+ IF NOT selected_effect_line(p_run) THEN RETURN NULL; END IF;
+ SELECT e.* INTO prior_ FROM unit u
+ JOIN unit_attempt a ON (a.run_id,a.address,a.attempt)=(u.run_id,u.address,u.attempt)
+ JOIN effect_invocation e ON (e.run_id,e.address,e.tenant_id)=(u.run_id,u.address,u.tenant_id)
+ JOIN unit_attempt original ON (original.run_id,original.address,original.attempt)=(e.run_id,e.address,e.attempt)
+ JOIN catalog_item c ON c.tenant_id=t_ AND c.ref=e.target AND c.kind='effect'
+ WHERE u.run_id=p_run AND u.address=p_address AND u.tenant_id=t_ AND u.attempt=p_attempt
+    AND u.kind='effect' AND u.status='waiting' AND u.wait_reason='person' AND u.wait_detail='uncertain'
+    AND u.scope='' AND u.parent='' AND a.settlement='uncertain' AND a.decided_at IS NOT NULL
+    AND original.plan_hash=e.plan_hash AND original.configuration_hash=u.configuration_hash
+    AND a.configuration_hash=u.configuration_hash AND e.confirmed IS NULL
+    AND e.attempt<=p_attempt AND (c.document::jsonb->'body'->'status_probe')='true'::jsonb
+    AND (original.plan-'attempt'-'hash')=(a.plan-'attempt'-'hash')
+ FOR UPDATE OF u,e;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ receipt_:=jsonb_build_object('run_id',p_run,'scope','','address',p_address,'attempt',p_attempt,
+    'probe_attempt',p_attempt+1,'original_attempt',prior_.attempt,'key',prior_.key,
+    'target',prior_.target,'input_hash',prior_.input_hash,'plan_hash',prior_.plan_hash,
+    'observed',p_position,'person',p_actor);
+ UPDATE unit SET status='ready',wait_reason=NULL,wait_detail=NULL,ready_at=now(),updated_at=now()
+     WHERE run_id=p_run AND address=p_address AND attempt=p_attempt;
+ PERFORM append_event(p_run,'','effect.probe_requested',p_address,p_attempt,receipt_);
+ pos_:=take_positions(p_run,1);
+ UPDATE run_journal SET position=pos_ WHERE run_id=p_run AND tx=txid_current() AND position IS NULL;
+ UPDATE run_head SET position=pos_,hint=true,hint_set_at=now() WHERE run_id=p_run AND scope='';
+ RETURN receipt_||jsonb_build_object('position',pos_);
+END $$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.request_effect_probe FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.request_run_stop(p_run_id uuid, p_actor uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE pos bigint; st text; owners jsonb;
@@ -8153,7 +8373,7 @@ BEGIN
   IF pos IS NULL THEN
     IF st NOT IN ('active','paused') OR NOT EXISTS (
       SELECT 1 FROM mission_control.effective_run_configuration c
-      WHERE c.run_id=p_run_id AND c.scheduler='scheduler@3') THEN RETURN NULL; END IF;
+      WHERE c.run_id=p_run_id AND c.scheduler IN ('scheduler@3','scheduler@4')) THEN RETURN NULL; END IF;
     PERFORM mission_control.append_event(p_run_id,'','run.stop_requested','',0,jsonb_build_object('person',p_actor));
     pos:=mission_control.take_positions(p_run_id,1);
     UPDATE mission_control.run_journal SET position=pos WHERE run_id=p_run_id AND tx=txid_current() AND position IS NULL;
@@ -8425,7 +8645,7 @@ BEGIN
  JOIN mission_control.workflow w ON w.id=r.workflow_id AND w.tenant_id=r.tenant_id
  JOIN mission_control.principal owner_ ON owner_.id=w.owner_id
  JOIN mission_control.principal p ON p.id=p_actor AND p.tenant_id=r.tenant_id AND p.kind='person'
- WHERE j.run_id=r.id AND j.tenant_id=r.tenant_id AND j.kind='decision' AND j.scheduler='scheduler@3'
+ WHERE j.run_id=r.id AND j.tenant_id=r.tenant_id AND j.kind='decision' AND j.scheduler IN ('scheduler@3','scheduler@4')
  AND d->>'address'=p_address AND d->>'wait_detail'='checkpoint_review' AND packet->'round'=to_jsonb(p_round)
  AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now())
  AND (packet->'second_person'<>'true'::jsonb OR p.id<>r.sponsor_id)
@@ -8647,12 +8867,12 @@ BEGIN
        IF NOT EXISTS(SELECT 1 FROM blob WHERE tenant_id=current_tenant() AND hash=h.file_hash AND state='present') THEN RETURN '{"state":"unavailable"}'; END IF;
        args:=jsonb_build_object('attachments',jsonb_build_array(jsonb_build_object('ref',h.file_name,'hash',h.file_hash,'purpose','source')));
        pos:=command_event(r,addr,att,'command.accepted',jsonb_build_object('kind','add_context','actor',p_actor,'handoff',h.id,'digest',p_observed->>'command_hash'));
-       INSERT INTO addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition)
-        VALUES(current_tenant(),r,addr,att,gen,p_actor,h.addition_id::text,'add_context',args,p_observed->>'command_hash',pos,'accepted');
+       INSERT INTO addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition,operation)
+        VALUES(current_tenant(),r,addr,att,gen,p_actor,h.addition_id::text,'add_context',args,p_observed->>'command_hash',pos,'accepted',p_steer_operation);
        UPDATE sandbox_handoff SET phase='attaching_return',after_hash=p_observed->>'workspace_hash',addition_position=pos WHERE id=h.id RETURNING * INTO h;
      ELSIF p_mode='resume' AND h.phase='attaching_return' THEN
        IF NOT live THEN RETURN '{"state":"MCF06"}'; END IF;
-       result:=apply_control_command(r,h.pause_prefix,0,1,p_actor,'resume:'||h.id,'resume',
+       result:=apply_control_command(r,h.pause_prefix,0,1,p_actor,p_steer_operation,'resume:'||h.id,'resume',
           jsonb_build_object('pause_ref',h.pause_ref),p_observed->>'resume_hash');
        IF result->>'state'<>'applied' THEN RETURN '{"state":"MCF06"}'; END IF;
        UPDATE sandbox_handoff SET resume_position=(result->>'applied')::bigint WHERE id=h.id RETURNING * INTO h;
@@ -9503,6 +9723,10 @@ GRANT EXECUTE ON FUNCTION mission_control.record_check TO mc_api;
 GRANT EXECUTE ON FUNCTION mission_control.record_permitted TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.register_steering_file TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.request_agent_retry TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.request_effect_probe TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.request_run_stop TO mc_api;
 -- role: mc_owner

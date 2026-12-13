@@ -185,11 +185,13 @@ def verify(args, run):
 
 def restart_worker(fault_folder=None):
     install = ROOT / "deployments/local/.generated"
-    assert (
-        install / "disposable-project"
-    ).read_text().strip() == "3d0c8fe2-953b-4a7f-be21-96f956aec77a"
-    bind = Path(os.environ["TEMP"]) / "graph-session1-ks-runtime/worker-binding.json"
-    assert bind.exists()
+    project = UUID((install / "disposable-project").read_text().strip())
+    profile = (install / "profile").resolve()
+    if (
+        os.environ.get("COMPOSE_PROJECT_NAME") != f"mc-disposable-{project}"
+        or Path(os.environ.get("DEV_LEDGER_DIR", "")).resolve() != profile
+    ):
+        raise ValueError("Select this checkout's disposable project and profile before worker loss")
     params = [sys.executable, str(ROOT / "tools/dev/stack.py"), "restart", "work"]
     if fault_folder:
         hook = ROOT / "tests/conformance/fixtures/command_worker_loss"
@@ -199,16 +201,7 @@ def restart_worker(fault_folder=None):
             "--set",
             f"STEERING_LOSS_FIXTURE={fault_folder}",
         ]
-    subprocess.run(
-        params,
-        cwd=ROOT,
-        env={
-            **os.environ,
-            "DEV_LEDGER_DIR": str(install / "profile"),
-            "MC_KNOWLEDGE_BINDING_FILE": str(bind),
-        },
-        check=True,
-    )
+    subprocess.run(params, cwd=ROOT, check=True)
 
 
 def exercise_control(args, run, target, folder, steerer, release, job):
@@ -305,7 +298,7 @@ def run_case(args):
         [
             sys.executable,
             "-u",
-            str(ROOT / "tools/dev/graph_loop_fixture.py"),
+            str(Path(__file__).with_name("graph_loop_fixture.py")),
             "run",
             "--case",
             "steering-control",

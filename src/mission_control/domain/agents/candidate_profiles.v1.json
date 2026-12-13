@@ -1,0 +1,14 @@
+{
+  "ai-engineer:evidence_report@1": {
+    "application": "ai-engineer",
+    "binding": "aiengineer-postgres",
+    "facets": ["subject_entity"],
+    "spans": false
+  },
+  "ai-engineer:evidence_report@2": {
+    "application": "ai-engineer",
+    "binding": "aiengineer-postgres",
+    "facets": ["topic"],
+    "spans": true
+  }
+}

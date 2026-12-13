@@ -51,12 +51,12 @@ BEGIN
        IF NOT EXISTS(SELECT 1 FROM blob WHERE tenant_id=current_tenant() AND hash=h.file_hash AND state='present') THEN RETURN '{"state":"unavailable"}'; END IF;
        args:=jsonb_build_object('attachments',jsonb_build_array(jsonb_build_object('ref',h.file_name,'hash',h.file_hash,'purpose','source')));
        pos:=command_event(r,addr,att,'command.accepted',jsonb_build_object('kind','add_context','actor',p_actor,'handoff',h.id,'digest',p_observed->>'command_hash'));
-       INSERT INTO addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition)
-        VALUES(current_tenant(),r,addr,att,gen,p_actor,h.addition_id::text,'add_context',args,p_observed->>'command_hash',pos,'accepted');
+       INSERT INTO addressed_command(tenant_id,run_id,address,attempt,generation,actor,request_id,kind,payload,digest,received,disposition,operation)
+        VALUES(current_tenant(),r,addr,att,gen,p_actor,h.addition_id::text,'add_context',args,p_observed->>'command_hash',pos,'accepted',p_steer_operation);
        UPDATE sandbox_handoff SET phase='attaching_return',after_hash=p_observed->>'workspace_hash',addition_position=pos WHERE id=h.id RETURNING * INTO h;
      ELSIF p_mode='resume' AND h.phase='attaching_return' THEN
        IF NOT live THEN RETURN '{"state":"MCF06"}'; END IF;
-       result:=apply_control_command(r,h.pause_prefix,0,1,p_actor,'resume:'||h.id,'resume',
+       result:=apply_control_command(r,h.pause_prefix,0,1,p_actor,p_steer_operation,'resume:'||h.id,'resume',
           jsonb_build_object('pause_ref',h.pause_ref),p_observed->>'resume_hash');
        IF result->>'state'<>'applied' THEN RETURN '{"state":"MCF06"}'; END IF;
        UPDATE sandbox_handoff SET resume_position=(result->>'applied')::bigint WHERE id=h.id RETURNING * INTO h;

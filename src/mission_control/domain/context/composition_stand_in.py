@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import cast
 
 from mission_control.domain.agents.agent_configuration import WorkerConfiguration, standing_text
+from mission_control.domain.context.stage_brief import stage_brief
 from mission_control.domain.engine.canonical_json import Hash, decode_value, write_canonical
 from mission_control.domain.engine.review_assessment import judge_brief
 from mission_control.domain.engine.sealed_plan import SealedPlan, WorkspaceSource
@@ -28,6 +29,8 @@ def compose_step_two(config: WorkerConfiguration, plan: SealedPlanRow) -> Compos
     origins: tuple[WorkspaceSource, ...] = ()
     if verified:
         sealed = cast(SealedPlan, decode_value(SealedPlan, {**plan.plan, "hash": plan.plan_hash}))
+        if sealed.context_version == 1:
+            standing += "\n\n" + stage_brief(config, sealed)
         brief = judge_brief(config, sealed)
         if sealed.loop_round:
             turn = sealed.loop_round

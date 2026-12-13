@@ -18,6 +18,7 @@ from mission_control.adapters.postgres.wrappers.functions import (
     settle_output_candidate,
 )
 from mission_control.application.record.blob_custody import BlobCustody
+from mission_control.domain.agents.candidate_contract import candidate_errors, candidate_shape
 from mission_control.domain.engine.canonical_json import hash_bytes, write_canonical
 from mission_control.domain.surface.edge_types import TenantId
 
@@ -38,22 +39,30 @@ class CandidateDispatcher:
     ) -> tuple[str, dict[str, Any]]:
         route = self.route
         content_type = row["intent"].get("content_type")
-        if row["intent"].get("audience") != "named_judges" or content_type not in route.get(
-            "content_types", [route["content_type"]]
+        allowed = route.get("content_types", [route.get("content_type")])
+        if (
+            row["intent"].get("audience") != "named_judges"
+            or row["intent"].get("target") != route["target"]
+            or row["registrationKey"] != f"{row['revision']}/{route['target']}"
+            or not isinstance(allowed, list)
+            or content_type not in allowed
+            or candidate_shape(row["intent"]) is None
         ):
             return "refused", {"code": "SCOPE_DENIED", "reason": "candidate_binding"}
         if row["size"] > route["max_bytes"]:
             return "refused", {"code": "BUDGET_EXHAUSTED", "reason": "candidate_size"}
         data = await self.custody.get(self.scope.tenant, row["hash"])
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            return "refused", {"code": "UNSUPPORTED_MEDIA", "reason": "utf8"}
+        if len(data) != row["size"] or hash_bytes(data) != row["hash"]:
+            return "refused", {"code": "INPUT_LOST", "reason": "candidate_body"}
         stated = row["stated"]
+        if not isinstance(stated, dict) or next(
+            candidate_errors(row["intent"], stated, data), None
+        ):
+            return "refused", {"code": "OUTPUT_INVALID", "reason": "candidate_fields"}
         payload = {
             "outputRevision": row["revision"],
             "contentType": content_type,
-            "body": text,
+            "body": data.decode("utf-8"),
             "assertions": stated["assertions"],
             "facets": stated["facets"],
         }
@@ -65,14 +74,24 @@ class CandidateDispatcher:
         if state != "applied":
             return state, receipt
         payload_digest = hash_bytes(write_canonical(payload))
-        details = receipt["details"]
+        details = receipt.get("details")
+        native = receipt.get("nativeReceiptRef")
         if (
-            details["servedRevision"] != row["revision"]
-            or details["changeDigest"] != payload_digest
-            or receipt["nativeReceiptRef"]["digest"] != row["hash"]
-            or receipt["nativeReceiptRef"]["tenant"] != route["ks_tenant"]
-            or receipt["nativeReceiptRef"]["binding"] != route["binding"]
-            or details["contentType"] != content_type
+            not isinstance(details, dict)
+            or not isinstance(native, dict)
+            or details.get("state") != "restricted_candidate"
+            or details.get("servedRevision") != row["revision"]
+            or details.get("changeDigest") != payload_digest
+            or native.get("kind") != "artifact"
+            or native.get("id") != f"candidate-{row['revision']}"
+            or native.get("version") != "evidence-report-candidate.v1"
+            or native.get("digest") != row["hash"]
+            or native.get("tenant") != route["ks_tenant"]
+            or native.get("binding") != route["binding"]
+            or details.get("contentType") != content_type
+            or details.get("evidence") != stated.get("evidence")
+            or details.get("topic") != stated["facets"].get("topic")
+            or details.get("subjectEntity") != stated["facets"].get("subject_entity")
         ):
             return "reconciling", {"code": "RECEIPT_MISMATCH"}
         return "registered", receipt

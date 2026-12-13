@@ -9,7 +9,7 @@ BEGIN
  JOIN mission_control.workflow w ON w.id=r.workflow_id AND w.tenant_id=r.tenant_id
  JOIN mission_control.principal owner_ ON owner_.id=w.owner_id
  JOIN mission_control.principal p ON p.id=p_actor AND p.tenant_id=r.tenant_id AND p.kind='person'
- WHERE j.run_id=r.id AND j.tenant_id=r.tenant_id AND j.kind='decision' AND j.scheduler='scheduler@3'
+ WHERE j.run_id=r.id AND j.tenant_id=r.tenant_id AND j.kind='decision' AND j.scheduler IN ('scheduler@3','scheduler@4')
  AND d->>'address'=p_address AND d->>'wait_detail'='checkpoint_review' AND packet->'round'=to_jsonb(p_round)
  AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>now())
  AND (packet->'second_person'<>'true'::jsonb OR p.id<>r.sponsor_id)

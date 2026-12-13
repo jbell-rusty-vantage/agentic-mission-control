@@ -14,6 +14,10 @@ from mission_control.application.engine.review_inputs import ControlPreview, Edi
 from mission_control.application.engine.run_reads import (
     ExtendLimitRequest,
     LimitReply,
+    ProbeEffectReply,
+    ProbeEffectRequest,
+    RetryAgentReply,
+    RetryAgentRequest,
     ShowRunRequest,
     StopRunReply,
 )
@@ -109,6 +113,30 @@ def render_stop(reply: StopRunReply) -> Rendered:
         f"Stop requested for run {reply.run_id}",
         (f"at position {reply.position}", f"woke: {', '.join(reply.scopes) or 'nothing'}"),
         (f"run_show run_id={reply.run_id}",),
+    )
+
+
+def render_retry_agent(reply: RetryAgentReply) -> Rendered:
+    """Distinguish a queued retry from a completed stage."""
+    return Rendered(
+        f"Retry requested for {reply.address}",
+        (
+            f"Attempt {reply.next_attempt} can incur new provider charges.",
+            f"Attempt {reply.attempt} remains in the mission record.",
+        ),
+        (f"run_units run_id={reply.run_id}",),
+    )
+
+
+def render_probe(reply: ProbeEffectReply) -> Rendered:
+    """Describe the scheduled observation without asserting supplier confirmation."""
+    return Rendered(
+        f"Status lookup requested for {reply.address}",
+        (
+            f"Attempt {reply.probe_attempt} checks the key from attempt {reply.original_attempt}.",
+            "The original request will not be sent again.",
+        ),
+        (f"run_units run_id={reply.run_id}",),
     )
 
 
@@ -309,6 +337,73 @@ CONTROL_STOP = OperationSpec(
             after=("launch_start",),
         ),
     ),
+)
+
+CONTROL_PROBE_EFFECT = OperationSpec(
+    name="control_probe_effect",
+    status="new",
+    title="Check an uncertain effect",
+    mode="act",
+    request=ProbeEffectRequest,
+    reply=ProbeEffectReply,
+    callers=PERSON,
+    person_only=True,
+    surfaces=API,
+    summary=(
+        "As sponsor, request a status lookup for a top-level effect waiting for confirmation "
+        "on the selected line. The original key and inputs stay fixed. An inconclusive lookup "
+        "leaves the effect waiting."
+    ),
+    field_notes={
+        "run_id": "The active run you sponsored.",
+        "address": "The top-level effect whose target supports status lookup.",
+        "attempt": "The attempt waiting with detail uncertain.",
+        "position": "The run position displayed when you inspected the wait.",
+    },
+    constraints={"attempt": (POSITIVE_INT32,), "position": (POSITION,), "address": (ADDRESS,)},
+    effect="starts_work",
+    refuses=("TARGET_CHANGED",),
+    render=render_probe,
+    resource=("run", "run_id"),
+    stores=("functions.request_effect_probe",),
+    services=("temporal",),
+    repeat=ONCE,
+    completion=LATER,
+    features=FEATURES,
+)
+
+CONTROL_RETRY_AGENT = OperationSpec(
+    name="control_retry_agent",
+    status="new",
+    title="Retry a faulted agent",
+    mode="act",
+    request=RetryAgentRequest,
+    reply=RetryAgentReply,
+    callers=PERSON,
+    person_only=True,
+    surfaces=API,
+    summary=(
+        "As sponsor, request a fresh attempt for a faulted top-level agent on the selected "
+        "line. This can incur new model charges. The failed attempt must have a complete "
+        "isolated record, only immutable launch inputs, no external calls besides its "
+        "model and no edits or output revisions. Earlier costs and records remain."
+    ),
+    field_notes={
+        "run_id": "The active run you sponsored.",
+        "address": "The top-level agent whose wait detail is fault.",
+        "attempt": "The settled attempt you inspected.",
+        "position": "The run position displayed when you inspected the fault.",
+    },
+    constraints={"attempt": (POSITIVE_INT32,), "position": (POSITION,), "address": (ADDRESS,)},
+    effect="starts_work",
+    refuses=("TARGET_CHANGED",),
+    render=render_retry_agent,
+    resource=("run", "run_id"),
+    stores=("functions.request_agent_retry",),
+    services=("temporal",),
+    repeat=ONCE,
+    completion=LATER,
+    features=FEATURES,
 )
 
 CONTROL_EXTEND_LIMIT = OperationSpec(
@@ -848,6 +943,8 @@ SPECS = (
     CONTROL_ADD_CONTEXT,
     CONTROL_STOP,
     CONTROL_EXTEND_LIMIT,
+    CONTROL_PROBE_EFFECT,
+    CONTROL_RETRY_AGENT,
     CONTROL_BUDGET,
     CONTROL_ANSWER,
     CONTROL_REVIEW_RESOLVE,

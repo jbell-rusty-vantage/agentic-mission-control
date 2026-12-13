@@ -247,7 +247,7 @@ known-first-party = ["mission_control", "mission_control_db_contract"]
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
 files = ["src/mission_control"]
-mypy_path = "src"
+mypy_path = ["src", "packages/mission-control-db-contract/src"]
 explicit_package_bases = true
 # Everything in src is annotated; keep it that way.
 disallow_untyped_defs = true

@@ -1590,6 +1590,36 @@ async def report_capacity(
     )
 
 
+async def request_agent_retry(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_position: int | None,
+    p_actor: UUID | None,
+) -> Any:
+    """functions/request_agent_retry.sql."""
+    return await call_function(
+        pool, scope, "request_agent_retry", (p_run, p_address, p_attempt, p_position, p_actor)
+    )
+
+
+async def request_effect_probe(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_address: str | None,
+    p_attempt: int | None,
+    p_position: int | None,
+    p_actor: UUID | None,
+) -> Any:
+    """functions/request_effect_probe.sql."""
+    return await call_function(
+        pool, scope, "request_effect_probe", (p_run, p_address, p_attempt, p_position, p_actor)
+    )
+
+
 async def request_run_stop(
     pool: LoginPool, scope: Scope, p_run_id: UUID | None, p_actor: UUID | None
 ) -> Any:

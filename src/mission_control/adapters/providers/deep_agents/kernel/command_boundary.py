@@ -51,8 +51,19 @@ class CommandBoundaryMiddleware(AgentMiddleware):
                     isinstance(message, ToolMessage)
                     and message.tool_call_id == call["id"]
                     and message.status != "error"
+                    and message.content
+                    and not (
+                        isinstance(message.content, str)
+                        and message.content.startswith(("Error:", "Permission denied"))
+                    )
                 ):
                     args = message.response_metadata.get("mc_effective_arguments", call["args"])
+                    if call["name"] == "read_file" and args.get("limit") is not None:
+                        try:
+                            if int(args["limit"]) <= 0:
+                                continue
+                        except (ValueError, TypeError, OverflowError):
+                            continue
                     run = CURRENT_RUN.get()
                     opened = args.get("file_path", args.get("reference"))
                     held = request.state.get("files", {})
@@ -66,6 +77,7 @@ class CommandBoundaryMiddleware(AgentMiddleware):
                         call["id"],
                         held,
                         request.state.get("messages", []),
+                        result_content=message.content,
                     )
         return result
 

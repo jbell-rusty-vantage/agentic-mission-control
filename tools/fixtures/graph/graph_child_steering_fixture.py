@@ -9,7 +9,7 @@ import re
 import threading
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 import yaml
 from tests.conformance.fixtures.graph_chat_gateway import submit
@@ -19,7 +19,7 @@ from tools.dev.runs import Client, pages
 from tools.fixtures.graph.graph_covered_fixture import start_checked, wait_for
 from tools.fixtures.graph.graph_map_fixture import reopen
 from tools.fixtures.graph.graph_session import save
-from tools.fixtures.graph.graph_steering_fixture import post
+from tools.fixtures.graph.graph_steering_fixture import post, refused
 from tools.fixtures.graph.provision_catalog_fixture import OPS, ROOT, Fixture
 
 from mission_control.adapters.local.missionctl_profile import read_profile_file
@@ -200,17 +200,19 @@ def verify_native(owner, steerer, server, run, folder):
             "payload": {"message": "Save the draft."} if kind == "interrupt" else {},
         }
         rid = uuid4().hex
-        receipt = post(steerer, "control_command", request, rid)
-        repeat = post(steerer, "control_command", request, rid)
+        refusal = refused(steerer, "control_command", request, rid)
+        repeat = refused(steerer, "control_command", request, rid)
         assert (
-            receipt == repeat
-            and receipt["state"] == "unsupported_target"
-            and receipt["applied"] is None
-        ), receipt
-        lookup = {"run_id": run, "sender": receipt["actor"], "id": receipt["request_id"]}
+            refusal == repeat
+            and refusal["code"] == "ACT_INVALID"
+            and refusal["reason"] == "unsupported_target"
+        ), refusal
+        sender = json.loads((folder.parent / "provision.json").read_bytes())["steerer"]["principal"]
+        # Scoped callers get a per-principal request namespace at request verification.
+        lookup = {"run_id": run, "sender": sender, "id": str(uuid5(UUID(sender), rid))}
         reopened = owner.read("control_command_show", lookup)["receipt"]
-        assert reopened == receipt
-        commands.append({"request": request, "id": rid, "receipt": receipt, "reopened": reopened})
+        assert reopened["state"] == "unsupported_target" and reopened["applied"] is None
+        commands.append({"request": request, "id": rid, "refusal": refusal, "reopened": reopened})
     server.continue_first.set()
     final = wait_for(
         lambda: r if (r := owner.read("run_show", {"run_id": run}))["status"] == "ended" else None,

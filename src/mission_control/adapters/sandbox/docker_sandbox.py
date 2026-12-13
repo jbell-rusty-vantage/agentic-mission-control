@@ -57,6 +57,8 @@ BUNDLE_FILE = f"{EXIT_FOLDER}/bundle.pem"
 PROXY_VARIABLES = ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")
 BUNDLE_VARIABLES = ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS")
 TOOLS = ("sh", "python3", "tar", "timeout", "mkdir", "chown")
+# Poll other workers' builds without holding a worker-wide mutex across unrelated recipes.
+BUILD_POLL_SECONDS = 1
 # One fixed script of the adapter (7.7): `put` writes files, `get` reads them, `archive` packs the
 # workspace as a POSIX pax tar, `unpack` restores one. Requests and answers are JSON or a tar.
 FILES_SCRIPT = r"""
@@ -239,46 +241,67 @@ class DockerSandbox:
         return tag if ran.code == 0 else None
 
     async def prepare(self, tenant: TenantId, recipe: Recipe, recipe_hash: Hash, build: str) -> str:
+        """Claim a cold recipe by Docker name, and work only through the winning container ID."""
         tag = prepared_tag(tenant, recipe_hash)
         name = "mc-prepare-" + tag.removeprefix("mc-prepared:")
-        while True:
+        if await self.prepared(tenant, recipe_hash):
+            return tag
+        started = time.monotonic()
+        present = await self.cli.run(["image", "inspect", "-f", "{{.Id}}", recipe.image])
+        if present.code != 0:
+            pulled = await self.cli.run(["pull", recipe.image], bound=MAX_RECIPE_SECONDS)
+            if pulled.code != 0:
+                raise RecipeFailed(-1, pulled.err.decode(errors="replace")[-2000:])
+        while time.monotonic() - started < MAX_RECIPE_SECONDS:
             if await self.prepared(tenant, recipe_hash):
                 return tag
-            ran = await self.cli.run(["inspect", "-f", "{{.Created}}", name])
-            if ran.code != 0:
-                break
-            # Another caller builds, or one died building: wait for its tag, or take over.
-            created = await self.cli.run(["inspect", "-f", "{{.State.StartedAt}}", name])
-            age = _age_seconds(created.text)
-            if age is not None and age > MAX_RECIPE_SECONDS:
-                await self.cli.run(["rm", "-f", name])
-                break
-            await asyncio.sleep(5)
-        started = time.monotonic()
-        try:
-            await self._build(recipe, tag, name, build, started)
-        finally:
-            await self.cli.run(["rm", "-f", name])
-        return tag
+            if await self._builder_busy(name):
+                await asyncio.sleep(BUILD_POLL_SECONDS)
+                continue
+            claim = await self.cli.run(
+                ["run", "-d", "--name", name, "--label", f"mc.build={build}", "--user", "0:0",
+                 "--entrypoint", "sleep", recipe.image, "infinity"],
+            )  # fmt: skip
+            if claim.code != 0:
+                # Several workers can observe an empty name. Only the winner owns its cleanup.
+                if await self.prepared(tenant, recipe_hash):
+                    return tag
+                if await self._builder_busy(name) or b"Conflict." in claim.err:
+                    await asyncio.sleep(BUILD_POLL_SECONDS)
+                    continue
+                raise RecipeFailed(-1, claim.err.decode(errors="replace")[-2000:])
+            container = claim.text
+            try:
+                # A previous owner may have committed between our lookup and successful claim.
+                if not await self.prepared(tenant, recipe_hash):
+                    await self._build(recipe, tag, container, started)
+                return tag
+            finally:
+                await self.cli.run(["rm", "-f", container])
+        raise RecipeFailed(-1, "timed out waiting for the prepared image")
 
-    async def _build(self, recipe: Recipe, tag: str, name: str, build: str, started: float) -> None:
+    async def _builder_busy(self, name: str) -> bool:
+        """A stale worker may be reclaimed only by the ID observed with its timestamp."""
+        format_line = '{{.Id}} {{.Created}} {{index .Config.Labels "mc.build"}}'
+        found = await self.cli.run(["inspect", "--type", "container", "-f", format_line, name])
+        if found.code != 0:
+            return False
+        container, _, details = found.text.partition(" ")
+        created, _, owner = details.partition(" ")
+        age = _age_seconds(created)
+        if owner in ("", "<no value>") or age is None:
+            raise RecipeFailed(-1, "unrecognized recipe builder")
+        if age > MAX_RECIPE_SECONDS:
+            await self.cli.run(["rm", "-f", container])
+        return True
+
+    async def _build(self, recipe: Recipe, tag: str, name: str, started: float) -> None:
         def left() -> float:
             remaining = MAX_RECIPE_SECONDS - (time.monotonic() - started)
             if remaining <= 0:
                 raise RecipeFailed(-1, "the recipe passed its time bound")
             return remaining
 
-        present = await self.cli.run(["image", "inspect", "-f", "{{.Id}}", recipe.image])
-        if present.code != 0:
-            pulled = await self.cli.run(["pull", recipe.image], bound=left())
-            if pulled.code != 0:
-                raise RecipeFailed(-1, pulled.err.decode(errors="replace")[-2000:])
-        ran = await self.cli.run(
-            ["run", "-d", "--name", name, "--label", f"mc.build={build}", "--user", "0:0",
-             "--entrypoint", "sleep", recipe.image, "infinity"],
-        )  # fmt: skip
-        if ran.code != 0:
-            raise RecipeFailed(-1, ran.err.decode(errors="replace")[-2000:])
         probe = "for t in " + " ".join(TOOLS) + "; do command -v $t >/dev/null || echo $t; done"
         ran = await self.cli.run(["exec", name, "sh", "-c", probe], bound=left())
         if ran.code != 0 or ran.text:

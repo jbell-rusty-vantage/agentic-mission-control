@@ -15,6 +15,10 @@ from mission_control.application.engine.review_inputs import ControlPreview, Edi
 from mission_control.application.engine.run_reads import (
     ExtendLimitRequest,
     LimitReply,
+    ProbeEffectReply,
+    ProbeEffectRequest,
+    RetryAgentReply,
+    RetryAgentRequest,
     ShowRunRequest,
     StopRunReply,
 )
@@ -115,6 +119,28 @@ class ControlHandlers:
             request: Run to stop.
         """
         return await self.runs.stop(call, request)
+
+    async def control_probe_effect(
+        self, call: CallContext, request: ProbeEffectRequest
+    ) -> ProbeEffectReply | Refusal:
+        """Check the original effect key without repeating its dispatch.
+
+        Args:
+            call: Verified caller and scope.
+            request: Run, stage, uncertain attempt and displayed position.
+        """
+        return await self.runs.probe_effect(call, request)
+
+    async def control_retry_agent(
+        self, call: CallContext, request: RetryAgentRequest
+    ) -> RetryAgentReply | Refusal:
+        """Ask for a fresh isolated attempt after a recorded fault.
+
+        Args:
+            call: Verified caller and scope.
+            request: Run, stage, faulted attempt and displayed position.
+        """
+        return await self.runs.retry_agent(call, request)
 
     async def control_extend_limit(
         self, call: CallContext, request: ExtendLimitRequest
@@ -292,6 +318,8 @@ DOMAIN = Domain(
         "control_command_show": COMMANDS + "read_command",
         "control_add_context": COMMANDS + "register_file",
         "control_stop": RUNS + "stop",
+        "control_probe_effect": RUNS + "probe_effect",
+        "control_retry_agent": RUNS + "retry_agent",
         "control_extend_limit": RUNS + "extend_limit",
         "control_budget": COMMANDS + "configure_policy",
         "control_answer": ANSWERS + "apply_request_answer",

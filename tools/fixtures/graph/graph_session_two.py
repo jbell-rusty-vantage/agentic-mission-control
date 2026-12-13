@@ -61,12 +61,12 @@ def main():
     docs = documents(packet)
     owner = ROOT / "deployments/local/.generated/profile/.missionctl/belllabs-local.json"
     if args.action == "seed":
-        from graph_research_fixture import provision
+        from tools.fixtures.graph.graph_research_fixture import provision
 
         provision(args.out, owner)
         return
     if args.action == "reopen":
-        from graph_research_fixture import reopen
+        from tools.fixtures.graph.graph_research_fixture import reopen
 
         require(args.run_id, "Specify the accepted run to reopen")
         reopen(owner, args.run_id, args.out)
@@ -100,7 +100,7 @@ def main():
                     in ("02-research-to-synthesis", "parallel-roots", "echo", "covered-call"),
                     "Choose one supported fixture",
                 )
-                from graph_research_fixture import run
+                from tools.fixtures.graph.graph_research_fixture import run
 
                 run(args.out, owner, author, name, installed, reply)
         require(args.case == "all" or args.case in docs, "Unknown fixture heading")

@@ -4,6 +4,10 @@ from mission_control.application.control.receipt_refusals import LIMIT_NOT_EXTEN
 from mission_control.application.engine.run_reads import (
     ExtendLimitRequest,
     LimitReply,
+    ProbeEffectReply,
+    ProbeEffectRequest,
+    RetryAgentReply,
+    RetryAgentRequest,
     ShowRunRequest,
     StopRunReply,
 )
@@ -40,6 +44,47 @@ class RunControl:
         for scope in stopped.scopes:
             await self.wake(call.application, request.run_id, scope)
         return stopped
+
+    async def probe_effect(
+        self, call: CallContext, request: ProbeEffectRequest
+    ) -> ProbeEffectReply | Refusal:
+        """Ask for another observation of an effect already handed off.
+
+        Args:
+            call: Verified caller and scope.
+            request: Run, stage, uncertain attempt and displayed position.
+        """
+        result = await self.rows.probe_effect(call, request)
+        if result is None:
+            return self.refusals.make(
+                "TARGET_CHANGED",
+                reason="stale_or_ineligible",
+                why="Only the sponsor of an active selected run can check a held top-level "
+                "effect with a status endpoint. Refresh the run position and uncertain attempt.",
+            )
+        await self.wake(call.application, request.run_id, "")
+        return result
+
+    async def retry_agent(
+        self, call: CallContext, request: RetryAgentRequest
+    ) -> RetryAgentReply | Refusal:
+        """Schedule a fresh attempt for an isolated agent after a fault.
+
+        Args:
+            call: Verified caller and scope.
+            request: Run, stage, faulted attempt and displayed position.
+        """
+        result = await self.rows.retry_agent(call, request)
+        if result is None:
+            return self.refusals.make(
+                "TARGET_CHANGED",
+                reason="stale_or_ineligible",
+                why="Only the sponsor can retry a faulted top-level agent with an isolated "
+                "session, immutable launch inputs and no output revisions or external tools. "
+                "Check the run position and faulted attempt.",
+            )
+        await self.wake(call.application, request.run_id, "")
+        return result
 
     async def extend_limit(
         self, call: CallContext, request: ExtendLimitRequest

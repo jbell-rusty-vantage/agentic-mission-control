@@ -67,6 +67,9 @@
         "needs": {
           "additionalProperties": false,
           "properties": {
+            "all_pages": {
+              "type": "boolean"
+            },
             "facts": {
               "items": {
                 "type": "string"
@@ -92,6 +95,25 @@
             "max_bytes": {
               "minimum": 1,
               "type": "integer"
+            },
+            "opened": {
+              "type": "boolean"
+            },
+            "registered_by": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            "sections": {
+              "items": {
+                "maxLength": 120,
+                "minLength": 1,
+                "pattern": "^(/([^~/]|~[01])*)*$",
+                "type": "string"
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "type": "array",
+              "uniqueItems": true
             }
           },
           "type": "object"

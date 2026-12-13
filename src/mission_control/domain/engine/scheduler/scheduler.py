@@ -8,7 +8,7 @@ from mission_control.domain.engine.expressions import ExpressionEvaluator
 
 from .decisions import Step
 from .state import RunState, TickInputs
-from .versions import v1, v2, v3
+from .versions import v1, v2, v3, v4
 
 
 class SchedulerVersion(Protocol):
@@ -19,8 +19,8 @@ class SchedulerVersion(Protocol):
     ) -> Step: ...
 
 
-CURRENT_SCHEDULER = v3.name
-_VERSIONS: dict[str, SchedulerVersion] = {v1.name: v1, v2.name: v2, v3.name: v3}
+CURRENT_SCHEDULER = v4.name
+_VERSIONS: dict[str, SchedulerVersion] = {v1.name: v1, v2.name: v2, v3.name: v3, v4.name: v4}
 
 
 def list_served_versions() -> tuple[str, ...]:

@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import os
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -30,6 +30,7 @@ class DrivePermit:
 class RunningActivities(Interceptor):
     def __init__(self, agent_slots: int) -> None:
         self._slots = asyncio.Semaphore(agent_slots)
+        self.changed = asyncio.Event()
         self._count = 0
         self._current: ContextVar[DrivePermit | None] = ContextVar("drive_permit", default=None)
 
@@ -56,6 +57,7 @@ class RunningActivities(Interceptor):
             self._observe(permit, "released")
 
     def _observe(self, permit: DrivePermit, transition: str) -> None:
+        self.changed.set()
         if permit.workflow:
             log.info(
                 "drive_slot workflow=%s state=%s active=%d clock_ns=%d",
@@ -142,7 +144,7 @@ class RunningActivities(Interceptor):
 
 class CapacityReporter:
     def __init__(
-        self, ledger: RunLedgerPort, process: str, agent_slots: int, running: Callable[[], int]
+        self, ledger: RunLedgerPort, process: str, agent_slots: int, running: RunningActivities
     ) -> None:
         self.ledger = ledger
         self.process = process
@@ -150,8 +152,22 @@ class CapacityReporter:
         self.running = running
 
     async def run_forever(self) -> None:
-        while True:
-            await self.ledger.report_capacity(
-                self.process, "agent", self.agent_slots, max(0, self.agent_slots - self.running())
-            )
-            await asyncio.sleep(60)
+        try:
+            while True:
+                # Clear before sampling so a change during the write triggers another report.
+                # Concurrent releases coalesce. The semaphore remains the actual execution limit.
+                self.running.changed.clear()
+                free = max(0, self.agent_slots - self.running.count_running())
+                await self.ledger.report_capacity(self.process, "agent", self.agent_slots, free)
+                try:
+                    await asyncio.wait_for(self.running.changed.wait(), timeout=60)
+                except TimeoutError:
+                    continue
+        except asyncio.CancelledError:
+            # Withdraw a draining worker promptly. Abrupt losses still use the ledger expiry.
+            try:
+                async with asyncio.timeout(2):
+                    await self.ledger.report_capacity(self.process, "agent", self.agent_slots, 0)
+            except (TimeoutError, OSError):
+                log.warning("Could not withdraw agent capacity on shutdown")
+            raise

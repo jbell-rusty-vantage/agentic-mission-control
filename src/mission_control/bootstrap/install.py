@@ -182,13 +182,13 @@ def install_schema(connection: psycopg.Connection, settings: ProcessSettings) ->
     try:
         passwords = {login: settings.login_password(login) for login in LOGINS}
         outcome = install(connection, passwords, version)
-    except SchemaVersionError:
+    except SchemaVersionError as conflict:
         # The database holds another version inside the range: what is done then is 02's.
         refusal = edge_refusal(
             "CONTRACT_VERSION_UNSERVED",
             WHAT,
             why_key="another_version_held",
-            version=held,
+            version=conflict.held,
             installs=version,
         )
         raise RefusedToStart(refusal) from None

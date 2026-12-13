@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import replace
@@ -25,6 +26,11 @@ from mission_control.domain.agents.agent_configuration import (
     HistoricalOutput,
     uses_row_schema,
 )
+from mission_control.domain.agents.candidate_contract import (
+    candidate_checks_passed,
+    candidate_errors,
+)
+from mission_control.domain.agents.submission_facts import submission_facts
 from mission_control.domain.engine.canonical_json import Hash, write_canonical
 from mission_control.domain.engine.compiler.findings import Refusal, Remedy, make_fingerprint
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer
@@ -32,6 +38,7 @@ from mission_control.domain.engine.expressions import FactType
 from mission_control.domain.engine.review_assessment import check_assessment
 from mission_control.domain.engine.unit_wire import UnitGate, UnitRef
 from mission_control.domain.json_value import JsonValue
+from mission_control.domain.record.entry_kinds import FACTS_LIMIT
 from mission_control.domain.record.entry_types import EntryKey
 
 
@@ -202,9 +209,28 @@ class EntrySubmitDesk:
     async def resolve_receipt(
         self, source: str, revision: int, target: str
     ) -> Mapping[str, JsonValue] | None:
-        if source not in self.contracts or self.receipt_reader is None:
+        contract = self.contracts.get(source)
+        registration = getattr(contract, "candidate_registration", None)
+        if (
+            not registration
+            or source not in self.submitted
+            or registration.get("target") != target
+            or self.receipt_reader is None
+        ):
             return None
-        return await self.receipt_reader(source, revision, target)
+        # The separate outbox worker may still be registering the just-committed revision.
+        # Wait on the local observation only. Never repeat the effect or substitute another head.
+        for delay in (0.0, 0.2, 0.4, 0.8, 1.6, 2.0):
+            if delay:
+                await asyncio.sleep(delay)
+            observation = await self.receipt_reader(source, revision, target)
+            if observation is not None:
+                receipt = dict(observation)
+                receipt["checks_passed"] = candidate_checks_passed(
+                    receipt.get("registration_state"), receipt.pop("postconditions", None)
+                )
+                return receipt
+        return None
 
     def owed(self) -> tuple[str, ...]:
         return tuple(
@@ -296,24 +322,8 @@ class EntrySubmitDesk:
                 refuse("/value", "form", "Submit nonempty UTF-8 text.")
         registration = getattr(contract, "candidate_registration", None)
         if registration:
-            facets = stated.get("facets")
-            for facet in registration.get("required_facets", ()):
-                facet_value = facets.get(facet) if isinstance(facets, dict) else None
-                if not isinstance(facet_value, str) or not facet_value.strip():
-                    refuse(
-                        f"/stated/facets/{facet}", "facet", f"Supply the required {facet} facet."
-                    )
-            citations = stated.get("assertions")
-            if (
-                not isinstance(citations, list)
-                or not citations
-                or any(not isinstance(c, str) or not c for c in citations)
-            ):
-                refuse(
-                    "/stated/assertions",
-                    "evidence",
-                    "Supply the assertion IDs cited by this report.",
-                )
+            for where, reason, message in candidate_errors(registration, stated, data):
+                refuse(where, reason, message)
         if self.handoff is not None and not self.handoff.valid(value):
             refuse(
                 "/value",
@@ -372,6 +382,16 @@ class EntrySubmitDesk:
                 member_keys.add(key)
         if self.fragment_check and not errors:
             errors.extend(await self.fragment_check(output, data))
+        if not errors and isinstance(contract, (ConfigOutput, HistoricalOutput)):
+            # Both SHA-256 digests have the same wire width. Refuse before changing
+            # the owed set so the agent can correct oversized metadata in-place.
+            record = submission_facts(contract, hash, stated, facts, checks)
+            if len(write_canonical(record)) > FACTS_LIMIT:
+                refuse(
+                    "/stated",
+                    "too_large",
+                    "Shorten facts and stated metadata. Put prose in the output value.",
+                )
         if errors:
             return SubmitAnswer("refused", {}, tuple(errors))
         self.submitted.add(output)

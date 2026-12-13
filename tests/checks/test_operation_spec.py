@@ -45,8 +45,10 @@ def test_materialization_shares_published_facts_with_bound_operations() -> None:
     registries = release_registries()
     published = materialize(DOMAINS, registries)
     # 58 after `check` folded into workflow_compose (U16); the two provider reads (U19); import
-    # and admit (U20)
-    assert len(published.by_name) == 62
+    # and admit (U20), then sponsor lookup for a held effect.
+    assert len(published.by_name) == 64
+    assert published.by_name["control_retry_agent"].spec.person_only
+    assert published.by_name["control_probe_effect"].spec.person_only
     assert published.by_name.keys() == published.snapshot.entries.keys()
     for name, operation in published.by_name.items():
         assert operation.handler is None

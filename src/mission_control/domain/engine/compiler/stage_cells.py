@@ -171,6 +171,34 @@ class StageJudgement:
     workable: dict[str, list[list[Placement]]] = field(default_factory=dict)
 
 
+def _registration_pair(need: Need, needs: Sequence[Need], consumer: EdgeConsumer) -> bool:
+    """Both outputs must come directly from one producer. The receipt names its exact revision."""
+    if (
+        consumer.kind != "agent"
+        or consumer.cells is None
+        or drop_version(consumer.cells.provider) != "provider:deep_agents"
+    ):
+        return False
+    proof = next((n for n in needs if n.binding == need.registered_by), None)
+    if proof is None or any(
+        n.binding_form != "from" or n.select is not None or not n.required or len(n.sources) != 1
+        for n in (need, proof)
+    ):
+        return False
+    report, receipt = need.sources[0].promise, proof.sources[0].promise
+    return (
+        report is not None
+        and report.form == "file"
+        and report.required
+        and report.content_type is not None
+        and report.profile is not None
+        and receipt is not None
+        and receipt.form == "receipt"
+        and receipt.required
+        and report.stage == receipt.stage
+    )
+
+
 def judge_needs(
     resolver: ContractResolver,
     needs: Sequence[Need],
@@ -179,6 +207,62 @@ def judge_needs(
 ) -> None:
     """Every input of a stage, by the binding's form (A5's table)."""
     for need in needs:
+        if need.sections and (
+            not need.required
+            or need.binding_form != "from"
+            or not need.opened
+            or need.placement not in {"file", "reference"}
+        ):
+            out.drafts.append(
+                DraftFinding(
+                    "PLACEMENT_NOT_ALLOWED",
+                    "provider_cannot",
+                    join(need.where, "needs", "sections"),
+                    f"Input {need.binding} needs named sections inside one JSON document.",
+                    "The receiving agent must open the exact document containing these sections.",
+                    Remedy("Use one required file or reference with needs.opened and from."),
+                )
+            )
+        if need.registered_by and not _registration_pair(need, needs, consumer):
+            out.drafts.append(
+                DraftFinding(
+                    "PLACEMENT_NOT_ALLOWED",
+                    "provider_cannot",
+                    join(need.where, "needs", "registered_by"),
+                    f"Input {need.binding} cannot verify registration with {need.registered_by}.",
+                    "Require the complete typed candidate and receipt from the same stage.",
+                    Remedy("Bind both required outputs directly on one Deep Agents reader."),
+                )
+            )
+        if need.all_pages and (not need.opened or need.placement != "reference"):
+            out.drafts.append(
+                DraftFinding(
+                    "PLACEMENT_NOT_ALLOWED",
+                    "provider_cannot",
+                    join(need.where, "needs", "all_pages"),
+                    f"Input {need.binding} requires page coverage before submission.",
+                    "Only reference openings attest the returned byte ranges.",
+                    Remedy("Use reference placement with needs.opened or remove needs.all_pages."),
+                )
+            )
+        if need.opened and (
+            need.placement not in {"file", "reference"}
+            or consumer.kind != "agent"
+            or consumer.cells is None
+            or drop_version(consumer.cells.provider) != "provider:deep_agents"
+        ):
+            out.drafts.append(
+                DraftFinding(
+                    "PLACEMENT_NOT_ALLOWED",
+                    "provider_cannot",
+                    join(need.where, "needs", "opened"),
+                    f"Input {need.binding} requires an observed opening before submission.",
+                    "This requires the Deep Agents reader and an explicit file or reference.",
+                    Remedy(
+                        "Choose file or reference placement on an agent or remove needs.opened."
+                    ),
+                )
+            )
         planned: list[Placement | None] = []
         workable: list[list[Placement]] = []
         if need.binding_form == "collect":

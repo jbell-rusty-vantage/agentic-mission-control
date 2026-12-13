@@ -361,7 +361,7 @@ def launch(args, author, name, checked, body):
                 ):
                     import base64
 
-                    from prove_output_head_move import invite
+                    from tools.fixtures.graph.prove_output_head_move import invite
 
                     from mission_control.domain.engine.canonical_json import hash_bytes
 
@@ -426,6 +426,15 @@ def launch(args, author, name, checked, body):
                         save(dest / f"{hold}-record.json", record(owner, run, None, None, None))
                         gate.touch()
             view = owner.call("run_show", {"run_id": run})
+            if (
+                getattr(args, "guard_registration", False)
+                and any(
+                    u["address"] == "read_missing_source" and u["wait_detail"] == "fault"
+                    for u in units
+                )
+                and states.get("read_investigate") == "accepted"
+            ):
+                break
             if view["status"] == "ended" or view["waiting"]:
                 save(dest / "run.json", view)
                 if view["status"] == "ended" or (
@@ -475,6 +484,44 @@ def launch(args, author, name, checked, body):
                 and all(u["attempt"] == 0 for u in units if u["address"] in {"reports", "read"}),
                 "Person stop did not fence the selected export and its reader",
             )
+        elif getattr(args, "guard_registration", False):
+            reader = next(u for u in units if u["address"] == "read_missing_source")
+            require(
+                reader["status"] == "waiting"
+                and reader["wait_detail"] == "fault"
+                and states.get("read_investigate") == "accepted"
+                and not final["accepted"],
+                "Unguarded candidate reached reader",
+            )
+            entries = record(owner, run, [], "read_missing_source/", None)["entries"]
+            require(
+                any(
+                    e["kind"] == "fault"
+                    and e["facts"].get("code") == "REGISTRATION_UNVERIFIED"
+                    and e["facts"].get("reason") == "checks"
+                    for e in entries
+                )
+                and not any(
+                    e["kind"]
+                    in {"model_call", "input_opened", "plan_delivered", "output_submitted"}
+                    for e in entries
+                ),
+                "Expected refusal before model access",
+            )
+            save(dest / "registration-refusal.json", entries)
+            hold = owner.read(
+                "run_hold",
+                {"run_id": run, "address": reader["address"], "attempt": reader["attempt"]},
+            )["receipt"]
+            require(
+                hold["state"] == "pending" and hold["choices"] == ["final_fail"], "Wrong refusal"
+            )
+            decision = {
+                "request_ref": hold["request_ref"],
+                "version": hold["version"],
+                "choice": "final_fail",
+            }
+            save(dest / "final-fail.json", owner.call("control_answer", decision))
         elif getattr(args, "expected_review", False):
             require(
                 any(u["wait_detail"] == "checkpoint_review" and u["attempt"] == 0 for u in units),

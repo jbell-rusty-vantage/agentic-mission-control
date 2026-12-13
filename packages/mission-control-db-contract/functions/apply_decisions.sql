@@ -32,7 +32,7 @@ DECLARE
 BEGIN
   -- 1. The tick lock.
   v_t0 := clock_timestamp();
-  IF p_decisions->>'scheduler'='scheduler@3' THEN
+  IF p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') THEN
     PERFORM pg_advisory_xact_lock(hashtextextended('scopes:' || p_run_id, 0));
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('tick:' || p_run_id || ':' || p_scope, 0));
@@ -47,7 +47,7 @@ BEGIN
   SELECT position INTO v_head FROM mission_control.run_head
    WHERE run_id = p_run_id AND scope = p_scope
    FOR UPDATE;
-  IF FOUND AND p_decisions->>'scheduler'='scheduler@3' THEN
+  IF FOUND AND p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') THEN
     SELECT max(position) INTO v_head FROM mission_control.run_head WHERE run_id=p_run_id;
   END IF;
   IF v_head IS NULL OR v_head IS DISTINCT FROM p_loaded_position THEN
@@ -66,7 +66,7 @@ BEGIN
   -- 5. Guard: the kinds built at step 2, and the argument's size.
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(v_decisions) AS e
               WHERE (e->>'kind') IS NULL OR e->>'kind' NOT IN ('decide', 'skip', 'route', 'admit', 'complete')
-                    AND NOT (p_decisions->>'scheduler' = 'scheduler@3' AND e->>'kind' IN ('expand','iterate'))) THEN
+                    AND NOT (p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') AND e->>'kind' IN ('expand','iterate'))) THEN
     RAISE EXCEPTION USING ERRCODE = 'MC505', MESSAGE = 'DECISION_NOT_BUILT',
       DETAIL = json_build_object('run_id', p_run_id, 'kinds',
         (SELECT jsonb_agg(DISTINCT e->>'kind') FROM jsonb_array_elements(v_decisions) AS e))::text;
@@ -84,7 +84,7 @@ BEGIN
    WHERE e->>'kind' = 'admit';
   SELECT e INTO v_complete FROM jsonb_array_elements(v_decisions) WITH ORDINALITY AS t(e, n)
    WHERE e->>'kind' = 'complete' ORDER BY n LIMIT 1;
-  IF p_decisions->>'scheduler'='scheduler@3' THEN
+  IF p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') THEN
     FOR v_body IN SELECT jsonb_build_object('scope',u.scope,'rows',jsonb_agg(e ORDER BY n))
       FROM jsonb_array_elements(v_results) WITH ORDINALITY AS d(e,n) JOIN mission_control.unit u
       ON u.run_id=p_run_id AND u.address=coalesce(e->>'address', e->>'upstream') GROUP BY u.scope LOOP
@@ -145,7 +145,7 @@ BEGIN
   v_work := jsonb_build_object('start', v_listed->'start', 'cancel', v_listed->'cancel', 'ended', v_ended,
                                'next_wake', p_record->'next_wake', 'more', COALESCE(p_decisions->'more', 'false'),
                                'repeated', false);
-  IF p_decisions->>'scheduler'='scheduler@3' THEN
+  IF p_decisions->>'scheduler' IN ('scheduler@3','scheduler@4') THEN
     v_work := v_work || jsonb_build_object('scopes',(
       SELECT coalesce(jsonb_agg(h.scope ORDER BY h.scope),'[]'::jsonb)
       FROM mission_control.run_head h JOIN mission_control.unit u ON u.run_id=h.run_id

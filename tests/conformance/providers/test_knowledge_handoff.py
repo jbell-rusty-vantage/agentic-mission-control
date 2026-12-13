@@ -1,0 +1,209 @@
+"""Follow a restricted report through lookup, dispatch, recovery and the admission gate."""
+
+import json
+from uuid import uuid4
+
+import httpx
+import pytest
+from joserfc import jwt
+
+from mission_control.adapters.knowledge.candidate_dispatcher import CandidateDispatcher
+from mission_control.adapters.local.export_publication import knowledge_delivery
+from mission_control.adapters.local.local_issuer_keys import generate_issuer_key
+from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
+
+
+class Custody:
+    body = b"One observation. [A1]"
+
+    async def get(self, tenant, digest):
+        return self.body
+
+
+@pytest.fixture
+def candidate(tmp_path):
+    key = tmp_path / "issuer"
+    key.write_text(json.dumps(generate_issuer_key()), encoding="utf-8")
+    target = "effect:private@1"
+    content_type = "ai-engineer:evidence_report@2"
+    route = {
+        "target": target,
+        "content_types": [content_type],
+        "max_bytes": 32768,
+        "mc_application": "edu",
+        "mc_tenant": str(uuid4()),
+        "ks_application": "education",
+        "ks_tenant": str(uuid4()),
+        "ks_installation": "proof",
+        "issuer": "proof",
+        "issuer_key_file": str(key),
+        "subject": "work",
+        "binding": "postgres",
+        "audience": "knowledge",
+        "url": "http://127.0.0.1:8901",
+        "native_contract": {"name": "evidence-report-candidate", "version": "v1"},
+        "pinned_schema": None,
+    }
+    config = tmp_path / "route"
+    config.write_text(json.dumps(route), encoding="utf-8")
+    revision = str(uuid4())
+    row = {
+        "revision": revision,
+        "registrationKey": f"{revision}/{target}",
+        "run": str(uuid4()),
+        "address": "draft",
+        "attempt": 1,
+        "size": len(Custody.body),
+        "hash": hash_bytes(Custody.body),
+        "intent": {"target": target, "audience": "named_judges", "content_type": content_type},
+        "stated": {
+            "assertions": ["A1"],
+            "facets": {"topic": "tasks"},
+            "evidence": [{"assertion": "A1", "span": "S1"}],
+        },
+    }
+    return CandidateDispatcher(config, None, Custody()), row
+
+
+def applied(request, row):
+    envelope = json.loads(request.content)
+    payload = envelope["input"]["inlinePayload"]
+    assert payload["body"].encode() == Custody.body
+    assert payload["evidence"] == row["stated"]["evidence"]
+    assert envelope["operation"] == "report.register"
+    receipt = {
+        "handle": {
+            **{
+                key: envelope[key]
+                for key in ("protocolVersion", "tenant", "application", "binding")
+            },
+            "operationId": str(uuid4()),
+        },
+        "effect": envelope["effect"],
+        "outcome": "applied",
+        "nativeReceiptRef": {
+            "kind": "artifact",
+            "version": "evidence-report-candidate.v1",
+            "id": "candidate-" + row["revision"],
+            "digest": row["hash"],
+            "tenant": envelope["tenant"],
+            "binding": envelope["binding"],
+        },
+        "details": {
+            "state": "restricted_candidate",
+            "changeDigest": hash_canonical(payload),
+            "servedRevision": row["revision"],
+            "topic": payload["facets"]["topic"],
+            "evidence": payload["evidence"],
+            "contentType": payload["contentType"],
+            "postconditions": [{"name": "uses_cite_assertions", "ok": True, "missing": []}],
+        },
+    }
+    return {**receipt, "digest": hash_canonical(receipt)}
+
+
+async def test_lost_reply_recovers_the_original_effect(candidate):
+    worker, row = candidate
+    calls, receipts = [], []
+
+    def exchange(request):
+        token = request.headers["Authorization"].removeprefix("Bearer ")
+        claims = jwt.decode(token, worker.operations.key, algorithms=["EdDSA"]).claims
+        assert claims["effect"]["effectKey"] == row["registrationKey"]
+        calls.append(claims["operations"])
+        if request.method == "GET":
+            if receipts:
+                return httpx.Response(200, json={"disposition": "found", "receipt": receipts[0]})
+            return httpx.Response(200, json={"disposition": "not_found"})
+        receipts.append(applied(request, row))
+        raise httpx.ReadTimeout("reply lost")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(exchange)) as client:
+        with pytest.raises(httpx.ReadTimeout):
+            await worker.dispatch(client, row)
+        assert await worker.dispatch(client, row) == ("registered", receipts[0])
+    assert calls == [["receipt.get"], ["report.register"], ["receipt.get"]]
+
+
+@pytest.mark.parametrize(
+    ("section", "key"),
+    [
+        ("handle", "tenant"),
+        ("handle", "application"),
+        ("effect", "originatingOrigin"),
+        ("effect", "semanticPayloadDigest"),
+        ("nativeReceiptRef", "id"),
+        ("nativeReceiptRef", "digest"),
+        ("nativeReceiptRef", "binding"),
+        ("details", "servedRevision"),
+        ("details", "changeDigest"),
+        ("details", "contentType"),
+        ("details", "evidence"),
+        ("details", "topic"),
+        ("details", "state"),
+    ],
+)
+async def test_unrelated_self_consistent_receipt_is_never_registered(candidate, section, key):
+    worker, row = candidate
+
+    def exchange(request):
+        if request.method == "GET":
+            return httpx.Response(200, json={"disposition": "not_found"})
+        receipt = applied(request, row)
+        receipt[section][key] = "unrelated"
+        del receipt["digest"]
+        return httpx.Response(200, json={**receipt, "digest": hash_canonical(receipt)})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(exchange)) as client:
+        assert await worker.dispatch(client, row) == ("reconciling", {"code": "RECEIPT_MISMATCH"})
+
+
+@pytest.mark.parametrize("defect", ["target", "registrationKey", "size", "hash", "evidence"])
+async def test_invalid_transfer_never_leaves_custody(candidate, defect):
+    worker, row = candidate
+    if defect == "target":
+        row["intent"]["target"] = "other"
+    elif defect == "evidence":
+        row["stated"]["evidence"] = []
+    else:
+        row[defect] = 1 if defect == "size" else "other"
+    transport = httpx.MockTransport(lambda _: pytest.fail("Invalid candidate left custody"))
+    async with httpx.AsyncClient(transport=transport) as client:
+        assert (await worker.dispatch(client, row))[0] == "refused"
+
+
+@pytest.mark.parametrize(
+    "checks",
+    [
+        None,
+        [],
+        [None],
+        [{"name": "other", "ok": True, "missing": []}],
+        [{"name": "uses_cite_assertions", "ok": False, "missing": ["A1"]}],
+        [{"name": "uses_cite_assertions", "ok": True, "missing": ["A1"]}],
+    ],
+)
+async def test_failed_checks_allow_review_but_block_publication(candidate, checks):
+    worker, row = candidate
+
+    def exchange(request):
+        if request.method == "GET":
+            return httpx.Response(200, json={"disposition": "not_found"})
+        receipt = applied(request, row)
+        receipt["details"]["postconditions"] = checks
+        del receipt["digest"]
+        return httpx.Response(200, json={**receipt, "digest": hash_canonical(receipt)})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(exchange)) as client:
+        state, receipt = await worker.dispatch(client, row)
+        assert state == "registered"
+        delivery = {
+            "candidate_receipt": receipt,
+            "candidate_key": row["registrationKey"],
+            "candidate_revision_id": row["revision"],
+            "hash": row["hash"],
+        }
+        assert await knowledge_delivery(client, worker.operations, delivery, b"") == (
+            "refused",
+            {"reason": "candidate_postcondition", "revision": row["revision"]},
+        )

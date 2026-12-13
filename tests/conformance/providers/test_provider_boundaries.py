@@ -63,7 +63,16 @@ def test_vendor_pools_closed(monkeypatch):
         )
         is model
     )
-    responses = model_factory({**body, "api": "responses"}, "scan", False, vendor_models=cache)
+    with pytest.raises(ProviderRefused) as missing:
+        model_factory({**body, "api": "responses"}, "scan", False, vendor_models=cache)
+    assert missing.value.code == "SECRET_UNAVAILABLE"
+    responses = model_factory(
+        {**body, "api": "responses"},
+        "scan",
+        False,
+        vendor_models=cache,
+        keys={"model_key": "offline-test-key"},
+    )
     assert responses is not model and responses.use_responses_api and responses.store is False
     asyncio.run(sample.adapter.aclose())
     assert model.http_client.is_closed and model.http_async_client.is_closed and not cache
@@ -148,7 +157,7 @@ async def test_sealed_vendors_are_distinct_and_ignore_ambient_headers(monkeypatc
         await models["anthropic"]._async_client.models.list()
         assert len(requests) == 2
         assert all(
-            "X-Ambient" not in req.headers and req.headers["x-api-key"] == "test"
+            "X-Ambient" not in req.headers and req.headers["x-api-key"] == "offline-test-key"
             for req in requests
         )
     finally:

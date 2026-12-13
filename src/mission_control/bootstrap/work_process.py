@@ -267,9 +267,7 @@ async def serve(settings: ProcessSettings) -> int:
             secrets,
         )
     )
-    reporter = CapacityReporter(
-        ledger, f"{socket.gethostname()}:{os.getpid()}", slots, running.count_running
-    )
+    reporter = CapacityReporter(ledger, f"{socket.gethostname()}:{os.getpid()}", slots, running)
     health = Health()
 
     async def verify_scripted() -> Refusal | None:

@@ -687,7 +687,13 @@ def child_configuration(
         outputs=(),
         role="worker",
         rubric=None,
-        features=(),
+        # Restrictive harness limits follow the child. A feature that adds tools
+        # (for example todo_list) requires its own grant and must not leak down.
+        features=tuple(
+            feature
+            for feature in parent.features
+            if feature.key in {"model_call_limit", "tool_call_limit"}
+        ),
         skills=tuple(skill for skill in parent.skills if skill.ref in profile.capabilities),
         mcp_servers=tuple(
             server for server in parent.mcp_servers if server.ref in profile.capabilities
