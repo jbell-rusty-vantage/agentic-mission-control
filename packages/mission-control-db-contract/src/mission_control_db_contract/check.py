@@ -12,6 +12,7 @@ rule, `contract.<rule>: <object>: <what is wrong>`, in the order of the rules: `
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 import psycopg
 
@@ -47,6 +48,25 @@ def _normalize(expression: str | None) -> str:
 
 def _format_line(rule: str, name: str, what: str) -> str:
     return f"contract.{rule}: {name}: {what}"
+
+
+def run_install_check(
+    connection: psycopg.Connection, sources: Sources, requested: str
+) -> list[str]:
+    """Check the explicit install target against its own grant set.
+
+    The 2.1.x archives have identical table grants. Two new functions were added
+    at 2.1.5 and 2.1.7 respectively. Never infer the expected grants from what the
+    server happens to expose. Extra grants still fail, as do missing older ones.
+    The generated candidate and post-upgrade proof always use full declarations.
+    """
+    absent: set[str] = set()
+    if requested in {"2.1.0", "2.1.1", "2.1.2", "2.1.3", "2.1.4"}:
+        absent.add("request_effect_probe")
+    if absent or requested in {"2.1.5", "2.1.6"}:
+        absent.add("request_agent_retry")
+    functions = tuple(f for f in sources.functions if f.name not in absent)
+    return run_check(connection, replace(sources, functions=functions))
 
 
 def run_check(connection: psycopg.Connection, sources: Sources) -> list[str]:

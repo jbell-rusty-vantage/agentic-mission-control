@@ -31,7 +31,7 @@ from pathlib import Path
 
 import psycopg
 
-from mission_control_db_contract.check import run_check
+from mission_control_db_contract.check import run_check, run_install_check
 from mission_control_db_contract.cut import cut
 from mission_control_db_contract.disposable import find_admin_url
 from mission_control_db_contract.errors import ContractError
@@ -156,7 +156,9 @@ def install_verb(version: str, url_env: str) -> list[str]:
             outcome = upgrade(connection)
         else:
             raise ContractError(f"the database holds {held}; no upgrade to {version}")
-        issues = run_check(connection, read_sources(find_root(None)))
+        if read_held_version(connection) != version:
+            raise ContractError("installation did not establish the requested version")
+        issues = run_install_check(connection, read_sources(find_root(None)), version)
         if issues:
             return issues
         after = read_held_version(connection)

@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 
-from mission_control_db_contract.check import run_check
+from mission_control_db_contract.check import run_check, run_install_check
 from mission_control_db_contract.disposable import disposable_database
 from mission_control_db_contract.errors import ContractError
 from mission_control_db_contract.install import install
@@ -208,6 +208,16 @@ def prove_upgrade(root: Path) -> None:
     for version in sorted(EARLIER):
         with disposable_database(root) as db:
             install(db, {}, version)
+            if version.startswith("2.1."):
+                if issues := run_install_check(db, sources, version):
+                    raise ContractError(f"fresh install {version}: " + "; ".join(issues))
+                with db.transaction(force_rollback=True):
+                    db.execute(
+                        "REVOKE EXECUTE ON FUNCTION mission_control.contract_version FROM mc_api"
+                    )
+                    issues = run_install_check(db, sources, version)
+                    if not any("contract_version: mc_api lacks" in issue for issue in issues):
+                        raise ContractError(f"missing API grant accepted at {version}")
             tenant, run = uuid4(), uuid4()
             db.execute(
                 "INSERT INTO mission_control.tenant (id,application,slug)"
