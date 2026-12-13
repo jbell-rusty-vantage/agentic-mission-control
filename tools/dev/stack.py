@@ -298,12 +298,31 @@ def read_project() -> str:
     return str(read_compose_config()["name"])
 
 
+def find_exit_user() -> str | None:
+    """The user the exit's container runs as, `<uid>:<gid>`, given to compose as `MC_EXIT_USER`
+    (compose.yaml, service `exit`); None for the image's own unprivileged user, 10002.
+
+    The exit reads two files `./dev up` writes with `write_private`, its authority and the secrets
+    key, mounted read-only into `/run/secrets/`. On POSIX they are 0600 and owned by the user who
+    runs `./dev up` (on a CI runner uid 1001), so in the container only that uid can read them:
+    the exit runs as that user, and the files are never made readable by others. Docker Desktop on
+    Windows does not carry the file's mode into the container, so there the image's user stays.
+    The image's `/app` is readable by every user and the exit writes only in its own folder of
+    `/tmp` (`exit_process.serve`), so any uid runs it. Run as root, the exit runs as root. Rootless
+    Docker maps uids again and is not handled here."""
+    if os.name != "posix":
+        return None
+    return f"{os.getuid()}:{os.getgid()}"
+
+
 def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     command = [
         "docker", "compose", "--project-name", read_project(), "-f", str(find_compose_file()),
         "--env-file", str(find_generated_folder(ROOT) / "local.env"), *args,
     ]  # fmt: skip
-    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    user = find_exit_user()
+    env = None if user is None else {**os.environ, "MC_EXIT_USER": user}
+    done = subprocess.run(command, capture_output=True, text=True, check=False, env=env)
     if check and done.returncode != 0:
         raise StackError(f"docker compose {' '.join(args)} failed: {done.stderr.strip()}")
     return done

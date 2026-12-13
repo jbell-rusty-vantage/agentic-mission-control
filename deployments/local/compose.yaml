@@ -92,6 +92,10 @@ services:
       dockerfile: deployments/exit/Dockerfile
     image: mission-control-exit:local
     container_name: ${MC_SANDBOX_EXIT_CONTAINER:-mc-exit}
+    # The user that can read the mounted authority and secrets key: `./dev up` sets MC_EXIT_USER to
+    # its own uid:gid on POSIX, where it writes them 0600 (stack.py, `find_exit_user`); the image's
+    # unprivileged user otherwise.
+    user: "${MC_EXIT_USER:-10002:10002}"
     depends_on:
       postgres:
         condition: service_healthy
