@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 
-from mission_control_db_contract.check import run_check, run_install_check
+from mission_control_db_contract.check import run_install_check
 from mission_control_db_contract.disposable import disposable_database
 from mission_control_db_contract.errors import ContractError
 from mission_control_db_contract.install import install
@@ -218,6 +218,11 @@ def prove_upgrade(root: Path) -> None:
                     issues = run_install_check(db, sources, version)
                     if not any("contract_version: mc_api lacks" in issue for issue in issues):
                         raise ContractError(f"missing API grant accepted at {version}")
+                with db.transaction(force_rollback=True):
+                    db.execute("GRANT EXECUTE ON FUNCTION mission_control.read_run_feed TO mc_unit")
+                    issues = run_install_check(db, sources, version)
+                    if not any("read_run_feed: mc_unit holds" in issue for issue in issues):
+                        raise ContractError(f"extra unit grant accepted at {version}")
             tenant, run = uuid4(), uuid4()
             db.execute(
                 "INSERT INTO mission_control.tenant (id,application,slug)"
@@ -268,7 +273,7 @@ def prove_upgrade(root: Path) -> None:
                 "SELECT ref FROM mission_control.catalog_item"
             ).fetchall() != [("schema:old@1",)]:
                 raise ContractError(f"upgrade from {version} lost catalog rows")
-            if issues := run_check(db, sources):
+            if issues := run_install_check(db, sources, TARGET):
                 raise ContractError("\n".join(issues))
             if db.execute(
                 "SELECT 1 FROM pg_constraint WHERE conrelid='mission_control.unit'::regclass"
