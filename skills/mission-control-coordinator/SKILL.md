@@ -15,7 +15,9 @@ The route is **orient → find → describe → compose → submit → a person 
 
 ## Orient
 
-Call `catalog_orient` once. Keep its `stamp` and pass it to later `catalog_find` calls. It returns:
+Call `catalog_orient` once. Pass its `stamp` to `catalog_find`. **Every `catalog_describe` call requires both the exact `ref` and the same `stamp`**, including calls for later pages. Use `--ref REF --stamp STAMP` on the CLI. On `CATALOG_STAMP_CHANGED`, orient again and repeat the search before opening a result.
+
+Orientation returns these fields.
 - `counts`: each searchable kind with what a row is, its filters, an example call and how to open it;
 - the facet values: `collections`, `providers`, `servers`;
 - `patterns`: the stage-graph words a workflow or stage row carries, by group (stage kinds, activation and routing, bindings and placement, fan-out and composition, iteration and review, contracts, agents);
