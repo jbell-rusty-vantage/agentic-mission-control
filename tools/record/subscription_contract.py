@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 from mission_control.domain.record import run_events as events
+from mission_control.domain.record.entry_kinds import ENTRY_KINDS
 
 ROOT = Path(__file__).resolve().parents[2]
 FUNCTION = ROOT / "packages/mission-control-db-contract/functions/read_run_subscription.sql"
@@ -41,6 +42,7 @@ def typescript() -> str:
         "controls": events.CONTROLS,
         "maxBytes": events.MAX_BYTES,
         "entryKinds": sorted(events.ENTRY_KINDS),
+        "entryTypes": sorted(set(ENTRY_KINDS) - {"reasoning"}),
         "journalKinds": sorted(events.STATUS_KINDS),
     }
     for name, value in constants.items():
@@ -102,7 +104,9 @@ def reference() -> str:
         "views on lost authority. Handles do not grant body access. No reasoning, classified "
         "or terms-bearing entries, commands' arguments, raw provider objects or private "
         "journal positions are included. Only a separately authorized budget reader can see "
-        "a usage posting on a close.",
+        "a usage posting on a close. If a later batch adds restrictions to a visible "
+        "entry, discard the affected projection and its marks. A status-only view or "
+        "a different branch keeps its own cut. Include closes when selecting opens.",
         "",
         "Commit a page and cursor together before returning the exact subscription, generation, "
         "delivery and cursor. One page can be in flight. A timeout or excess credit requires "

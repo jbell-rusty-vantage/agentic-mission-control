@@ -4185,3 +4185,10 @@ name = "receipt"
 owner = "run_subscription reply"
 why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
 added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "withdrawn_kinds"
+owner = "record_change"
+why = "GH-179: invalidate only cursors affected by a later entry disclosure restriction"
+added = "2026-12-14"

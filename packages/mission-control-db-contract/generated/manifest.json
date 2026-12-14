@@ -58,7 +58,7 @@
     },
     {
       "path": "functions/append_entries.sql",
-      "sha256": "83654685f869d037f6c8ae7965262554eba8ad610dd6672bfa219487cb28c333"
+      "sha256": "c33e12056cae546ef019dd52d4568d84eeb22a05d94daecc7459ccdc05eaa054"
     },
     {
       "path": "functions/append_exit_events.sql",
@@ -662,7 +662,7 @@
     },
     {
       "path": "internal/subscription_audience.sql",
-      "sha256": "fab562c6dcfea0974e2992b16bc6c62113b533125b64d51d8e960e201f84dee5"
+      "sha256": "c0758bc2f5d0f897a95ec7eab7ac159a79eece479187f8fba78872b913f8c325"
     },
     {
       "path": "internal/subscription_cursor.sql",
@@ -1006,7 +1006,7 @@
     },
     {
       "path": "tables/record_change.sql",
-      "sha256": "f669a89be26211efd107c3a3e38cdd3c9915c8729f955f7eb809dc4ac807c79e"
+      "sha256": "96b7a6c3c20a11b5c4a4626418d947dbe2179c225888439ad3fda5c345e0d54a"
     },
     {
       "path": "tables/record_reader_grant.sql",
@@ -1144,7 +1144,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "aaad6d6b7e7e7fede18aa6abbd2119e531a71a0d4c6e9fc2223f14580b7d0b2e"
+      "sha256": "0b21e7916a497f32bf90b931e5a876c05329b5b1d0b823d5471e37e09390c0ce"
     },
     {
       "path": "generated/wrappers/__init__.py",

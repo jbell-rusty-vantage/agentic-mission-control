@@ -451,9 +451,16 @@ BEGIN
   -- Reserve the entire batch at commit. A retry or stale operation staged no change.
   IF jsonb_array_length(v_changes)>0 THEN
     v_first:=take_positions(p_run_id,jsonb_array_length(v_changes));
-    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor,opened_filled)
+    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor,opened_filled,withdrawn_kinds)
       SELECT v_tenant,p_run_id,v_first+ordinal-1,(item->>'entry_id')::uuid,v_log,
-             item-'opened_filled',(item->>'opened_filled')::boolean
+             item-'opened_filled',(item->>'opened_filled')::boolean,
+             -- Only a later batch can withdraw a fact already visible to a subscriber.
+             CASE WHEN item ?| ARRAY['class','terms'] AND item->>'kind'<>'reasoning' THEN
+               (SELECT array_agg(DISTINCT CASE WHEN old.descriptor->>'state'='open'
+                                              THEN 'entry.opened' ELSE 'entry.closed' END)
+                FROM record_change old WHERE old.entry_id=(item->>'entry_id')::uuid
+                  AND old.tenant_id=v_tenant AND old.run_id=p_run_id
+                  AND NOT old.descriptor ?| ARRAY['class','terms']) END
       FROM jsonb_array_elements(v_changes) WITH ORDINALITY changes(item,ordinal);
     UPDATE entry target SET position=opens.position
       FROM (SELECT entry_id,min(position) AS position FROM record_change

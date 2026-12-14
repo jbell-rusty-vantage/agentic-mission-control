@@ -1913,10 +1913,14 @@ CREATE TABLE mission_control.record_change (
   descriptor jsonb NOT NULL,
   -- Preserve the origin of an opening across abandonment and later reopens.
   opened_filled boolean,
+  -- This batch withdrew earlier facts. Never expose this list in a descriptor.
+  withdrawn_kinds text[],
   PRIMARY KEY (run_id, position),
   CONSTRAINT record_change_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
 );
 CREATE INDEX record_change_entry ON mission_control.record_change (entry_id, position);
+CREATE INDEX record_change_withdrawal ON mission_control.record_change (run_id, position)
+  WHERE withdrawn_kinds IS NOT NULL;
 -- role: mc_owner
 ALTER TABLE mission_control.record_change ENABLE ROW LEVEL SECURITY;
 -- role: mc_owner
@@ -3930,6 +3934,14 @@ RETURNS bytea LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
     current_tenant(),r.id,r.workflow_id,r.configuration_hash,p_reader,p_prefix,p_view,
     p.created_at,p.operations,p.expires_at,
     budget_authorized(r.id,p_reader,p_view->>'budget_operation'),
+    -- Terms may arrive on close. Retire the affected projection even when the
+    -- close itself must be omitted. Never rotate an unrelated sibling's marks.
+    (SELECT max(c.position) FROM record_change c
+      WHERE c.run_id=r.id AND c.tenant_id=r.tenant_id AND c.withdrawn_kinds IS NOT NULL
+        AND p_view->'kinds' ?| c.withdrawn_kinds
+        AND (p_prefix='' OR c.address=p_prefix OR starts_with(c.address,p_prefix||'/'))
+        AND cardinality(string_to_array(c.address,'/'))-cardinality(string_to_array(p_prefix,'/'))
+            <=(p_view->>'depth')::integer),
     (SELECT jsonb_agg(jsonb_build_array(g.prefix,g.granted_at,g.granted_by) ORDER BY g.prefix)
        FROM record_reader_grant g WHERE g.run_id=r.id AND g.tenant_id=r.tenant_id
        AND g.reader=p_reader AND g.purpose='live'
@@ -4593,9 +4605,16 @@ BEGIN
   -- Reserve the entire batch at commit. A retry or stale operation staged no change.
   IF jsonb_array_length(v_changes)>0 THEN
     v_first:=take_positions(p_run_id,jsonb_array_length(v_changes));
-    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor,opened_filled)
+    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor,opened_filled,withdrawn_kinds)
       SELECT v_tenant,p_run_id,v_first+ordinal-1,(item->>'entry_id')::uuid,v_log,
-             item-'opened_filled',(item->>'opened_filled')::boolean
+             item-'opened_filled',(item->>'opened_filled')::boolean,
+             -- Only a later batch can withdraw a fact already visible to a subscriber.
+             CASE WHEN item ?| ARRAY['class','terms'] AND item->>'kind'<>'reasoning' THEN
+               (SELECT array_agg(DISTINCT CASE WHEN old.descriptor->>'state'='open'
+                                              THEN 'entry.opened' ELSE 'entry.closed' END)
+                FROM record_change old WHERE old.entry_id=(item->>'entry_id')::uuid
+                  AND old.tenant_id=v_tenant AND old.run_id=p_run_id
+                  AND NOT old.descriptor ?| ARRAY['class','terms']) END
       FROM jsonb_array_elements(v_changes) WITH ORDINALITY changes(item,ordinal);
     UPDATE entry target SET position=opens.position
       FROM (SELECT entry_id,min(position) AS position FROM record_change
