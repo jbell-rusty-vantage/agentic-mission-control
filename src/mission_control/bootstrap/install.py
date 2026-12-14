@@ -17,7 +17,10 @@ each login's password, which it sets to the one its setting holds.
 8. In the same case: write the `missionctl` profile, by rename, readable by its owner only.
 
 `--mint` renews the owner profile offline. With `--agent`, the installer locks the database,
-checks the agent principal and writes its delegated profile. `--operation` scopes the agent to the
+checks the agent principal and writes its delegated profile. The agent acts for the owner, or with
+`--for PERSON` for that live scoped person of the tenant: its operations must then be ones the
+person holds, and it names its catalog families; a workflow it composes belongs to the person,
+whose own catalog grant is checked again when it is sealed. `--operation` scopes the agent to the
 named operations; `--tool-profile composer|watcher|operator` scopes it to a profile's tools,
 expanded to operation names (`application.domains.PROFILES`, `materialize.profile_operations`)
 and written on the principal row as those names alone. Every refusal names `install` in `what`
@@ -314,6 +317,7 @@ async def mint_agent(
     name: str,
     grant: Grant | None = None,
     publisher: bool = False,
+    acting_for: str | None = None,
 ) -> PrincipalId:
     principal = agent_principal_id_for(seed.tenant_id, name)
     kind: PrincipalKind = "person" if publisher else "agent"
@@ -324,6 +328,8 @@ async def mint_agent(
         "mc_admin", settings.text("MC_DATABASE_URL_ADMIN"), role="mc_installation"
     )
     try:
+        if acting_for is not None:
+            await check_represented(pool, settings, seed, acting_for, grant)
         if grant is None:
             await put_principal(pool, settings, seed, principal, "agent", subject)
         else:
@@ -340,7 +346,7 @@ async def mint_agent(
             settings.path("MC_ISSUER_KEY_FILE"),
             settings.issuer,
             subject,
-            None if publisher else (settings.issuer, seed.owner_subject),
+            None if publisher else (settings.issuer, acting_for or seed.owner_subject),
             dt.timedelta(minutes=30) if row.operations is not None else CREDENTIAL_LIFE,
         )
         write_profile(
@@ -349,6 +355,35 @@ async def mint_agent(
     finally:
         await pool.close()
     return principal
+
+
+async def check_represented(
+    pool: AsyncpgLoginPool,
+    settings: ProcessSettings,
+    seed: SeedFile,
+    person: str,
+    grant: Grant | None,
+) -> None:
+    """`--for`: the represented person is a live scoped person of the seed's tenant, and the
+    agent's operations are among the person's (a derived grant never widens, SD-138)."""
+    row = await PostgresPrincipalReads(pool).by_subject(settings.issuer, person)
+    if (
+        row is None
+        or row.kind != "person"
+        or row.revoked
+        or row.tenant != seed.tenant_id
+        or row.operations is None
+    ):
+        raise refuse("wrong_type", field="--for", expected="a live scoped person of this tenant")
+    if grant is None or grant[1] is None:
+        raise refuse("missing_field", field="--catalog-item")
+    wider = sorted(set(grant[0]) - set(row.operations))
+    if wider:
+        raise refuse(
+            "wrong_type",
+            field="--operation",
+            expected="operations the represented person holds, not " + ", ".join(wider),
+        )
 
 
 def mint_and_write(settings: ProcessSettings, seed: SeedFile, forced: bool) -> str:
@@ -382,6 +417,7 @@ def run(
     agent: str | None = None,
     grant: Grant | None = None,
     publisher: bool = False,
+    acting_for: str | None = None,
 ) -> dict[str, str]:
     refused = settings_refusals("install", environment)
     if refused:
@@ -407,9 +443,8 @@ def run(
     with connection, installer_lock(connection):
         if agent is not None:
             try:
-                return {
-                    "agent": str(asyncio.run(mint_agent(settings, seed, agent, grant, publisher)))
-                }
+                minted = mint_agent(settings, seed, agent, grant, publisher, acting_for)
+                return {"agent": str(asyncio.run(minted))}
             except StoreUnavailable:
                 raise unreachable() from None
         version, outcome = install_schema(connection, settings)
@@ -451,6 +486,12 @@ def main(argv: list[str] | None = None) -> int:
     accounts.add_argument("--publisher", help="mint a narrowly scoped fixture publisher")
     accounts.add_argument("--agent", help="mint a credential for the named agent")
     verb.add_argument(
+        "--for",
+        dest="acting_for",
+        metavar="PERSON",
+        help="The live scoped person (subject) this agent acts for; the owner when omitted",
+    )
+    verb.add_argument(
         "--catalog-item",
         action="append",
         default=[],
@@ -481,6 +522,8 @@ def main(argv: list[str] | None = None) -> int:
         args.agent and (args.operation or args.tool_profile)
     ):
         parser.error("Scoped grants require --agent and at least one --operation or --tool-profile")
+    if args.acting_for and not (args.agent and not args.publisher and args.catalog_item):
+        parser.error("--for requires --agent, a scoped grant and at least one --catalog-item")
     grant = scoped_grant(args.operation, args.tool_profile, args.catalog_item)
     configure_log()
     try:
@@ -490,6 +533,7 @@ def main(argv: list[str] | None = None) -> int:
             agent=args.agent,
             grant=grant,
             publisher=bool(args.publisher),
+            acting_for=args.acting_for,
         )
     except RefusedToStart as refused:
         write_refusals(refused.refusals, refused.request_id)
