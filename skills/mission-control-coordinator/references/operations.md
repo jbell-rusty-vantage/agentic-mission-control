@@ -1,6 +1,6 @@
 # Mission Control operations
 
-Release `dev` · Registry `sha256:d9e3dc11823b9caeb7fb97b531960b63a2e461097b63cf4ef34a3751302a431e`
+Release `dev` · Registry `sha256:7e80a7926ed40e47d9cb5074491922d34097085fadb38ce09dc1f0114860c52f`
 
 These are agent-visible reads and authoring actions at publication. Use the current connection’s listing to determine availability. Each schema gives the required arguments and declared limits.
 

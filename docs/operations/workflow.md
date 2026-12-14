@@ -179,6 +179,7 @@ Reply fields: `lines`, `trimmed`, `table_version`, `refusals`, `open_items`, `om
 | `KIND_UNKNOWN` | A stage has a kind that is not one of the registered kinds. | Write one of the eleven kinds. |
 | `LOCK_NOT_FOUND` | Submit the workflow names a lock no passing check of this workflow holds. | Check the manifest, and send the lock its reply returns. |
 | `LOCK_REVISION_MISMATCH` | The bytes sent are not the bytes the lock was checked with. | Send the bytes that were checked, or check these bytes and send their lock. |
+| `MODEL_TOOL_CALLING_ABSENT` | The selected model declares tool calling absent. A provider's MCP support cannot enable a tool call on that model. | Select a model with tool calling for this stage and check the workflow again. |
 | `NAME_NOT_ADMITTED` | A ref names an outside candidate, or an item marked not runnable. | Admit the item first, or name another. |
 | `NAME_NOT_FOUND` | A ref names nothing in this tenant's catalog. | Find the item and write its ref. |
 | `NAME_NOT_GRANTED` | A ref names an item the workflow's owner holds no grant on. | Ask for a grant, or name another item. |

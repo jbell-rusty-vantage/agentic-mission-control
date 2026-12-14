@@ -23,9 +23,20 @@ from mission_control.domain.engine.compiler.contracts.contract_resolver import r
 from mission_control.domain.engine.compiler.findings import DraftFinding, Remedy
 from mission_control.domain.engine.compiler.manifest_pointer import join
 from mission_control.domain.engine.compiler.manifest_types import JsonPointer, Ref
-from mission_control.domain.engine.compiler.stage_cells import judge_cell
+from mission_control.domain.engine.compiler.stage_cells import judge_cell, setting_source
 
 AGENT_CODES = (
+    CodeEntry(
+        "MODEL_TOOL_CALLING_ABSENT",
+        "refusal",
+        OWNER,
+        (),
+        "fixable",
+        False,
+        "The selected model declares tool calling absent. A provider's MCP support cannot "
+        "enable a tool call on that model.",
+        "Select a model with tool calling for this stage and check the workflow again.",
+    ),
     CodeEntry(
         "HOOK_INVALID",
         "refusal",
@@ -118,7 +129,7 @@ class AgentCheck:
 class CapabilitiesPerProvider(AgentCheck):
     name = "capabilities_per_provider"
     phase: ClassVar[Literal["cells"]] = "cells"
-    codes = _CELL_CODES
+    codes = (*_CELL_CODES, "MODEL_TOOL_CALLING_ABSENT")
 
     def run(
         self, stage: ResolvedStage, cells: ProviderCells, where: JsonPointer, world: CompileWorld
@@ -135,7 +146,23 @@ class CapabilitiesPerProvider(AgentCheck):
                 names, need = requirement
                 for name in names:
                     needs.setdefault(name, f"{need} `{ref}`")
-        return _judge(stage, cells, where, needs)
+        findings = _judge(stage, cells, where, needs)
+        model = stage.environment.values.get("model")
+        if "mcp_servers" in needs and model and isinstance(model.value, str):
+            item = world_item(world, Ref(model.value))
+            features = item.body.get("features") if item else None
+            if isinstance(features, Mapping) and features.get("tool_calling") == "absent":
+                pointer, layer = setting_source(stage, "model")
+                findings.append(
+                    _finding(
+                        "MODEL_TOOL_CALLING_ABSENT",
+                        None,
+                        pointer,
+                        f"Stage `{stage.decl.key}` must {needs['mcp_servers']}. "
+                        f"The model from {layer}, `{model.value}`, cannot call tools.",
+                    )
+                )
+        return findings
 
 
 def _judge(

@@ -1,0 +1,48 @@
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:limited@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+      environment:
+        capabilities:
+        - mcp_server:docs@1
+seed_files:
+  mcp_server/docs@1.yaml: |
+    ref: mcp_server:docs@1
+    body: {}
+  model/limited@1.yaml: |
+    ref: model:limited@1
+    body:
+      kind: gateway
+      model: limited
+      max_input_tokens: 32000
+      base_url: http://127.0.0.1:8796/v1
+      key: gateway_key
+      features:
+        tool_calling: absent
+        structured_output: native
+        image_inputs: absent
+        reasoning_output: native
+sandbox_world:
+  secrets:
+    gateway_key: {state: active, hosts: [localhost]}
+  ceiling: ["*"]
+  own_hosts: []
+expect:
+  outcome: refused
+  refusals:
+  - code: MODEL_TOOL_CALLING_ABSENT
+    reason: null
+    where: /workflow/environment/model

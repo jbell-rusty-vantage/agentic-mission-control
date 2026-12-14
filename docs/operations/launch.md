@@ -92,6 +92,7 @@ Reply fields: `run_id`, `workflow_id`, `approval_id`, `approval_state`, `configu
 | `KIND_NOT_AUTHORED` | A provider ships with a release; a workflow is published; a content type is mirrored from its domain; no provider of this release has plugins. | Use the act the reason names, or wait for the release that builds it |
 | `KIND_NO_RUNTIME` | A stage has a registered kind that this release of Mission Control cannot run. | Use a kind this release runs. |
 | `KIND_UNKNOWN` | A stage has a kind that is not one of the registered kinds. | Write one of the eleven kinds. |
+| `MODEL_TOOL_CALLING_ABSENT` | The selected model declares tool calling absent. A provider's MCP support cannot enable a tool call on that model. | Select a model with tool calling for this stage and check the workflow again. |
 | `NAME_NOT_ADMITTED` | A ref names an outside candidate, or an item marked not runnable. | Admit the item first, or name another. |
 | `NAME_NOT_FOUND` | A ref names nothing in this tenant's catalog. | Find the item and write its ref. |
 | `NAME_NOT_GRANTED` | A ref names an item the workflow's owner holds no grant on. | Ask for a grant, or name another item. |

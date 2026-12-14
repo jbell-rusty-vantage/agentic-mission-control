@@ -4192,3 +4192,9 @@ name = "withdrawn_kinds"
 owner = "record_change"
 why = "GH-179: invalidate only cursors affected by a later entry disclosure restriction"
 added = "2026-12-14"
+
+[[name]]
+class = "refusal code"
+name = "MODEL_TOOL_CALLING_ABSENT"
+why = "MCB-25: refuse a required MCP server when the selected model declares tool calling absent"
+added = "2026-12-14"
