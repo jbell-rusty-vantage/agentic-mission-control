@@ -1,4 +1,46 @@
 {
+  "seed": {
+    "name": "component-seed",
+    "version": "3.0.0",
+    "date": "2026-12-14",
+    "apply": "tools/fixtures/graph/component_seed.py provision --owner-profile <owner profile> --out <new receipt> --authorized-by <who, when, where>",
+    "history": [
+      {
+        "version": "1.0.0",
+        "date": "2026-12-08",
+        "commit": "51269a5b",
+        "refs": "FV-D264",
+        "change": "297 upstream skills, Tavily and Firecrawl MCP servers, models, recipes"
+      },
+      {
+        "version": "2.0.0",
+        "date": "2026-12-09",
+        "commit": "5ea01798",
+        "refs": "FV-D265",
+        "change": "the set John named: Tavily, Firecrawl main skills, agent-browser, KS research and verification; Firecrawl MCP server and internal-comms dropped"
+      },
+      {
+        "version": "2.1.0",
+        "date": "2026-12-09",
+        "commit": "89b2522c",
+        "refs": "FV-D267",
+        "change": "instruction_part and both deep-research profiles moved to @2"
+      },
+      {
+        "version": "3.0.0",
+        "date": "2026-12-14",
+        "refs": "John, 2026-12-14",
+        "change": "the Firecrawl MCP server again; every Knowledge Services skill as catalog_import makes it; a seed version; MCP servers put with their recorded definitions; provision admits and retires nothing unless asked"
+      }
+    ],
+    "not_items": {
+      "deep_agents middlewares and hooks": "the pinned provider's own features (provider:deep_agents@0.7.43; provider_components); a provider ships with a release (KIND_NOT_AUTHORED), a harness profile switches them on by `features`",
+      "plugin": "KIND_NOT_AUTHORED not_built: no provider of this release has plugins",
+      "stdio MCP servers (Playwright MCP, a local firecrawl-mcp)": "an mcp_server body is a remote `transport: http` URL called from the worker; a stdio command has no field",
+      "Exa": "no exa_api_key in the env file or secrets map, and no recorded tools/list; its remote server can join as mcp_server:exa once both exist",
+      "skill CLIs (firecrawl CLI, agent-browser web access)": "run in the sandbox; the research recipe installs agent-browser only, and a networked sandbox reaches only the hosts a workflow grants (grants.hosts), which no seed item grants"
+    }
+  },
   "items": {
     "agent_profile:deep-research-anthropic@2": {
       "kind": "agent_profile",
@@ -40,6 +82,16 @@
       "kind": "instruction_part",
       "item_hash": "sha256:90abc8200005697a3322c980baf32b4f4803e210c3206933b5ac616c5a5f24ec"
     },
+    "mcp_server:firecrawl@2": {
+      "kind": "mcp_server",
+      "item_hash": "sha256:ff1f6803b42e2ebf1cdd18e8e0b61c7045c9030a1d6ed80532755ec44cab8dad",
+      "url": "https://mcp.firecrawl.dev/v2/mcp",
+      "definitions_hash": "sha256:343fd2e6ba548d22fb92c44e7cafea16b38f4885a9ee9c0b3116d7cc3f78a138",
+      "tools": 38,
+      "secret": [
+        "firecrawl_api_key"
+      ]
+    },
     "mcp_server:tavily@2": {
       "kind": "mcp_server",
       "item_hash": "sha256:09a204e960f3c810fed03d4bb3637d57ad36addc7542d26ae4ce1cce5d2a3718",
@@ -59,7 +111,10 @@
     },
     "model:claude-sonnet-5-5@1": {
       "kind": "model",
-      "item_hash": "sha256:aa8de457b4a6e7e1eae7f1b8b5c239b166e5f063213aa5803a5b71c58f7e0c4e"
+      "item_hash": "sha256:aa8de457b4a6e7e1eae7f1b8b5c239b166e5f063213aa5803a5b71c58f7e0c4e",
+      "vendor": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "key": "anthropic_api_key"
     },
     "model:gpt-6-2-astra@1": {
       "kind": "model",
@@ -212,6 +267,60 @@
       "license": "ISC",
       "item_hash": "sha256:b8e9b72c43fb1cd5cae7be441e7887f65447c7d5b1654615a912b982663fcf62"
     },
+    "skill:jev-system-one@0.2.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/jev-system-one",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:b39dd17a0d688b97c26e3eaeabc957098b9fefc4b8421c504e7180225fe21af8"
+    },
+    "skill:knowledge-acquisition-and-vetting@1.4.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/knowledge-acquisition-and-vetting",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:89a06685fa725a323a5bd51089240c449f15365b8981e247098591a2b7a43d10"
+    },
+    "skill:knowledge-db@1.1.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/knowledge-db",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:2a8770650baf5d93f687a05820cbc1f6498186a9d413402c3cf1a29af170e15b"
+    },
+    "skill:knowledge-evaluation@1.3.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/knowledge-evaluation",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:ef1c5696da3e9b5c88912e8318eb5a7853d038d6fc5a1e9f166b0eaa2d5f1735"
+    },
+    "skill:knowledge-ingest@1.3.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/knowledge-ingest",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:fb8be77c610f5a86d6400a68f78f351ca8ccaeca99d44968957eb567823e4563"
+    },
+    "skill:knowledge-preparation-and-promotion@1.7.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/knowledge-preparation-and-promotion",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:909ed4b68c3270b552f4bfc084641cd4a824b42da577d8a100fd7e0baa640829"
+    },
     "skill:knowledge-research@1": {
       "kind": "skill",
       "source": "knowledge-services",
@@ -220,6 +329,24 @@
       "license": "owner's (not for redistribution)",
       "item_hash": "sha256:92e5d168c185dc9701688e6d6319e19d8951be55e020d009acfab53cf0942b59"
     },
+    "skill:knowledge-research@1.2.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/knowledge-research",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:888d3ed776aebde4fc1fdda2bd53fa044eb9464c994b9c3b492c28c603341492"
+    },
+    "skill:knowledge-retrieval-and-evidence@1.3.1": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/knowledge-retrieval-and-evidence",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:293d38730bf00010c216d6a55aedafd6fad94f43e49c1e7e5ccb8749c39dbf11"
+    },
     "skill:knowledge-verification@1": {
       "kind": "skill",
       "source": "knowledge-services",
@@ -227,6 +354,24 @@
       "commit": "f0bed402d62c6ecb09fc8f6b5bcfcbc8ecf099c2",
       "license": "owner's (not for redistribution)",
       "item_hash": "sha256:b1ab28575ab29b48198dbada2ef8ebee7ca262f0a2bcb51a1c51a719ecb4edaa"
+    },
+    "skill:knowledge-verification@1.5.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/knowledge-verification",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:4c34ee59823d01bf577b362c2a00087f123676c8668252e6132fbc1110ee21fb"
+    },
+    "skill:schema-explore@1.2.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/schema-explore",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:801933e836bd4c717187f6bb1fdeef1e6622b35037dc3863c2c29139f4165c40"
     },
     "skill:tavily-entity@1": {
       "kind": "skill",
@@ -275,6 +420,15 @@
       "commit": "7805c202e844e1542d54a2458dbcec8e08245eef",
       "license": "MIT",
       "item_hash": "sha256:e8dea113a4b42c2214648a218a850064a146d0e15d5450975b8ecabadae97b13"
+    },
+    "skill:vector-store-management@1.2.0": {
+      "kind": "skill",
+      "import": "knowledge_services",
+      "collection": "knowledge-services",
+      "url": "https://github.com/jbell-rusty-vantage/agent-knowledge-services/tree/05ce57027bc2c2e1bb62fe7e543ad119d495ab8f/skills/vector-store-management",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "license": "owner's (not for redistribution)",
+      "item_hash": "sha256:2537fd8b51d90062bff10930407caccb26bdc29b23148e7af5ee3db91a35f996"
     },
     "workflow_profile:human-in-the-loop@1": {
       "kind": "workflow_profile",
@@ -358,5 +512,20 @@
     },
     "human_in_the_loop": "the kernel's tool approval, by a workflow profile's gated_tool_classes (08, 7.11); langchain's HumanInTheLoopMiddleware is not given (interrupt_on stays ungiven)",
     "mcp_tool_adapter": "adapters/providers/deep_agents/mcp_tools.py builds one langchain_core StructuredTool per pinned MCP tool (08, 7.11: the adapter imports no MCP library); langchain-mcp-adapters is not installed"
+  },
+  "imports": {
+    "knowledge_services": {
+      "repository": "https://github.com/jbell-rusty-vantage/agent-knowledge-services",
+      "commit": "05ce57027bc2c2e1bb62fe7e543ad119d495ab8f",
+      "folder": "skills",
+      "format": "knowledge-skill-catalog/v2",
+      "collection": "knowledge-services",
+      "license": "owner's (not for redistribution)",
+      "release": {
+        "skill_catalog": "knowledge-skill-catalog/v2, contractVersion v1",
+        "knowledge-db-contract": "2.6.0",
+        "skills_last_changed": "8365f30da875c9156964e6190f5742f1b9138cbc (2026-12-13)"
+      }
+    }
   }
 }

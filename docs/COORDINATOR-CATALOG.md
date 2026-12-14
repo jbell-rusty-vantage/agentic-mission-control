@@ -2,6 +2,8 @@
 
 Use the schema 1.1.5 runtime checkout and its pinned environment. Keep the installer, publisher credentials and receipts outside both coordinator homes.
 
+The common agent skills and MCP servers (Tavily, Firecrawl, agent-browser, Knowledge Services) are the versioned component seed. For how a capability choice is stored and materializes, the seed and how to apply it again, and what happens when a newer version appears, see [CATALOG-SEED](CATALOG-SEED.md).
+
 ## Seed the live research catalog
 
 Verify the installation, API origin, tenant UUID, and schema 1.1.5 before publishing. Store the vendors' keys as the tenant's secrets (`missionctl access secret put --name tavily_api_key --hosts mcp.tavily.com`, the value on standard input; likewise `firecrawl_api_key`). The API resolves an MCP server's header from the store at each probe, and the work process once in each session activity (spec 10, 7.5). Use the installer's scoped publisher profile granting the 14 families in [the live catalog](../deployments/live-research/items). The publisher reads its API origin from that profile.

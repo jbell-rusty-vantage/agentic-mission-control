@@ -68,3 +68,6 @@ docs/operations/** text eol=lf
 skills/mission-control-coordinator/references/* text eol=lf
 # Preserve the bytes used in the operator proof's SHA-256 inventory on every host.
 evidence/proofs/coordinator-catalog/** -text whitespace=cr-at-eol
+
+# The component seed pins each item by the hash of its exact bytes: never convert line endings.
+deployments/component-seed/** -text
