@@ -102,6 +102,7 @@ def build_compute_worker(
 
 async def promote_build(client: Client, installation: str, release: str) -> None:
     deployment = "mc-" + installation
+    backoff = iter((1, 2, 4))
     while True:
         try:
             if await current_deployment_build_id(client, client.namespace, deployment) == release:
@@ -116,6 +117,14 @@ async def promote_build(client: Client, installation: str, release: str) -> None
             )
             return
         except RPCError as error:
+            if error.status == RPCStatusCode.RESOURCE_EXHAUSTED:
+                delay = next(backoff, None)
+                if delay is None:
+                    raise
+                # A set may already have committed. Check the current build again first.
+                log.info("Deployment %s throttled, rechecking in %ss", deployment, delay)
+                await asyncio.sleep(delay)
+                continue
             if error.status not in (
                 RPCStatusCode.NOT_FOUND,
                 RPCStatusCode.FAILED_PRECONDITION,
