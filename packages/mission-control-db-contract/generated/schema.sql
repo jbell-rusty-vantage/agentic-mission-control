@@ -1911,6 +1911,8 @@ CREATE TABLE mission_control.record_change (
   entry_id uuid NOT NULL REFERENCES mission_control.entry(id),
   address text NOT NULL,
   descriptor jsonb NOT NULL,
+  -- Preserve the origin of an opening across abandonment and later reopens.
+  opened_filled boolean,
   PRIMARY KEY (run_id, position),
   CONSTRAINT record_change_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
 );
@@ -2416,6 +2418,34 @@ CREATE POLICY tenant_isolation ON mission_control.submit_outcome FOR ALL
   WITH CHECK (tenant_id = mission_control.current_tenant());
 -- role: mc_owner
 CREATE POLICY installation_scope ON mission_control.submit_outcome FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.subscription_mark (
+  tenant_id uuid NOT NULL,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  run_id uuid NOT NULL REFERENCES mission_control.run(id),
+  reader uuid NOT NULL REFERENCES mission_control.principal(id),
+  audience bytea NOT NULL CHECK (octet_length(audience)=32),
+  salt uuid NOT NULL DEFAULT gen_random_uuid(),
+  visible bigint NOT NULL CHECK (visible>=0),
+  position bigint NOT NULL CHECK (position>=0),
+  issued_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours',
+  UNIQUE(tenant_id,run_id,reader,audience,visible),
+  CONSTRAINT subscription_mark_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+-- role: mc_owner
+ALTER TABLE mission_control.subscription_mark ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.subscription_mark FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.subscription_mark FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.subscription_mark FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
@@ -3894,6 +3924,46 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.steering_live FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.subscription_audience(p_run uuid,p_reader uuid,p_prefix text,p_view jsonb)
+RETURNS bytea LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+  SELECT sha256(convert_to(jsonb_build_array(
+    current_tenant(),r.id,r.workflow_id,r.configuration_hash,p_reader,p_prefix,p_view,
+    p.created_at,p.operations,p.expires_at,
+    budget_authorized(r.id,p_reader,p_view->>'budget_operation'),
+    (SELECT jsonb_agg(jsonb_build_array(g.prefix,g.granted_at,g.granted_by) ORDER BY g.prefix)
+       FROM record_reader_grant g WHERE g.run_id=r.id AND g.tenant_id=r.tenant_id
+       AND g.reader=p_reader AND g.purpose='live'
+       AND (g.prefix='' OR g.prefix=p_prefix OR starts_with(p_prefix,g.prefix||'/'))),
+    (SELECT jsonb_agg(a.id ORDER BY a.id) FROM approval a WHERE a.tenant_id=r.tenant_id
+       AND a.run_id=r.id AND a.answered_by=p_reader AND a.state IN ('approved','used'))
+  )::text,'UTF8'))
+  FROM run r JOIN principal p ON p.id=p_reader AND p.tenant_id=r.tenant_id AND p.kind='person'
+  WHERE r.tenant_id=current_tenant() AND r.id=p_run
+$$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.subscription_audience FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.subscription_cursor(p_run uuid,p_reader uuid,p_audience bytea,p_visible bigint,p_position bigint)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+DECLARE mark uuid;
+BEGIN
+  SELECT id INTO mark FROM subscription_mark WHERE tenant_id=current_tenant()
+    AND run_id=p_run AND reader=p_reader AND audience=p_audience AND visible=p_visible
+    AND position=p_position AND expires_at>clock_timestamp();
+  IF FOUND THEN RETURN mark; END IF;
+  INSERT INTO subscription_mark AS m(tenant_id,run_id,reader,audience,visible,position)
+    VALUES(current_tenant(),p_run,p_reader,p_audience,p_visible,p_position)
+    ON CONFLICT(tenant_id,run_id,reader,audience,visible) DO UPDATE SET
+      id=CASE WHEN m.expires_at<=clock_timestamp() THEN EXCLUDED.id ELSE m.id END,
+      issued_at=CASE WHEN m.expires_at<=clock_timestamp() THEN EXCLUDED.issued_at ELSE m.issued_at END,
+      expires_at=CASE WHEN m.expires_at<=clock_timestamp() THEN EXCLUDED.expires_at ELSE m.expires_at END
+    WHERE m.position=EXCLUDED.position
+    RETURNING id INTO mark;
+  RETURN mark;
+END $$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.subscription_cursor FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.take_positions(p_run_id uuid, p_count integer) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -4503,6 +4573,9 @@ BEGIN
       IF v_outcome IN ('inserted','reopened','closed','abandoned') THEN
         v_entry := CASE WHEN v_outcome='inserted' THEN v_id ELSE r.id END;
         v_change := record_descriptor(v_entry);
+        IF v_outcome IN ('inserted','reopened') THEN
+          v_change := v_change || jsonb_build_object('opened_filled',e->'filled_in');
+        END IF;
         v_changes := v_changes || jsonb_build_array(v_change);
       END IF;
       IF NOT v_key = ANY (v_keys) THEN
@@ -4520,8 +4593,9 @@ BEGIN
   -- Reserve the entire batch at commit. A retry or stale operation staged no change.
   IF jsonb_array_length(v_changes)>0 THEN
     v_first:=take_positions(p_run_id,jsonb_array_length(v_changes));
-    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor)
-      SELECT v_tenant,p_run_id,v_first+ordinal-1,(item->>'entry_id')::uuid,v_log,item
+    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor,opened_filled)
+      SELECT v_tenant,p_run_id,v_first+ordinal-1,(item->>'entry_id')::uuid,v_log,
+             item-'opened_filled',(item->>'opened_filled')::boolean
       FROM jsonb_array_elements(v_changes) WITH ORDINALITY changes(item,ordinal);
     UPDATE entry target SET position=opens.position
       FROM (SELECT entry_id,min(position) AS position FROM record_change
@@ -7669,6 +7743,170 @@ BEGIN
 END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.read_run_feed FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.read_run_subscription(p_run uuid,p_reader uuid,p_prefix text,p_view jsonb,p_cursor uuid,p_through uuid,p_history boolean,p_limit integer)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+DECLARE
+  audience_ bytea;
+  salt_ uuid;
+  start_ uuid;
+  next_ uuid;
+  end_ uuid;
+  after_ bigint:=0;
+  previous_ bigint:=0;
+  bound_ bigint;
+  h_ bigint;
+  high_ bigint;
+  last_ bigint;
+  current_ bigint;
+  snapshot_ boolean:=p_cursor IS NULL AND NOT p_history;
+  items_ jsonb;
+  more_ boolean;
+  money_ boolean;
+BEGIN
+  IF p_limit NOT BETWEEN 1 AND 100 OR p_limit IS NULL OR p_prefix IS NULL OR p_view IS NULL
+     OR jsonb_typeof(p_view->'kinds') IS DISTINCT FROM 'array' THEN RETURN NULL; END IF;
+  IF NOT record_permitted(p_run,p_reader,p_prefix) THEN RETURN NULL; END IF;
+  audience_:=subscription_audience(p_run,p_reader,p_prefix,p_view);
+  IF audience_ IS NULL THEN RETURN NULL; END IF;
+  IF p_cursor IS NOT NULL THEN
+    SELECT position,visible INTO after_,previous_ FROM subscription_mark WHERE id=p_cursor
+      AND tenant_id=current_tenant() AND run_id=p_run AND reader=p_reader AND audience=audience_
+      AND expires_at>clock_timestamp();
+    IF NOT FOUND THEN RETURN jsonb_build_object('state','gap'); END IF;
+  END IF;
+  IF p_through IS NOT NULL THEN
+    SELECT position INTO bound_ FROM subscription_mark WHERE id=p_through
+      AND tenant_id=current_tenant() AND run_id=p_run AND reader=p_reader AND audience=audience_
+      AND expires_at>clock_timestamp() AND position>=after_;
+    IF NOT FOUND OR snapshot_ THEN RETURN jsonb_build_object('state','gap'); END IF;
+  END IF;
+  start_:=subscription_cursor(p_run,p_reader,audience_,0,0);
+  SELECT salt INTO salt_ FROM subscription_mark WHERE id=start_ AND tenant_id=current_tenant();
+  IF salt_ IS NULL THEN RETURN jsonb_build_object('state','gap'); END IF;
+  money_:=budget_authorized(p_run,p_reader,p_view->>'budget_operation');
+
+  -- H, open states and the suffix share a statement snapshot. Neither the private
+  -- journal position nor the per-session entry ordinal belongs to this projection.
+  WITH candidates AS (
+    SELECT c.position,c.address,
+      CASE WHEN c.descriptor->>'state'='open' THEN 'entry.opened' ELSE 'entry.closed' END AS kind,
+      e.state='open' AND c.descriptor->>'state'='open'
+        AND e.reopened=(c.descriptor->>'reopened')::integer AS present,
+      c.descriptor->'at' AS at_,
+      jsonb_strip_nulls(jsonb_build_object('entry',c.entry_id,'type',c.descriptor->'kind',
+        'state',c.descriptor->'state','attempt',c.descriptor->'attempt','session',c.descriptor->'session',
+        'reopened',c.descriptor->'reopened','generation',c.descriptor->'generation',
+        'filled_in',c.opened_filled,'abandoned',c.descriptor->'abandoned_reason',
+        'output',CASE WHEN c.descriptor->>'state'='closed' AND c.descriptor->>'kind'='output_submitted' THEN
+          (SELECT jsonb_build_object('name',o.output,'revision',o.revision,'id',o.revision_id)
+           FROM output_revision o WHERE o.run_id=p_run AND o.tenant_id=c.tenant_id
+             AND o.revision_id=c.entry_id AND o.output ~ '^[a-z][a-z0-9_]{0,127}$') END,
+        'usage',CASE WHEN money_ AND c.descriptor->>'state'='closed' THEN
+          (SELECT jsonb_build_object('quantity',sum(m.quantity)::text,'usd',sum(m.amount_usd)::text)
+           FROM money_posting m WHERE m.run_id=p_run AND m.tenant_id=c.tenant_id AND m.position=c.position
+           HAVING count(*)>0) END)) AS payload
+    FROM record_change c JOIN entry e ON e.id=c.entry_id AND e.run_id=c.run_id AND e.tenant_id=c.tenant_id
+    WHERE c.tenant_id=current_tenant() AND c.run_id=p_run AND c.position>after_
+      AND (bound_ IS NULL OR c.position<=bound_)
+      AND e.kind<>'reasoning' AND e.data_class IS NULL AND e.terms IS NULL
+      AND c.descriptor->>'kind'<>'reasoning' AND NOT c.descriptor ?| ARRAY['class','terms']
+    UNION ALL
+    SELECT j.position,j.body->>'address',j.event_type,j.event_type='stage.admitted',
+      to_jsonb(to_char(j.at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+      jsonb_strip_nulls(jsonb_build_object('attempt',j.body->'attempt',
+        'command',CASE WHEN j.event_type IN ('command.accepted','command.refused','command.applied') AND
+           j.body#>>'{ids,kind}' IN ('pause','resume','stop','tell','interrupt','relay','add_context','raise_budget')
+           THEN j.body#>>'{ids,kind}' END,
+        'generation',CASE WHEN jsonb_typeof(j.body#>'{ids,generation}')='number' THEN j.body#>'{ids,generation}' END,
+        'exchange',CASE WHEN jsonb_typeof(j.body#>'{ids,exchange}')='number' THEN j.body#>'{ids,exchange}' END,
+        'revision',CASE WHEN j.event_type='output.edited' THEN j.body#>'{ids,revision_id}' END,
+        'parent',CASE WHEN j.event_type='output.edited' THEN j.body#>'{ids,parent}' END))
+    FROM run_journal j
+    WHERE j.tenant_id=current_tenant() AND j.run_id=p_run AND j.position>after_
+      AND (bound_ IS NULL OR j.position<=bound_) AND j.event_type IN (
+        -- BEGIN GENERATED JOURNAL KINDS
+        'agent.retry_requested',
+        'approval.revoked',
+        'budget.readmitted',
+        'budget.released',
+        'budget.waiting',
+        'command.accepted',
+        'command.applied',
+        'command.claimed',
+        'command.refused',
+        'container.limit_extended',
+        'effect.confirmed',
+        'effect.prepared',
+        'effect.probe_requested',
+        'launch.decided',
+        'launch.waiting',
+        'output.edited',
+        'request.answered',
+        'request.opened',
+        'review.resolved',
+        'run.ended',
+        'run.started',
+        'run.stop_requested',
+        'stage.accepted',
+        'stage.admitted',
+        'stage.cancelled',
+        'stage.failed',
+        'stage.invalidated',
+        'stage.paused',
+        'stage.ready',
+        'stage.rejected',
+        'stage.resumed',
+        'stage.skipped',
+        'stage.waiting',
+        'subagent.ask_back',
+        'subagent.begin',
+        'subagent.closed',
+        'subagent.exchange_replied',
+        'subagent.native_spawn',
+        'subagent.relayed',
+        'subagent.report',
+        'subagent.send',
+        'subagent.spawn',
+        'takeover.held',
+        'takeover.returned',
+        'takeover.revoking_agent'
+        -- END GENERATED JOURNAL KINDS
+      )
+  ), visible AS MATERIALIZED (
+    SELECT *,previous_+row_number() OVER (ORDER BY position) AS seq FROM candidates
+    WHERE p_view->'kinds' ? kind
+      AND (p_prefix='' OR address=p_prefix OR starts_with(address,p_prefix||'/'))
+      AND cardinality(string_to_array(address,'/'))-cardinality(string_to_array(p_prefix,'/'))
+          <=(p_view->>'depth')::integer
+  ), selected AS (
+    SELECT * FROM visible WHERE NOT snapshot_ OR present ORDER BY position LIMIT p_limit+1
+  ), page AS (SELECT * FROM selected ORDER BY position LIMIT p_limit)
+  SELECT coalesce((SELECT max(position) FROM visible),after_),
+         coalesce((SELECT max(seq) FROM visible),previous_),
+         coalesce(max(position),after_),coalesce(max(seq),previous_),
+         (SELECT count(*)>p_limit FROM selected),
+         coalesce(jsonb_agg(jsonb_build_object('seq',seq,'kind',kind,'at',at_,
+           'id',encode(sha256(convert_to(salt_::text||'/'||position::text,'UTF8')),'hex'),
+           'payload',payload||jsonb_build_object('address',address))
+           ORDER BY position),'[]'::jsonb)
+    INTO h_,high_,last_,current_,more_,items_ FROM page;
+
+  IF NOT record_permitted(p_run,p_reader,p_prefix)
+     OR subscription_audience(p_run,p_reader,p_prefix,p_view) IS DISTINCT FROM audience_ THEN RETURN NULL; END IF;
+  IF snapshot_ THEN last_:=h_; current_:=high_; END IF;
+  next_:=subscription_cursor(p_run,p_reader,audience_,current_,last_);
+  end_:=subscription_cursor(p_run,p_reader,audience_,high_,h_);
+  IF next_ IS NULL OR end_ IS NULL THEN RETURN jsonb_build_object('state','gap'); END IF;
+  IF snapshot_ AND more_ THEN
+    RETURN jsonb_build_object('state','narrow_prefix','history_cursor',start_,'cut_cursor',end_);
+  END IF;
+  RETURN jsonb_build_object('state',CASE WHEN snapshot_ THEN 'snapshot' ELSE 'changes' END,
+    'scope',encode(sha256(uuid_send(salt_)),'hex'),'cursor',next_,'history_cursor',start_,
+    'cut_cursor',end_,'from',previous_,'to',current_,'high_water',high_,'more',more_,'items',items_);
+END $$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.read_run_subscription FROM PUBLIC;
 -- role: mc_installation
 CREATE FUNCTION mission_control.read_sandbox_exit(p_address inet) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
@@ -9709,6 +9947,8 @@ GRANT EXECUTE ON FUNCTION mission_control.read_record_workspace TO mc_api;
 GRANT EXECUTE ON FUNCTION mission_control.read_review_packet TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.read_run_feed TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.read_run_subscription TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.read_secrets TO mc_api;
 -- role: mc_owner

@@ -12,7 +12,7 @@ sees. The registry's snapshot (`.generated/registry.json`) is the published cont
 | [Catalog: components and capabilities](catalog.md) | What parts and capabilities exist, and what can each provider do? | 13 |
 | [Workflow: compose, check and publish a definition](workflow.md) | Is this workflow definition correct, and what exactly will it use? | 4 |
 | [Launch: seal, approve and start a run](launch.md) | What will this run do and cost, and may it start? | 6 |
-| [Run: inspect a run (reads only)](run.md) | What is this run doing, and what has it produced? | 10 |
+| [Run: inspect a run (reads only)](run.md) | What is this run doing, and what has it produced? | 11 |
 | [Control: steer a running run](control.md) | How do I steer, stop, fork or review a run, or take over a paused workspace? | 20 |
 | [Access: people, grants and credentials](access.md) | Who may do what, with which secrets and hosts? | 10 |
 | [System: installation status](system.md) | Is this installation up, and which release and contract does it serve? | 1 |

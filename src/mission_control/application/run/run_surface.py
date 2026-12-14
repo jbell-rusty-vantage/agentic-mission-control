@@ -9,6 +9,7 @@ bounded and says how much it left out.
   run_show         one run's status, position, unit counts and publications
   run_units        its units (stages and their attempts), in pages
   run_feed         a snapshot, then ordered changes since a cursor (also pushed over Socket.IO)
+  run_subscription versioned visible changes at a scoped cutoff
   run_entries      the record: what each session did, in pages within a budget
   run_entry        one entry's body, a slice at a time
   run_output       one exact revision of an output: custody, checks, decision
@@ -42,7 +43,11 @@ from mission_control.application.record.entry_reads import (
     RevisionRequest,
     StageHoldRequest,
 )
-from mission_control.application.record.record_stream import FeedRequest, RecordReply
+from mission_control.application.record.record_stream import (
+    FeedRequest,
+    RecordReply,
+    SubscriptionRequest,
+)
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_address import MAX_READ_ADDRESS
 from mission_control.domain.surface.constraints import (
@@ -591,10 +596,64 @@ RUN_SPEND = OperationSpec(
     features=("mc.run-control",),
 )
 
+RUN_SUBSCRIPTION = OperationSpec(
+    name="run_subscription",
+    title="Read a versioned run subscription",
+    status="new",
+    mode="read",
+    request=SubscriptionRequest,
+    reply=RecordReply,
+    callers=PERSON,
+    person_only=True,
+    surfaces=frozenset({"api", "socketio"}),
+    summary="Read a current snapshot, a history page or changes in the same authorized scope.",
+    field_notes={
+        "run_id": RUN_NOTE,
+        "protocol": "The selected subscription protocol, mc.subscription/1.",
+        "projection": "The version of the run projection.",
+        "path": "Decoded structural segments. Keep a slash in an item key in one segment.",
+        "depth": "Maximum address depth below the path.",
+        "kinds": "Distinct durable kinds within the selected detail. Include closes with opens.",
+        "detail": "Status excludes the record. Activity includes permitted entry transitions.",
+        "heads": "Distinct views to rebuild from scoped history.",
+        "start": "Current open items, retained history or resume from a cursor.",
+        "cursor": "The committed opaque mark, required only for resume.",
+        "through": "Optional inclusive upper mark for fixed-cut replay.",
+        "limit": "Maximum rows per reply.",
+        "max_bytes": "Negotiated Socket.IO frame credit in bytes.",
+    },
+    constraints={
+        "limit": (Range(1, FEED_LIMIT_MAX),),
+        "depth": (Range(0, MAX_READ_ADDRESS),),
+        "max_bytes": (Range(16384, 1048576),),
+        "path": (Length(0, 600, unit="items"),),
+        "kinds": (Length(0, 100, unit="items"),),
+        "heads": (Length(0, 8, unit="items"),),
+        "projection": (Length(1, 64),),
+        "protocol": (Length(1, 64),),
+    },
+    effect="reads",
+    bounded_by=("limit",),
+    paging=Paging("feed", "request `cursor` and `limit` with start resume to follow the receipt"),
+    refuses=("ADDRESS_INVALID", "TARGET_UNAVAILABLE"),
+    render=make_receipt_renderer("Run subscription"),
+    resource=RUN,
+    stores=("functions.read_run_subscription",),
+    features=FEATURES,
+    examples=(
+        Example(
+            "Current run snapshot",
+            {"run_id": RUN_ID, "protocol": "mc.subscription/1"},
+            after=("launch_start",),
+        ),
+    ),
+)
+
 SPECS = (
     RUN_SHOW,
     RUN_UNITS,
     RUN_FEED,
+    RUN_SUBSCRIPTION,
     RUN_ENTRIES,
     RUN_ENTRY,
     RUN_OUTPUT,

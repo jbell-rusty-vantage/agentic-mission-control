@@ -26,6 +26,7 @@ from socketio.exceptions import ConnectionRefusedError as SocketConnectionRefuse
 from starlette.types import ASGIApp
 
 from mission_control.application.run.run_surface import RUN_FEED
+from mission_control.domain.record.run_events import PROJECTION, PROTOCOL
 from mission_control.domain.surface.edge_types import DispatchResult, Presented, Refusal
 from mission_control.domain.surface.surface_generator import envelope
 from mission_control.interfaces.http.api_binder import (
@@ -33,11 +34,14 @@ from mission_control.interfaces.http.api_binder import (
     bearer_of,
     stated_request_id,
 )
+from mission_control.interfaces.socketio.run_subscription import DeliveryWindow, RunSubscription
 
 NAMESPACE = "/"
 PATH = "socket.io"
 WHAT = "connect"
-_FEED = RUN_FEED.name  # the one operation a subscription dispatches
+_FEED = RUN_FEED.name  # the original, unversioned reader
+MAX_LIVE = 256
+MAX_PER_PERSON = 8
 
 
 class SocketIoBinder:
@@ -49,6 +53,7 @@ class SocketIoBinder:
         self.server.on("subscribe", self.subscribe, namespace=NAMESPACE)
         self.server.on("disconnect", self.disconnect, namespace=NAMESPACE)
         self.feeds: dict[str, asyncio.Task[None]] = {}
+        self.people: dict[str, str] = {}
 
     async def connect(self, sid: str, environ: dict[str, Any], auth: Any = None) -> None:
         given = auth if isinstance(auth, dict) else {}
@@ -93,11 +98,13 @@ class SocketIoBinder:
                 "request_id": request_id_used,
                 "credential": presented,
                 "person": call.actor_chain[-1].kind == "person",
+                "principal": str(call.actor_chain[-1].principal),
             },
             namespace=NAMESPACE,
         )
 
     async def disconnect(self, sid: str, reason: str | None = None) -> None:
+        self.people.pop(sid, None)
         task = self.feeds.pop(sid, None)
         if task and task is not asyncio.current_task():
             task.cancel()
@@ -106,12 +113,51 @@ class SocketIoBinder:
         session = await self.server.get_session(sid, namespace=NAMESPACE)
         if not session["person"] or not isinstance(fields, dict):
             return {"state": "unavailable"}
+        if "protocol" in fields and (
+            fields["protocol"] != PROTOCOL or fields.get("projection", PROJECTION) != PROJECTION
+        ):
+            return {"state": "unsupported"}
         await self.disconnect(sid)
         generation = uuid4().hex
+        if "protocol" in fields:
+            principal = session["principal"]
+            if (
+                len(self.people) >= MAX_LIVE
+                or list(self.people.values()).count(principal) >= MAX_PER_PERSON
+            ):
+                return {"state": "busy"}
+            self.people[sid] = principal
+            window = DeliveryWindow(uuid4().hex, generation)
+            stream = RunSubscription(
+                self.server, self.dispatcher, sid, session["credential"], window
+            )
+            self.feeds[sid] = asyncio.create_task(self.follow(sid, stream, dict(fields)))
+            return {
+                "state": "subscribed",
+                "protocol": PROTOCOL,
+                "projection": PROJECTION,
+                "generation": generation,
+                "subscription": window.subscription,
+            }
         self.feeds[sid] = asyncio.create_task(
             self.deliver(sid, session["credential"], dict(fields), generation)
         )
         return {"state": "subscribed", "generation": generation}
+
+    async def follow(self, sid: str, stream: RunSubscription, fields: dict[str, Any]) -> None:
+        """Release only this versioned subscription's slot on teardown.
+
+        Args:
+            sid: The connection holding the active generation.
+            stream: The person's bounded delivery window.
+            fields: The negotiated target and selection.
+        """
+        try:
+            await stream.deliver(fields)
+        finally:
+            if self.feeds.get(sid) is asyncio.current_task():
+                self.feeds.pop(sid, None)
+                self.people.pop(sid, None)
 
     async def deliver(
         self, sid: str, credential: Presented, fields: dict[str, Any], generation: str

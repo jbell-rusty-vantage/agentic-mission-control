@@ -12,8 +12,16 @@ from mission_control.application.launch.launch_rows import scope_of
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.run_reads_port import RunReadsPort
 from mission_control.application.ports.session_recorder_port import SessionRecorderPort
-from mission_control.application.record.record_stream import FeedRequest, RecordReply
+from mission_control.application.record.record_stream import (
+    FeedRequest,
+    RecordReply,
+    SubscriptionRequest,
+    describe_page,
+    read_prefix,
+    selection,
+)
 from mission_control.application.refusals import RefusalFactory
+from mission_control.application.run.run_surface import RUN_SPEND
 from mission_control.domain.record.entry_address import parse_read_address
 from mission_control.domain.surface.edge_types import CallContext, Refusal
 
@@ -71,6 +79,35 @@ class RunReader:
         )
         # `narrow_prefix` and `unknown_cursor` are the feed's protocol, not failures: replies.
         return refusal_for(receipt, self.refusals) or RecordReply(receipt=receipt)
+
+    async def read_subscription(
+        self, call: CallContext, request: SubscriptionRequest
+    ) -> RecordReply | Refusal:
+        """Use one authorized fold for the live and recovery transports.
+
+        Args:
+            call: Verified person and tenant.
+            request: Projection selection and optional fixed upper bound.
+        """
+        prefix = read_prefix(request.path)
+        if prefix is None:
+            return self.refusals.make("ADDRESS_INVALID", reason="grammar", where="/path")
+        view = selection(call, request)
+        if view is None:
+            return RecordReply(receipt={"state": "unsupported"})
+        view["budget_operation"] = RUN_SPEND.name
+        page = await self.record.subscription_page(
+            BlobScope(call.tenant, call.application),
+            request.run_id,
+            call.record_reader,
+            prefix,
+            view,
+            request.cursor,
+            request.through,
+            request.start == "history",
+            request.limit,
+        )
+        return refusal_for(page, self.refusals) or RecordReply(receipt=describe_page(page, request))
 
     async def read_review_round(
         self, call: CallContext, request: PacketRequest

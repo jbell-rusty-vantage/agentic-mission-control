@@ -160,6 +160,36 @@ class PostgresSessionRecorder:
         )
         return cast(Mapping[str, JsonValue], result or {"state": "unavailable"})
 
+    async def subscription_page(
+        self,
+        scope: Scope,
+        run_id: UUID,
+        reader: UUID,
+        prefix: str,
+        view: Mapping[str, JsonValue],
+        cursor: UUID | None,
+        through: UUID | None,
+        history: bool,
+        limit: int,
+    ) -> Mapping[str, JsonValue]:
+        """Leave the original feed usable on installations without the new projection."""
+        try:
+            result = await functions.read_run_subscription(
+                self.pool,
+                _scope(scope),
+                run_id,
+                reader,
+                prefix,
+                view,
+                cursor,
+                through,
+                history,
+                limit,
+            )
+        except asyncpg.UndefinedFunctionError:
+            return {"state": "unsupported"}
+        return cast(Mapping[str, JsonValue], result or {"state": "unavailable"})
+
     async def set_record_grant(
         self,
         scope: Scope,

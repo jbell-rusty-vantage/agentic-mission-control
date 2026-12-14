@@ -264,8 +264,11 @@
     "name": "Socketio binder",
     "specification": "01-architecture",
     "layer": "interfaces",
-    "paths": ["src/mission_control/interfaces/socketio/socketio_binder.py"],
-    "purpose": "The Socket.IO namespace, which authenticates at connect and holds no rule",
+    "paths": [
+      "src/mission_control/interfaces/socketio/socketio_binder.py",
+      "src/mission_control/interfaces/socketio/run_subscription.py"
+    ],
+    "purpose": "Authenticate the socket and bound one acknowledged page per active run subscription.",
     "tests": ["tests/tables/missionctl/", "tests/acceptance/test_01_architecture.py"],
     "verify": ["./dev accept 01-architecture"]
   },
@@ -587,6 +590,7 @@
     "layer": "domain",
     "paths": [
       "src/mission_control/domain/record/entry_kinds.py",
+      "src/mission_control/domain/record/run_events.py",
       "src/mission_control/domain/record/entry_types.py",
       "src/mission_control/domain/record/entry_fact_types.py",
       "src/mission_control/domain/record/entry_body.py",

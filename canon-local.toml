@@ -3980,3 +3980,208 @@ name = "run_id"
 owner = "control_retry_agent reply"
 why = "Sponsor can explicitly retry an isolated agent after a recorded fault with no submitted output."
 added = "2026-12-13"
+
+[[name]]
+class = "field"
+name = "opened_filled"
+owner = "record_change"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "table"
+name = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "tenant_id"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "id"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "reader"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "audience"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "salt"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "visible"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "position"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "issued_at"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "expires_at"
+owner = "subscription_mark"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "function"
+name = "read_run_subscription"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "function"
+name = "subscription_audience"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "function"
+name = "subscription_cursor"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "operation"
+name = "run_subscription"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "cursor"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "depth"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "detail"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "heads"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "kinds"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "limit"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "max_bytes"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "path"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "projection"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "protocol"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "run_id"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "start"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "through"
+owner = "run_subscription request"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "run_subscription reply"
+why = "GH-178 and GH-179: read an authorized projection at a fixed cut and resume with a scoped mark"
+added = "2026-12-14"

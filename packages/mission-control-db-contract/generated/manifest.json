@@ -46,7 +46,7 @@
   "sources": [
     {
       "path": "declarations.toml",
-      "sha256": "ba6f35d2191082c582199d79ef757f8ed7342a48479d781ae6a22b3401861274"
+      "sha256": "e898c7af4fd3f35847bb6153a0c3295562e2d315484bd79bbc7d226c28267c50"
     },
     {
       "path": "functions/accept_command.sql",
@@ -58,7 +58,7 @@
     },
     {
       "path": "functions/append_entries.sql",
-      "sha256": "3ab3bb779a211d5d1ce547a914a0e9c712b426d122bf50fd5337135b5b22d232"
+      "sha256": "83654685f869d037f6c8ae7965262554eba8ad610dd6672bfa219487cb28c333"
     },
     {
       "path": "functions/append_exit_events.sql",
@@ -351,6 +351,10 @@
     {
       "path": "functions/read_run_feed.sql",
       "sha256": "dfe6f853bf60c0d758b385e42c6eeefd167a795d2641843fb667f3c2602d5596"
+    },
+    {
+      "path": "functions/read_run_subscription.sql",
+      "sha256": "f4d4d745d5c3c5f4122f2a83e340bdd38932801cb0fd85ba931866667457ae35"
     },
     {
       "path": "functions/read_sandbox_exit.sql",
@@ -655,6 +659,14 @@
     {
       "path": "internal/steering_live.sql",
       "sha256": "0764493b9b2b2158bdf1964cd075703f4d9cb89a70687432ee4fa9516d45af99"
+    },
+    {
+      "path": "internal/subscription_audience.sql",
+      "sha256": "fab562c6dcfea0974e2992b16bc6c62113b533125b64d51d8e960e201f84dee5"
+    },
+    {
+      "path": "internal/subscription_cursor.sql",
+      "sha256": "a2f7b8e08ddcdff3191725c66bb641a3659199cf8519829093a08bc32c90c4b2"
     },
     {
       "path": "internal/take_positions.sql",
@@ -994,7 +1006,7 @@
     },
     {
       "path": "tables/record_change.sql",
-      "sha256": "96f1abbeeb7b12d9671f609ebfb06d4e052e8edd9d90b42ff7a09ad04a0a8e14"
+      "sha256": "f669a89be26211efd107c3a3e38cdd3c9915c8729f955f7eb809dc4ac807c79e"
     },
     {
       "path": "tables/record_reader_grant.sql",
@@ -1093,6 +1105,10 @@
       "sha256": "3c63f77152d789e0209b433afad92b392507f5af5f0cfa5d0d47c91c3cd584e2"
     },
     {
+      "path": "tables/subscription_mark.sql",
+      "sha256": "0ca130b971a736e61edf0c8e34d989b09ddaa5ce1dc260cd172ea4ae75f8d08a"
+    },
+    {
       "path": "tables/tenant.sql",
       "sha256": "a29e49cea5b7584d1e0c576de2694417798b3cfbe4011a70cbba0980cdc6b6b7"
     },
@@ -1128,7 +1144,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "f200297bf97a203ded248af06d822cec5b692569c1b753a4492ab6e85d8222e3"
+      "sha256": "aaad6d6b7e7e7fede18aa6abbd2119e531a71a0d4c6e9fc2223f14580b7d0b2e"
     },
     {
       "path": "generated/wrappers/__init__.py",
@@ -1136,7 +1152,7 @@
     },
     {
       "path": "generated/wrappers/functions.py",
-      "sha256": "ecb5b55736367bd1ace8a530e5543b77ce2fc92bdcc98bdd32e8ea2305096ca5"
+      "sha256": "4962fa3b7df8403d7f28760d0a39a9eaa6aaa2791d2c41da1995ee316617c8ae"
     },
     {
       "path": "generated/wrappers/reads.py",

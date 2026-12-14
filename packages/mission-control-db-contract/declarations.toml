@@ -1072,6 +1072,31 @@ logins = ["mc_api"]
 reads = ["run","entry","record_change","record_resume","run_journal"]
 writes = {record_resume=["insert","update"]}
 
+[table.subscription_mark]
+scope = "tenant"
+reason = ""
+
+[function.subscription_cursor]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["subscription_mark"]
+writes = {subscription_mark=["insert","update"]}
+
+[function.subscription_audience]
+scope = "tenant"
+reason = ""
+logins = []
+reads = ["run","principal","record_reader_grant","approval"]
+writes = {}
+
+[function.read_run_subscription]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["subscription_mark","record_change","entry","money_posting","run_journal","output_revision"]
+writes = {}
+
 [function.read_record_workspace]
 scope = "tenant"
 reason = ""

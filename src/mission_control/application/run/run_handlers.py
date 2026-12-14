@@ -1,4 +1,4 @@
-"""Bind the ten run reads to RunReader, the record service and the command desk."""
+"""Bind the run reads to RunReader, the record service and the command desk."""
 
 from mission_control.application.engine.run_reads import (
     ListUnitsReply,
@@ -21,7 +21,11 @@ from mission_control.application.record.entry_reads import (
     RevisionRequest,
     StageHoldRequest,
 )
-from mission_control.application.record.record_stream import FeedRequest, RecordReply
+from mission_control.application.record.record_stream import (
+    FeedRequest,
+    RecordReply,
+    SubscriptionRequest,
+)
 from mission_control.application.run.run_reader import RunReader
 from mission_control.application.run.run_surface import SPECS
 from mission_control.domain.surface.edge_types import CallContext, Refusal
@@ -64,6 +68,17 @@ class RunHandlers:
             request: Run, subtree, cursor and change limit.
         """
         return await self.reader.read_feed(call, request)
+
+    async def run_subscription(
+        self, call: CallContext, request: SubscriptionRequest
+    ) -> RecordReply | Refusal:
+        """Read one negotiated snapshot or change page.
+
+        Args:
+            call: Verified person and tenant.
+            request: Run and projection selection.
+        """
+        return await self.reader.read_subscription(call, request)
 
     async def run_entries(
         self, call: CallContext, request: ListEntriesRequest
@@ -147,6 +162,7 @@ DOMAIN = Domain(
         "run_show": READER + "show_run",
         "run_units": READER + "list_units",
         "run_feed": READER + "read_feed",
+        "run_subscription": READER + "read_subscription",
         "run_entries": ENTRIES + "list_entries",
         "run_entry": ENTRIES + "open_body",
         "run_output": ENTRIES + "read_output_revision",

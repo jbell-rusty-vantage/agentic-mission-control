@@ -6,6 +6,8 @@ CREATE TABLE mission_control.record_change (
   entry_id uuid NOT NULL REFERENCES mission_control.entry(id),
   address text NOT NULL,
   descriptor jsonb NOT NULL,
+  -- Preserve the origin of an opening across abandonment and later reopens.
+  opened_filled boolean,
   PRIMARY KEY (run_id, position)
 );
 CREATE INDEX record_change_entry ON mission_control.record_change (entry_id, position);

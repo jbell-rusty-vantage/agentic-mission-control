@@ -142,7 +142,7 @@ The run's entries in order, paged and bounded, and any entry's body opened by ad
 - `run_entries`, read · agent, person · api, cli, mcp: List the entries under an address of a run in position order, with excerpts, one page at a time.
 - `run_entry`, read · agent, person · api, cli, mcp: Open one entry's body by its address, one slice at a time.
 
-Modules: Session recorder (`src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_reads.py`, `src/mission_control/application/record/record_stream.py` and 5 more; tests `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`, `tests/tables/entry_reads/`); Entry kinds (`src/mission_control/domain/record/entry_kinds.py`, `src/mission_control/domain/record/entry_types.py`, `src/mission_control/domain/record/entry_fact_types.py` and 5 more; tests `tests/tables/entry_kinds/`, `tests/tables/entry_body/`, `tests/tables/entry_address/`, `tests/tables/redaction/`).
+Modules: Session recorder (`src/mission_control/application/record/session_recorder.py`, `src/mission_control/application/record/entry_reads.py`, `src/mission_control/application/record/record_stream.py` and 5 more; tests `tests/acceptance/test_07_record.py`, `tests/conformance/deep_agents/`, `tests/tables/entry_reads/`); Entry kinds (`src/mission_control/domain/record/entry_kinds.py`, `src/mission_control/domain/record/run_events.py`, `src/mission_control/domain/record/entry_types.py` and 6 more; tests `tests/tables/entry_kinds/`, `tests/tables/entry_body/`, `tests/tables/entry_address/`, `tests/tables/redaction/`).
 
 <a id="evidence"></a>
 ### 12. Keep the run's evidence

@@ -191,11 +191,11 @@ The MCP server at /mcp, stateless JSON-RPC, calling the dispatcher and holding n
 
 ## Socketio binder
 
-The Socket.IO namespace, which authenticates at connect and holds no rule
+Authenticate the socket and bound one acknowledged page per active run subscription.
 
 - Specification: `01-architecture`
 - Layer: interfaces
-- Paths: `src/mission_control/interfaces/socketio/socketio_binder.py`
+- Paths: `src/mission_control/interfaces/socketio/socketio_binder.py`, `src/mission_control/interfaces/socketio/run_subscription.py`
 - Tests: `tests/tables/missionctl/`, `tests/acceptance/test_01_architecture.py`
 - Verify: `./dev accept 01-architecture`
 
@@ -395,7 +395,7 @@ Declare the record entry kinds and validate the key, facts and body of each phas
 
 - Specification: `07-record`
 - Layer: domain
-- Paths: `src/mission_control/domain/record/entry_kinds.py`, `src/mission_control/domain/record/entry_types.py`, `src/mission_control/domain/record/entry_fact_types.py`, `src/mission_control/domain/record/entry_body.py`, `src/mission_control/domain/record/entry_address.py`, `src/mission_control/domain/record/record_codes.py`, `src/mission_control/domain/record/redaction.py`, `src/mission_control/domain/record/redaction_patterns.toml`
+- Paths: `src/mission_control/domain/record/entry_kinds.py`, `src/mission_control/domain/record/run_events.py`, `src/mission_control/domain/record/entry_types.py`, `src/mission_control/domain/record/entry_fact_types.py`, `src/mission_control/domain/record/entry_body.py`, `src/mission_control/domain/record/entry_address.py`, `src/mission_control/domain/record/record_codes.py`, `src/mission_control/domain/record/redaction.py`, `src/mission_control/domain/record/redaction_patterns.toml`
 - Tests: `tests/tables/entry_kinds/`, `tests/tables/entry_body/`, `tests/tables/entry_address/`, `tests/tables/redaction/`
 - Verify: `./dev check`
 

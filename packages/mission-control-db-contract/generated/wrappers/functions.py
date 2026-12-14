@@ -1334,6 +1334,27 @@ async def read_run_feed(
     )
 
 
+async def read_run_subscription(
+    pool: LoginPool,
+    scope: Scope,
+    p_run: UUID | None,
+    p_reader: UUID | None,
+    p_prefix: str | None,
+    p_view: JsonValue | None,
+    p_cursor: UUID | None,
+    p_through: UUID | None,
+    p_history: bool | None,
+    p_limit: int | None,
+) -> Any:
+    """functions/read_run_subscription.sql."""
+    return await call_function(
+        pool,
+        scope,
+        "read_run_subscription",
+        (p_run, p_reader, p_prefix, p_view, p_cursor, p_through, p_history, p_limit),
+    )
+
+
 async def read_sandbox_exit(pool: LoginPool, p_address: str | None) -> Any:
     """functions/read_sandbox_exit.sql, installation-scoped."""
     return await call_installation_function(pool, "read_sandbox_exit", (p_address,))

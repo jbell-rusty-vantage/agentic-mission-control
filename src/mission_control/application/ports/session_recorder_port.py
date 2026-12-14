@@ -39,6 +39,19 @@ class SessionRecorderPort(Protocol):
         self, scope: Scope, run_id: UUID, reader: UUID, prefix: str, cursor: UUID | None, limit: int
     ) -> Mapping[str, JsonValue]: ...
 
+    async def subscription_page(
+        self,
+        scope: Scope,
+        run_id: UUID,
+        reader: UUID,
+        prefix: str,
+        view: Mapping[str, JsonValue],
+        cursor: UUID | None,
+        through: UUID | None,
+        history: bool,
+        limit: int,
+    ) -> Mapping[str, JsonValue]: ...
+
     async def set_record_grant(
         self,
         scope: Scope,

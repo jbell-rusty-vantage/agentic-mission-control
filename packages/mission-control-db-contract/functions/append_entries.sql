@@ -431,6 +431,9 @@ BEGIN
       IF v_outcome IN ('inserted','reopened','closed','abandoned') THEN
         v_entry := CASE WHEN v_outcome='inserted' THEN v_id ELSE r.id END;
         v_change := record_descriptor(v_entry);
+        IF v_outcome IN ('inserted','reopened') THEN
+          v_change := v_change || jsonb_build_object('opened_filled',e->'filled_in');
+        END IF;
         v_changes := v_changes || jsonb_build_array(v_change);
       END IF;
       IF NOT v_key = ANY (v_keys) THEN
@@ -448,8 +451,9 @@ BEGIN
   -- Reserve the entire batch at commit. A retry or stale operation staged no change.
   IF jsonb_array_length(v_changes)>0 THEN
     v_first:=take_positions(p_run_id,jsonb_array_length(v_changes));
-    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor)
-      SELECT v_tenant,p_run_id,v_first+ordinal-1,(item->>'entry_id')::uuid,v_log,item
+    INSERT INTO record_change(tenant_id,run_id,position,entry_id,address,descriptor,opened_filled)
+      SELECT v_tenant,p_run_id,v_first+ordinal-1,(item->>'entry_id')::uuid,v_log,
+             item-'opened_filled',(item->>'opened_filled')::boolean
       FROM jsonb_array_elements(v_changes) WITH ORDINALITY changes(item,ordinal);
     UPDATE entry target SET position=opens.position
       FROM (SELECT entry_id,min(position) AS position FROM record_change
