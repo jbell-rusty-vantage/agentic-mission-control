@@ -21,6 +21,8 @@ from mission_control.bootstrap.serving import run_process
 from mission_control.interfaces.http.health import Health, make_app
 
 async def startup(request):
+    if os.name == "posix":
+        assert os.getsid(0) == os.getpid(), "lab role shares the launcher's session"
     return ()
 
 async def background():
@@ -59,7 +61,7 @@ def test_private_stop_drains_only_the_matching_role_and_launch(tmp_path, monkeyp
     previous = None
     try:
         for _ in range(2):
-            stack.start_process("api", env, {}, control=tmp_path)
+            stack.start_process("api", env, {}, control=tmp_path, detached=True)
             nonce = (tmp_path / "api.instance").read_text("ascii")
             assert nonce != previous
             (tmp_path / f"work.{nonce}.stop").touch()

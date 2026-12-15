@@ -668,7 +668,12 @@ def has_listener(bind: str) -> bool:
 
 
 def start_process(
-    process: str, env: dict[str, str], overrides: dict[str, str], *, control: Path | None = None
+    process: str,
+    env: dict[str, str],
+    overrides: dict[str, str],
+    *,
+    control: Path | None = None,
+    detached: bool = False,
 ) -> None:
     module, bind_setting = PROCESSES[process]
     if not is_process_built(process):
@@ -688,6 +693,7 @@ def start_process(
             cwd=find_tree(), env=environment,
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
             creationflags=new_group if os.name == "nt" else 0,
+            start_new_session=detached and os.name == "posix",
         )  # fmt: skip
 
     def ready() -> bool:
@@ -934,6 +940,7 @@ def up(
     *,
     control: Path | None = None,
     preserve: bool = False,
+    detached: bool = False,
 ) -> int:
     tree = find_tree()
     folder = find_generated_folder(ROOT)
@@ -1051,7 +1058,7 @@ def up(
     for process in PROCESSES:
         if is_process_built(process):
             stop_process(process, control=control)
-            start_process(process, env, seeded(process, seed), control=control)
+            start_process(process, env, seeded(process, seed), control=control, detached=detached)
             started.append(process)
     if not started:
         say("the four processes are MCB-3's and are not built yet: none started")
@@ -1249,7 +1256,9 @@ def mint_agent(
     return 0
 
 
-def restart(process: str, settings: list[str], *, control: Path | None = None) -> int:
+def restart(
+    process: str, settings: list[str], *, control: Path | None = None, detached: bool = False
+) -> int:
     overrides = {}
     for item in settings:
         if "=" not in item:
@@ -1270,7 +1279,7 @@ def restart(process: str, settings: list[str], *, control: Path | None = None) -
         say("exit is up and its health check answers inside its container")
         return 0
     stop_process(process, control=control)
-    start_process(process, read_env_file(local_env), overrides, control=control)
+    start_process(process, read_env_file(local_env), overrides, control=control, detached=detached)
     say(f"{process} is up and its health check answers 200")
     return 0
 

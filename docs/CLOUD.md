@@ -74,7 +74,7 @@ This stops before the decision. Inspect the sealed plan and spend controls with 
 
 ## Recovery and evidence
 
-Run `./belllabs-design/belllabs down` from the common parent when done. Include `--profile live` for that profile. It stops only the task's services and keeps volumes. Repeating it is safe. MC uses SIGTERM on POSIX and a private per-role, per-launch stop file on Windows. Both let Uvicorn drain before the containers stop. A missing identity or timeout raises a refusal. Inspect the original role and its private log instead of killing a process by port.
+Run `./belllabs-design/belllabs down` from the common parent when done. Include `--profile live` for that profile. It stops only the task's services and keeps volumes. Repeating it is safe. MC starts each POSIX lab role in a new session and uses SIGTERM to request shutdown. On Windows it uses a private per-role, per-launch stop file. Both let Uvicorn drain before the containers stop. A missing identity or timeout raises a refusal. Inspect the original role and its private log instead of killing a process by port.
 
 Use `up ai-engineer` again with the same options and roots to resume, renew the 30-minute scoped author and recheck bindings. The lab sets `DEV_MC_RESTART_POLICY=no` so a daemon restart cannot resume it implicitly. Startup checks loopback ports, expected images, mount destinations, network and volumes against the private project. Resume requires the recorded container and image IDs. An interrupted installer records partial resources when possible. Retry the same startup to complete that inventory without replacing existing containers. If interruption prevented an ownership record, stop and ask the operator to reconcile the resources. Never edit the record to adopt them.
 

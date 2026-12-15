@@ -295,7 +295,7 @@ class CloudStack:
         # Keep even an interrupted first install attributable. A hard kill before the snapshot
         # leaves an unknown project, which only an operator may reconcile.
         try:
-            result = stack.up(False, SEED, "stack", control=CONTROL, preserve=True)
+            result = stack.up(False, SEED, "stack", control=CONTROL, preserve=True, detached=True)
             require(result == 0, "STACK_START")
         finally:
             current = inspect_resources(self.project, self.env, FOLDER)
@@ -325,7 +325,8 @@ class CloudStack:
                         # Wait for fresh KS attestation before starting with any grant.
                         settings = [f"MC_SEED_DIR={SEED}"] if process in stack.SEEDED else []
                         require(
-                            stack.restart(process, settings, control=CONTROL) == 0, "STACK_RESTART"
+                            stack.restart(process, settings, control=CONTROL, detached=True) == 0,
+                            "STACK_RESTART",
                         )
             require(stack.mint_agent(AUTHOR, OPERATIONS, ITEMS) == 0, "AUTHOR_GRANT")
 
@@ -358,7 +359,8 @@ class CloudStack:
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             for process in ("scheduler", "work", "api"):
                 require(
-                    stack.restart(process, self.settings(process), control=CONTROL) == 0,
+                    stack.restart(process, self.settings(process), control=CONTROL, detached=True)
+                    == 0,
                     "BIND_FAILED",
                 )
         self.claim["bound"] = _digest(FOLDER / stack.PROCESSES_FILE)

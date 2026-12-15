@@ -176,6 +176,7 @@ def test_recover_partial_without_recreating_resources(project, monkeypatch):
     assert project.claim["prepared"] and project.claim["resources"] == complete
     for call in install.call_args_list:
         assert call.args == (False, cloud_stack.SEED, "stack") and call.kwargs["preserve"]
+        assert call.kwargs["detached"]
     complete["services"]["postgres"]["id"] = "replacement"
     with pytest.raises(CloudRefused, match="RESOURCE_CHANGED"):
         resources.check_continuity(partial, complete)
