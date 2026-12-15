@@ -3,7 +3,7 @@
 
     ./dev review MCB-6
 
-It finds the issue file under `DEV_SPECS_DIR/issues/` (by `MCB-<n>`, or by the `Linear: OVE-<n>`
+It finds the issue file under `DEV_SPECS_DIR/issues/` (by MCB-n, GH-n or its historical OVE-n
 line it carries), the ledger by `DEV_LEDGER_DIR` (default: the nearest folder `.ledger` above the
 repository) and the side by `DEV_AGENT` (`claude` or `codex`). It writes into
 `<ledger>/<side>/build/<issue>/` one brief for each review of the round: `brief-clean-code.md`,
@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REVIEWS = ("clean-code", "completeness", "testing")
 SIDES = ("claude", "codex")
 MOST_ROUNDS = 3
-ISSUE_ID = re.compile(r"^(MCB|OVE)-[0-9]+$")
+ISSUE_ID = re.compile(r"^(MCB|GH|OVE)-[0-9]+$")
 SECTION_LINK = re.compile(r"\]\((?P<file>(?:\.\./)+mc/(?P<key>[^)#]+)\.md)#(?P<anchor>[^)]+)\)")
 ANCHOR = re.compile(r'^<a id="(?P<id>[^"]+)"></a>\s*$')
 HEADING = re.compile(r"^(?P<marks>#{1,6}) ")
@@ -43,7 +43,7 @@ FINDING = re.compile(r"^(?P<n>[0-9]+)\. ", re.MULTILINE)
 # <reason>`; an `issue` without its id is no disposition (A9 step 5). While the commit waits (as in
 # MCB-6, held by entry 28), "patched" may name the working tree instead of a commit.
 DISPOSITION = re.compile(
-    r"^- (?P<id>[a-z-]+-[0-9]+-[0-9]+): (?P<kind>patched|issue (?:MCB|OVE)-[0-9]+|declined)\b",
+    r"^- (?P<id>[a-z-]+-[0-9]+-[0-9]+): (?P<kind>patched|issue (?:MCB|GH|OVE)-[0-9]+|declined)\b",
     re.MULTILINE,
 )
 
@@ -98,6 +98,7 @@ class Issue:
     linear: str | None
     path: Path
     text: str
+    github: str | None = None
 
 
 def read_settings() -> tuple[Path, Path, str]:
@@ -129,9 +130,11 @@ def find_issue(specs: Path, wanted: str) -> Issue:
         own = name.split("-", 2)[:2]
         issue_id = "-".join(own) if len(own) == 2 and own[0] == "MCB" else None
         linear = re.search(r"^Linear: (OVE-[0-9]+)\s*$", text, re.MULTILINE)
-        ids = {issue_id, linear.group(1) if linear else None}
+        github = re.search(r"^GitHub: (GH-[0-9]+)\s*$", text, re.MULTILINE)
+        tracker = github.group(1) if github else None
+        ids = {issue_id, tracker, linear.group(1) if linear else None}
         if wanted in ids and issue_id:
-            return Issue(issue_id, linear.group(1) if linear else None, path, text)
+            return Issue(issue_id, linear.group(1) if linear else None, path, text, tracker)
     raise ReviewError(f"no issue file {wanted} under {specs / 'issues'}")
 
 
@@ -189,7 +192,7 @@ def find_commits(issue: Issue) -> list[str]:
     log = run_git("log", "--reverse", f"--format=%H%x1f{refs}")
     if log is None:
         raise ReviewError("git log failed: run ./dev review in a clone of the repository")
-    names = {issue.id} | ({issue.linear} if issue.linear else set())
+    names = {name for name in (issue.id, issue.github, issue.linear) if name}
     commits = []
     for line in log.splitlines():
         commit, _, refs = line.partition("\x1f")
@@ -329,7 +332,7 @@ def write_brief(
 def review(wanted: str) -> int:
     try:
         if not ISSUE_ID.match(wanted):
-            raise ReviewError(f"{wanted!r} is not an issue id such as MCB-6 or OVE-249")
+            raise ReviewError(f"{wanted!r} is not an issue id such as MCB-6 or GH-194")
         specs, ledger, side = read_settings()
         issue = find_issue(specs, wanted)
         sections = read_sections(issue)

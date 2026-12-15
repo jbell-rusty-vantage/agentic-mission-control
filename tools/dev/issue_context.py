@@ -18,9 +18,13 @@ def section(text: str, name: str) -> str:
 
 def briefing(specs: Path, wanted: str) -> str:
     issue = find_issue(specs, wanted)
-    lines = [
-        issue.text.splitlines()[0],
-        str(issue.path),
+    lines = [issue.text.splitlines()[0], str(issue.path)]
+    if issue.github:
+        number = issue.github.removeprefix("GH-")
+        lines.append(
+            f"{issue.github} https://github.com/jbell-rusty-vantage/belllabs-design/issues/{number}"
+        )
+    lines += [
         section(issue.text, "Goal"),
         "Acceptance",
         section(issue.text, "Done when") or "See issue for acceptance.",
@@ -64,7 +68,7 @@ def main(wanted: str) -> int:
     directory = os.environ.get("DEV_SPECS_DIR")
     if not directory:
         print(
-            "dev: set DEV_SPECS_DIR to the specifications checkout's interviews/specs",
+            "dev: set DEV_SPECS_DIR to the specifications checkout's shared/interviews/specs",
             file=sys.stderr,
         )
         return 2

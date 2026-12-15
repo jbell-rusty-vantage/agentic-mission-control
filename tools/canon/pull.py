@@ -3,9 +3,9 @@
     ./dev canon pull [--root <repository>]
 
 The one way the canon reaches a repository. It reads `DEV_CANON_DIR`, the folder
-`interviews/sessions/FV-S1/synthesis/canon` of the research workspace, a Git working tree. From
+`platform/mission-control/interviews/sessions/FV-S1/synthesis/canon` in the design checkout. From
 one commit of it, it copies the ten canon files into `canon/` byte for byte, makes
-`canon/cards.yaml` from the cards of `interviews/features/mc/` and `canon/retired.yaml` from
+`canon/cards.yaml` from the cards of `shared/interviews/features/mc/` and `canon/retired.yaml` from
 section 4 of the naming conventions, writes `canon/SOURCE.toml`, then writes again what is
 derived from `canon/` alone (the machine tables, `feature_keys.py`, `retired-names.toml`), stages
 exactly what it wrote and prints the commit message. It refuses a staged index, an uncommitted
@@ -117,10 +117,17 @@ def refuse_staged_index(root: Path) -> None:
         raise Refusal(["canon pull: the index holds staged changes; a pull is a commit of its own"])
 
 
+def input_paths(canon_rel: str) -> tuple[str, str]:
+    """Select one layout from the requested canon. Never mix old and new sources."""
+    if canon_rel.startswith("platform/mission-control/"):
+        return f"shared/{CARDS}", f"platform/mission-control/{NAMING}"
+    return CARDS, NAMING
+
+
 def refuse_uncommitted(workspace: Path, canon_rel: str) -> None:
     """A3 step 3: the files copied are the files of one commit."""
     done = run_git(workspace, "status", "--porcelain", "--untracked-files=all", "--",
-                   canon_rel, CARDS, NAMING)  # fmt: skip
+                   canon_rel, *input_paths(canon_rel))  # fmt: skip
     if done.returncode != 0:
         what = join_lines(done.stderr)
         raise PullError(f"canon pull: git status failed in the research workspace: {what}")
@@ -182,9 +189,11 @@ def find_spelling_notes(folder: Path, canon_rel: str) -> list[str]:
     return notes
 
 
-def read_cards(workspace: Path) -> dict[str, str]:
-    """Every card of the workspace's `interviews/features/mc/`, path -> text, by path."""
-    folder = workspace / CARDS
+def read_cards(workspace: Path, cards_rel: str) -> dict[str, str]:
+    """Keep the logical card paths in cards.yaml independent of the workspace layout."""
+    folder = workspace / cards_rel
+    if not any(folder.glob("*.md")):
+        raise Refusal([f"canon pull: {cards_rel}: no cards in the research workspace"])
     return {
         f"{CARDS}/{path.name}": path.read_text(encoding="utf-8")
         for path in sorted(folder.glob("*.md"))
@@ -204,17 +213,18 @@ def make_folder(
         raise Refusal([f"canon pull: {canon_rel}/{name}: {where}" for name in missing])
     for name in COPIED:
         shutil.copyfile(canon_dir / name, folder / name)
-    card_texts = read_cards(workspace)
+    cards_rel, naming_rel = input_paths(canon_rel)
+    card_texts = read_cards(workspace, cards_rel)
     broken = cards.check_cards(card_texts)
     if broken:
         raise Refusal(broken)
     write_text(folder / "cards.yaml", cards.make_cards_yaml(card_texts))
-    naming = workspace / NAMING
+    naming = workspace / naming_rel
     if not naming.is_file():
-        raise Refusal([f"canon pull: {NAMING}: missing in the research workspace"])
+        raise Refusal([f"canon pull: {naming_rel}: missing in the research workspace"])
     write_text(
         folder / "retired.yaml",
-        retired.make_retired_yaml(naming.read_text(encoding="utf-8"), NAMING),
+        retired.make_retired_yaml(naming.read_text(encoding="utf-8"), naming_rel),
     )
     hashes = {name: hash_file(folder / name) for name in FILES}
     write_text(folder / RECORD, make_record(commit, date, hashes))

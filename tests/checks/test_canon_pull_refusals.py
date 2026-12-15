@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -76,12 +77,14 @@ def make_fixture(folder: Path) -> tuple[Path, Path]:
     return workspace, tree
 
 
-def run_pull(workspace: Path, tree: Path) -> subprocess.CompletedProcess[str]:
+def run_pull(
+    workspace: Path, tree: Path, canon: str = CANON_IN_WORKSPACE
+) -> subprocess.CompletedProcess[str]:
     """`./dev canon pull --root <tree>`, through its shim, with DEV_CANON_DIR the workspace's."""
     shim = ["sh", "./dev"] if shutil.which("sh") else ["pwsh", "-NoProfile", "-File", "dev.ps1"]
     return subprocess.run(
         [*shim, "canon", "pull", "--root", str(tree)],
-        cwd=ROOT, env=make_env(workspace / CANON_IN_WORKSPACE),
+        cwd=ROOT, env=make_env(workspace / canon),
         capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
     )  # fmt: skip
 
@@ -156,3 +159,53 @@ def test_a_generator_refusal_restores_canon_and_the_derived_files(tmp_path: Path
     assert read_bytes(tree) == before
     assert run_git(tree, "diff", "--cached", "--name-only") == ""
     assert run_git(tree, "status", "--porcelain", "--untracked-files=all") == f"M {MACHINES_TOML}"
+
+
+def test_split_design_inputs_and_provenance(tmp_path: Path) -> None:
+    workspace, tree = make_fixture(tmp_path)
+    mc = workspace / "platform/mission-control/interviews"
+    shared = workspace / "shared/interviews"
+    mc.mkdir(parents=True)
+    shared.mkdir(parents=True)
+    (workspace / "interviews/sessions").rename(mc / "sessions")
+    (workspace / "interviews/features").rename(shared / "features")
+    run_git(workspace, "add", "--all")
+    run_git(workspace, "commit", "--quiet", "--message", "split design files by owner")
+
+    canon = f"platform/mission-control/{CANON_IN_WORKSPACE}"
+    before = read_bytes(tree)
+    for path in [
+        shared / "features/mc/mc.sandbox-lab.md",
+        mc / "sessions/FV-S1/synthesis/NAMING.md",
+    ]:
+        original = path.read_bytes()
+        path.write_bytes(original + b"dirty")
+        done = run_pull(workspace, tree, canon)
+        assert done.returncode == 1, done.stdout + done.stderr
+        assert path.relative_to(workspace).as_posix() in done.stdout
+        assert read_bytes(tree) == before
+        path.write_bytes(original)
+
+    done = run_pull(workspace, tree, canon)
+    assert done.returncode == 0, done.stdout + done.stderr
+    cards = (tree / "canon/cards.yaml").read_text(encoding="utf-8")
+    assert "path: interviews/features/mc/mc.sandbox-lab.md" in cards
+    record = (tree / "canon/SOURCE.toml").read_text(encoding="utf-8")
+    assert run_git(workspace, "rev-parse", "HEAD") in record
+
+    source = DATA / "specs-workspace"
+    shutil.copytree(source / "specs", shared / "specs")
+    shutil.copyfile(source / "sessions/FV-S1/ANSWERS.md", mc / "sessions/FV-S1/ANSWERS.md")
+    env = make_env() | {"DEV_SPECS_DIR": str(shared / "specs")}
+    for ident, location in [("FV-D130", mc / "sessions"), ("R-02-15", shared / "specs")]:
+        done = subprocess.run(
+            [sys.executable, "tools/canon/why.py", ident],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert location.relative_to(workspace).as_posix() in done.stdout

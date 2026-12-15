@@ -6,7 +6,7 @@
     ./dev docs --snapshot   write `.generated/registry.json` and nothing else (CI's `check` job)
 
 It writes, in the root (the repository unless `--root` names another tree, as 00's walks do):
-the directives block of `AGENTS.md` from `directives.toml` (A7, rule 4); `docs/CODE-MAP.md` from
+the block of `docs/OPERATING.md` from `directives.toml` (A7, rule 4); `docs/CODE-MAP.md` from
 `.sdlc/modules.json`, while neither waits (5.2); from the files of `canon/`, 00's three generators'
 files (`feature_keys.py`, `retired-names.toml`, `tests/tables/machines/`); the skill's entries,
 `skills/mission-control/entries.json`, from the registry (01's `skill_entries`); the index of
@@ -37,7 +37,7 @@ PROVENANCE = "docs/provenance.md"
 sys.path.append(str(ENFORCERS))  # after the standard library: see tools/quality/_launch.py
 from _enforcer import Context, EnforcerError, enforcer_command  # noqa: E402
 from _tree import Tree  # noqa: E402
-from directives import BEGIN, END, TABLE, check_keys, parse_rows, render_guide  # noqa: E402
+from directives import BEGIN, END, GUIDE, TABLE, check_keys, parse_rows, render_guide  # noqa: E402
 from documents import CODE_MAP, MODULES, read_modules, render_code_map  # noqa: E402
 
 
@@ -71,10 +71,10 @@ def write_guide(root: Path) -> bool:
     rows, refused = check_keys(parse_rows((root / TABLE).read_text(encoding="utf-8"), TABLE))
     if refused:
         raise EnforcerError(f"{TABLE}: " + "; ".join(v.message for v in refused))
-    guide = root / "AGENTS.md"
+    guide = root / GUIDE
     lines = guide.read_text(encoding="utf-8").splitlines()
     if BEGIN not in lines or END not in lines or lines.index(BEGIN) > lines.index(END):
-        raise EnforcerError(f"AGENTS.md has no block between {BEGIN} and {END}")
+        raise EnforcerError(f"{GUIDE} has no block between {BEGIN} and {END}")
     start, end = lines.index(BEGIN), lines.index(END)
     lines[start + 1 : end] = render_guide(rows)
     guide.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
@@ -111,7 +111,7 @@ def docs(check: bool, snapshot_only: bool, root: Path = ROOT) -> int:
         written: list[str] = []
         try:
             if write_guide(root):
-                written.append("AGENTS.md (the directives block)")
+                written.append(f"{GUIDE} (the directives block)")
             if write_code_map(root):
                 written.append(CODE_MAP)
         except EnforcerError as error:

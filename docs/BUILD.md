@@ -14,19 +14,21 @@ built (the stack, a mission, its evidence) is in [the feature maps](../features/
 ## Where things are
 
 Paths are from the BellLabs workspace root, `D:\dev\BellLabs` on the owner's machine. `<specs>` is the
-specifications checkout the build reads, `.worktrees/MCB-23-record` since December 8, 2026: it holds the
-stage-graph sessions and the canon that `canon/SOURCE.toml` pins. The older clone
+current design checkout, `belllabs-design`. Point `DEV_SPECS_DIR` at its `shared/interviews/specs` directory.
+For workspace and client work open [the feature reviews](../../../belllabs-design/platform/mission-control/BUILD.md).
+For the integration contract use [the KS specification](../../../belllabs-design/platform/knowledge-services/SPEC.md).
+Verify the canon against `canon/SOURCE.toml` before changing pins. The older clone
 `platform/ai-engineer-research-2026-11-02/schema-units` serves the schema units workspace, has its own local
 history and is behind; never point `DEV_SPECS_DIR` or `DEV_CANON_DIR` at it, since a canon pull from it
 would take the canon back.
 
 | What | Where | Session variable |
 | --- | --- | --- |
-| Why it is built: the overview and ambition, read before a first issue | `<specs>/interviews/specs/OVERVIEW-AND-AMBITION.md` | under `DEV_SPECS_DIR` |
-| The prompt that starts a build session | `<specs>/interviews/specs/issues/STARTER-PROMPTS.md` | under `DEV_SPECS_DIR` |
-| The issues, in their order, and the page a session starts from | `<specs>/interviews/specs/issues/README.md` | under `DEV_SPECS_DIR` |
-| The specifications of the spine, 00 to 07 | `<specs>/interviews/specs/mc/<key>.md` | `DEV_SPECS_DIR` is the folder `specs` |
-| The owner's answers, decisions `FV-D<n>` and statements `ST-<n>` | `<specs>/interviews/sessions/FV-S1/ANSWERS.md` | under `DEV_CANON_DIR` |
+| Why it is built: the overview and ambition, read before a first issue | `<specs>/shared/interviews/specs/OVERVIEW-AND-AMBITION.md` | under `DEV_SPECS_DIR` |
+| The prompt that starts a build session | `<specs>/shared/interviews/specs/issues/STARTER-PROMPTS.md` | under `DEV_SPECS_DIR` |
+| The issues, in their order, and the page a session starts from | `<specs>/shared/interviews/specs/issues/README.md` | under `DEV_SPECS_DIR` |
+| The specifications of the spine, 00 to 07 | `<specs>/shared/interviews/specs/mc/<key>.md` | `DEV_SPECS_DIR` is the folder `specs` |
+| The owner's answers, decisions `FV-D<n>` and statements `ST-<n>` | `<specs>/platform/mission-control/interviews/sessions/FV-S1/ANSWERS.md` | `DEV_CANON_DIR` points to `<specs>/platform/mission-control/interviews/sessions/FV-S1/synthesis/canon` |
 | The ledger: each tool's state and handoffs | `.ledger/claude/build/`, `.ledger/codex/build/` | `DEV_LEDGER_DIR` is `.ledger` |
 | The readiness probe for outside services | `_local-launchers/readiness.py` | none |
 | Keys | `.secrets/` and this repository's `.env`. Never printed, never committed | none |
@@ -58,7 +60,7 @@ Full acceptance runs nightly and on release candidates. Before a step gate, push
    Follow the [house style](CODE-STYLE.md) for new and rewritten code.
 5. **At each major commit**: three reviews by agents that did not write the change (clean code, completeness,
    testing), the documents updated, a handoff written (FV-D148, FV-D172).
-6. **Commits** end with `Refs: MCB-<n>` (or the issue's `OVE-<n>`) and `Decisions:` with the ids behind the
+6. **Commits** end with `Refs: MCB-<n>` (or the issue's `GH-<n>`) and `Decisions:` with the ids behind the
    change, in one trailer block. Push `main` after each closed issue. Never push with force. Deploying, pushing
    a tag and writing to a remote database are the owner's. Every trailer, `Second-pass: skip` and
    `Co-Authored-By:` among them, goes in that one final block with no blank line inside it; `./dev check

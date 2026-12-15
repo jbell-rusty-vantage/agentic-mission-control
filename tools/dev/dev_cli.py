@@ -19,7 +19,7 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev docs [--check] [--snapshot]    the generated documents, and the registry's snapshot
   ./dev disposable up|status|proof|down  isolated scripted recovery in a dedicated clone
   ./dev sdk-fixture serve|seed|submit|approve-start|verify|compare  exercise the research catalog
-  ./dev context MCB-N                  an issue's goal, acceptance and governing answers
+  ./dev context GH-N|MCB-N             a mapped issue's goal, acceptance and governing answers
   ./dev aieng profile|temporal|db|artifact  AI Engineer's cloud targets, read-only
   ./dev up [--fresh] [--seed DIR] | down
                                        the local stack (deployments/local/compose.yaml), installed;
@@ -408,14 +408,14 @@ def main() -> int:
     )
     p_accept.add_argument("key", help="all, or one of: " + ", ".join(keys))
     context = sub.add_parser("context", help="read an issue, its acceptance and governing answers")
-    context.add_argument("issue", help="MCB-n or OVE-n, from DEV_SPECS_DIR")
+    context.add_argument("issue", help="GH-n, MCB-n or a historical OVE-n from DEV_SPECS_DIR")
     sub.add_parser("aieng", help="inspect the AI Engineer cloud profile", add_help=False)
     p_review = sub.add_parser(
         "review",
         help="write the review briefs of a major commit into the ledger (A9, step 2)",
         description="Example: ./dev review MCB-6   (needs DEV_SPECS_DIR and DEV_AGENT)",
     )
-    p_review.add_argument("issue", help="the issue: MCB-<n> or OVE-<n>")
+    p_review.add_argument("issue", help="GH-n, MCB-n or a historical OVE-n")
     p_docs = sub.add_parser(
         "docs",
         help="write the generated documents and the registry's snapshot",

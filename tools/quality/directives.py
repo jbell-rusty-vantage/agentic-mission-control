@@ -11,7 +11,7 @@ Six rules, A7's:
 - `waived`: a row `waived` has a decision id, `FV-D<n>` or `SD-<n>`, in `waiver`; `paths` is never
   empty; no directive of the table at the base is missing from it.
 - `guide`: the lines between `<!-- directives:begin -->` and `<!-- directives:end -->` of
-  `AGENTS.md` are the table `render_guide` makes from the rows, in their order.
+  `docs/OPERATING.md` are the table `render_guide` makes from the rows, in their order.
 - `count`: the unenforced rows are as many as `tools/quality/directives-baseline.json` says; the
   baseline is not above the base's but by the unenforced rows of ids the base lacks.
 - `touched`: an added or edited path (a deletion is not a touch) that an unenforced row's `paths`
@@ -39,7 +39,7 @@ from _tree import Tree
 ENFORCER = "directives"
 RULES = ("keys", "enforced", "waived", "guide", "count", "touched")
 TABLE = "directives.toml"
-GUIDE = "AGENTS.md"
+GUIDE = "docs/OPERATING.md"
 BASELINE = "tools/quality/directives-baseline.json"
 BEGIN = "<!-- directives:begin -->"
 END = "<!-- directives:end -->"
@@ -159,7 +159,7 @@ def check_waived(rows: list[Row], base_rows: list[Row]) -> Iterator[Violation]:
 
 def render_guide(rows: list[Row]) -> list[str]:
     """The table of the guide block (A7, rule 4), one line each: what `./dev docs` writes between
-    the two markers of AGENTS.md."""
+    the two markers of docs/OPERATING.md."""
 
     def cell(text: str) -> str:
         return text.replace("|", "\\|").replace("\n", " ")

@@ -63,8 +63,8 @@ answered is an assumption with its risk; what belongs to another sitting goes to
 1. Fold each decision into the document that carries it: the specification's section, its
    `BUILD-QUESTIONS.md` entry ("Answered by John, <date>"), an issue file under
    `interviews/specs/issues/`; link it in **Folded**.
-2. Linear (team `OVE`): publish or sync an issue a decision creates or changes with
-   `interviews/specs/tools/issues_to_linear.py --publish` or `--sync --issue MCB-<n>`.
+2. GitHub Issues (private belllabs-design): publish or sync an issue a decision creates or changes with
+   `shared/interviews/specs/tools/issues_to_github.py --publish --issue MCB-<n>` or `--sync --issue MCB-<n>`.
 3. Commit the specifications repository with `Decisions:` naming every id, and push `main`.
 
 **Done when:** every row has both **Becomes** and **Folded**, or the final message names which rows

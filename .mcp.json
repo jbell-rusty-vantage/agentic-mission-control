@@ -1,9 +1,5 @@
 {
   "mcpServers": {
-    "linear": {
-      "type": "http",
-      "url": "https://mcp.linear.app/mcp"
-    },
     "langchain-docs": {
       "type": "http",
       "url": "https://docs.langchain.com/mcp"

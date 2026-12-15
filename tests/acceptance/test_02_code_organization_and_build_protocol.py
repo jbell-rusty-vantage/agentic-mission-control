@@ -1151,7 +1151,7 @@ def test_ac_9_a_change_touches_the_paths_of_an_unenforced_directive(clone: Clone
         (clone.path / BASELINE).write_text(lowered, encoding="utf-8", newline="\n")
         written = clone.dev("docs")
         assert written.returncode == 0, written.stdout + written.stderr
-        clone.run_git("add", DIRECTIVES, BASELINE, "AGENTS.md")
+        clone.run_git("add", DIRECTIVES, BASELINE, "docs/OPERATING.md")
         message = f"walk: waive {row['id']}\n\nRefs: MCB-6\n"
         committed = clone.run("git", "commit", "--message", message)
         assert committed.returncode == 0, committed.stdout + committed.stderr
@@ -1169,17 +1169,18 @@ def test_ac_9_a_change_touches_the_paths_of_an_unenforced_directive(clone: Clone
     table = (clone.path / DIRECTIVES).read_text(encoding="utf-8")
     rows, refused = check_keys(parse_rows(table, DIRECTIVES))
     assert not refused
-    guide = (clone.path / "AGENTS.md").read_text(encoding="utf-8")
+    guide = (clone.path / "docs/OPERATING.md").read_text(encoding="utf-8")
     assert read_block(guide) == render_guide(rows)
     try:
         marker = "| --- | --- | --- | --- | --- |\n"
         assert guide.count(marker) == 1
         changed = guide.replace(marker, marker.replace("| ---", "| -=-", 1))
-        (clone.path / "AGENTS.md").write_text(changed, encoding="utf-8", newline="\n")
+        (clone.path / "docs/OPERATING.md").write_text(changed, encoding="utf-8", newline="\n")
         broken = clone.dev("check", "directives")
         assert broken.returncode == 1, broken.stdout + broken.stderr
         lines = broken.stdout.splitlines()
-        assert any(t.startswith("directives.guide: AGENTS.md: ") for t in lines), broken.stdout
+        prefix = "directives.guide: docs/OPERATING.md: "
+        assert any(t.startswith(prefix) for t in lines), broken.stdout
     finally:
         reset_clone(clone)
 

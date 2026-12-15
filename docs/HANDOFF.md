@@ -202,7 +202,7 @@ same candidate. The independent review accepted the header correction and found 
 The approved Step 1 disposition covers 154 historical directive/path matches on 141 unchanged blobs.
 OVE-264 retains the eight obligations at their owning steps. MCB-14 takes the tagged release as its
 comparison base for Step 2. [Step 1 issue](https://linear.app/overtonbell/issue/OVE-250) ·
-[Directive obligations](https://linear.app/overtonbell/issue/OVE-264) · [Step 2 issue](https://linear.app/overtonbell/issue/OVE-257)
+[Directive obligations](https://github.com/jbell-rusty-vantage/belllabs-design/issues/141) · [Step 2 issue](https://linear.app/overtonbell/issue/OVE-257)
 
 ## MCB-13 · Recover interrupted work and read its record
 
