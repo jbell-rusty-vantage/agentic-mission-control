@@ -1,0 +1,20 @@
+# OpenAI's GPT-6.2 Sol, the Frontier Labs mission's main agents (John, 2026-12-14). GET /v1/models
+# and GET /v1/models/gpt-6.2-sol on 2026-12-14 list it but report no limits or features; the
+# developer docs page developers.openai.com/api/docs/models/gpt-6.2-sol, read on 2026-12-14, gives
+# maximum input tokens 922000 (context window 1050000), function calling, structured outputs, image
+# input and reasoning tokens, and tool calling through the Responses API. The key names the secret
+# `openai_api_key` of the secret store (10, MCB-28; 08 R-08-34); never a value.
+ref: model:gpt-6-2-sol@1
+body:
+  kind: vendor
+  vendor: openai
+  api: responses
+  model: gpt-6.2-sol
+  family: gpt-6
+  key: openai_api_key
+  max_input_tokens: 922000
+  features:
+    tool_calling: native
+    structured_output: native
+    image_inputs: native
+    reasoning_output: native

@@ -1,0 +1,18 @@
+# Anthropic's Haiku 5.5 (John, 2026-12-14: a Frontier Labs mission model), read from
+# GET /v1/models/claude-haiku-5-5 on 2026-12-14 (max_input_tokens 1000000; capabilities
+# structured_outputs, image_input, thinking (adaptive) and async_tools; it names no plain tool-use
+# capability, so tool_calling is native as for every Claude model's Messages API tools). The key
+# names the secret `anthropic_api_key` of the secret store (10, MCB-28; 08 R-08-34); never a value.
+ref: model:claude-haiku-5-5@1
+body:
+  kind: vendor
+  vendor: anthropic
+  model: claude-haiku-5-5
+  family: claude-haiku
+  key: anthropic_api_key
+  max_input_tokens: 1000000
+  features:
+    tool_calling: native
+    structured_output: native
+    image_inputs: native
+    reasoning_output: native

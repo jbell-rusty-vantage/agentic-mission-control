@@ -2,7 +2,7 @@
 servers Mission Control's agents use, each pinned to an exact upstream commit or recorded probe, put
 through the catalog API so that one command can always ingest it again.
 
-Contents (3.0.0, John, 2026-12-14; earlier sets FV-D264 2026-12-08 and FV-D265 2026-12-09):
+Contents (3.1.0, John, 2026-12-14; earlier sets FV-D264 2026-12-08 and FV-D265 2026-12-09):
 every Tavily skill and the Tavily MCP server; Firecrawl's 13 core skills, its four research
 workflows and the Firecrawl MCP server; Vercel's agent-browser skill; every Knowledge Services skill
 of its skill catalog, as `catalog_import source=knowledge_services` makes them; vendor models, the
@@ -56,7 +56,7 @@ SKILL_VERSION = "1"
 NL = chr(10)
 
 # The seed's own version: a changed set of items is a new seed version (pins.json `seed`).
-SEED_VERSION = "3.0.0"
+SEED_VERSION = "3.1.0"
 
 # Import sources the seed holds a pinned copy of, in the format `catalog_import` reads
 # (adapters/local/import_sources.py). Each skill becomes `skill:<id>@<version>` with
@@ -183,6 +183,13 @@ SEED_RECORD = {
             "change": "the Firecrawl MCP server again; every Knowledge Services skill as "
             "catalog_import makes it; a seed version; MCP servers put with their recorded "
             "definitions; provision admits and retires nothing unless asked",
+        },
+        {
+            "version": "3.1.0",
+            "date": "2026-12-14",
+            "refs": "John, 2026-12-14 (Frontier Labs mission models)",
+            "change": "models gpt-6-2-sol@1 (main agents), gpt-6-1-terra@1 (subagents) and "
+            "claude-haiku-5-5@1",
         },
     ],
     "not_items": {
@@ -648,6 +655,7 @@ def provision(
     pins = json.loads(PINS.read_bytes())["items"]
     caller = owner.call("reads", "catalog_orient", {})["caller"]
     routes: dict[str, str] = {}
+    imported: dict[str, bool] = {}
     for name in IMPORTS:
         items = [read_item_file(d) for _, d in import_documents(name)]
         wanted = {str(item.ref): str(item.hash) for item in items}
@@ -661,12 +669,13 @@ def provision(
             )
             refused = [line for line in reply["lines"] if line["outcome"] == "refused"]
             require(not refused, f"catalog_import refused {refused}")
+            imported |= {line["ref"]: line["outcome"] == "put" for line in reply["lines"]}
         routes |= dict.fromkeys(wanted, route)
     rows = []
     for path, data in documents():
         file = item_of(path, data)
         route = routes.get(file.ref, "catalog_put")
-        created = None
+        created = imported.get(file.ref)
         if not route.startswith("catalog_import"):
             document = put_document(path, data).decode("utf-8")
             reply = owner.call("acts", "catalog_put", {"document": document}, key=file.ref)

@@ -65,11 +65,11 @@ Take a stage that names `agent_profile`, `harness_profile` and `environment.capa
 
 | Part | Where | Pinned by |
 | --- | --- | --- |
-| Seed version and history, what is not an item | `pins.json` `seed` | `SEED_VERSION` (3.0.0, 2026-12-14) |
+| Seed version and history, what is not an item | `pins.json` `seed` | `SEED_VERSION` (3.1.0, 2026-12-14) |
 | Upstream skills: all 6 Tavily, Firecrawl's 13 core and 4 research workflows, Vercel agent-browser, KS research and verification as vendored on 2026-12-09 | `skills/<source>/<skill>` and `LICENSE` | `pins.json` `sources` (repository, commit, licence) and each row's URL and item hash |
 | Knowledge Services: all 11 skills of its skill catalog, exactly as `catalog_import source=knowledge_services` makes them (`skill:<id>@<manifest version>`, collection `knowledge-services`) | `import/knowledge_services/` (`manifest.json` and skill folders) | `pins.json` `imports` (commit 05ce570, skill catalog v2, knowledge-db-contract 2.6.0) |
 | MCP servers `mcp_server:tavily@2` (5 tools) and `mcp_server:firecrawl@2` (8 tools given to a session, 38 pinned) | `items/mcp_server`, `served/*.json` (recorded `tools/list`, 2026-12-08) | item hash and definitions hash |
-| Models, the two sandbox recipes, hook, instruction part, deep-research agent profiles, human-in-the-loop workflow profile | `items/<kind>/` | item hash, and the recipe's image digest and download hashes |
+| Models (Claude Opus, Sonnet and Haiku 5.5; GPT-6.2 Astra and Sol; GPT-6.1 Terra), the two sandbox recipes, hook, instruction part, deep-research agent profiles, human-in-the-loop workflow profile | `items/<kind>/` | item hash, and the recipe's image digest and download hashes |
 | Deep Agents and LangChain middlewares | `pins.json` `provider_components` | `provider:deep_agents@0.7.43` (they are the provider's, not items) |
 
 `.gitattributes` keeps the folder byte-exact, because an item's hash is computed from its bytes.
