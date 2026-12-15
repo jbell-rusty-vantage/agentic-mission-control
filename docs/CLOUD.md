@@ -74,11 +74,15 @@ This stops before the decision. Inspect the sealed plan and spend controls with 
 
 ## Recovery and evidence
 
-Run `./belllabs-design/belllabs down` from the common parent when done. Include `--profile live` for that profile. It stops only the task's services and keeps volumes. Use `up ai-engineer` again with the same options and roots to resume, renew the scoped author and recheck bindings. Preserve the original files, container identities and profiles. If grants expire, ask the authorized operator to renew them. Never edit pinned files to extend an expiry or change a role.
+Run `./belllabs-design/belllabs down` from the common parent when done. Include `--profile live` for that profile. It stops only the task's services and keeps volumes. Repeating it is safe. MC uses SIGTERM on POSIX and a private per-role, per-launch stop file on Windows. Both let Uvicorn drain before the containers stop. A missing identity or timeout raises a refusal. Inspect the original role and its private log instead of killing a process by port.
+
+Use `up ai-engineer` again with the same options and roots to resume, renew the 30-minute scoped author and recheck bindings. The lab sets `DEV_MC_RESTART_POLICY=no` so a daemon restart cannot resume it implicitly. Startup checks loopback ports, expected images, mount destinations, network and volumes against the private project. Resume requires the recorded container and image IDs. An interrupted installer records partial resources when possible. Retry the same startup to complete that inventory without replacing existing containers. If interruption prevented an ownership record, stop and ask the operator to reconcile the resources. Never edit the record to adopt them.
+
+Preserve the original files, container identities and profiles. If other grants expire, ask the authorized operator to renew them. Never edit pinned files to extend an expiry or change a role.
 
 - `FRESH_CLONE_REQUIRED`, `INSTALLATION_CHANGED` or a foreign resource means stop and compare the task, project and checkout identities. Keep the original resources intact.
 - `BIND_REQUIRED`, `KS_*_DRIFT` or `KNOWLEDGE_BINDING_CHANGED` means check the aggregate release, independent descriptor pin, exact offers and issuer, then repeat the shared startup. Do not copy a returned digest into the expected pin.
 - A timeout after submission means retry the same command. Inspect `run_show` and `run_units` for a failed attempt. A failed terminal run requires investigation. Preserve the seal and custody data.
 - Keep process logs, environment files, Docker inspect output, credentials and full user outputs private. Export only the shared evidence command's allowlisted proof. Avoid direct stack lifecycle commands, `--fresh`, volume removal and project cleanup.
 
-For focused offline regression checks in the prepared MC checkout run `uv run --no-sync pytest -q tests/checks/test_cloud.py tests/checks/test_cloud_proxy.py`. The shared `verify` command is the cross-repository integration test. Agent entry points are [Codex](../.agents/skills/mc-cloud/SKILL.md) and [Claude Code](../.claude/skills/mc-cloud/SKILL.md).
+For focused offline regression checks in the prepared MC checkout run `uv run --no-sync pytest -q tests/checks/test_cloud.py tests/checks/test_cloud_proxy.py tests/checks/test_cloud_resources.py tests/checks/test_cloud_stop.py`. The shared `verify` command is the cross-repository integration test. Agent entry points are [Codex](../.agents/skills/mc-cloud/SKILL.md) and [Claude Code](../.claude/skills/mc-cloud/SKILL.md).

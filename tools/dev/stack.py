@@ -597,8 +597,27 @@ def find_process_ids(process: str) -> list[int]:
     return sorted(found | {pid for pid, parent in children.items() if parent in found})
 
 
-def stop_process(process: str) -> None:
-    pids = set(find_process_ids(process))
+def _control_options(process: str, control: Path | None) -> list[str]:
+    """Give one Windows lab role a fresh stop marker, without a network control endpoint."""
+    if control is None:
+        return []
+    nonce = uuid.uuid4().hex
+    write_private(control / f"{process}.instance", nonce)
+    return ["-X", f"mc_dev_stop={nonce}"]
+
+
+def _request_drain(process: str, control: Path) -> None:
+    instance = control / f"{process}.instance"
+    if instance.is_symlink() or not instance.is_file():
+        raise StackError(f"{process} has no private shutdown identity")
+    try:
+        nonce = uuid.UUID(hex=instance.read_text(encoding="ascii")).hex
+    except ValueError as error:
+        raise StackError(f"{process} shutdown identity changed") from error
+    write_private(control / f"{process}.{nonce}.stop", "stop\n")
+
+
+def _signal_processes(pids: set[int]) -> None:
     for pid in pids:
         try:
             if os.name == "nt":
@@ -609,7 +628,16 @@ def stop_process(process: str) -> None:
                 os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
+
+
+def stop_process(process: str, *, control: Path | None = None) -> None:
+    """Request a normal stop and wait for the original workers to leave."""
+    pids = set(find_process_ids(process))
     if pids:
+        if control is not None:
+            _request_drain(process, control)
+        else:
+            _signal_processes(pids)
         # SIGTERM requests shutdown. The old listener may still answer while requests drain.
         # A zombie no longer has the module argv and cannot own a listening socket.
         deadline = time.monotonic() + WAIT_SECONDS
@@ -639,7 +667,9 @@ def has_listener(bind: str) -> bool:
         return False
 
 
-def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) -> None:
+def start_process(
+    process: str, env: dict[str, str], overrides: dict[str, str], *, control: Path | None = None
+) -> None:
     module, bind_setting = PROCESSES[process]
     if not is_process_built(process):
         raise StackError(f"the process {process} ({module}) is not built yet: it is MCB-3's")
@@ -653,7 +683,8 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
     logs.mkdir(parents=True, exist_ok=True)
     with (logs / f"{process}.log").open("ab") as log:
         child = subprocess.Popen(
-            [sys.executable, "-X", "utf8", "-X", process_marker(find_tree()), "-m", module],
+            [sys.executable, "-X", "utf8", "-X", process_marker(find_tree()),
+             *_control_options(process, control), "-m", module],
             cwd=find_tree(), env=environment,
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
             creationflags=new_group if os.name == "nt" else 0,
@@ -896,7 +927,13 @@ def point_at_database(local_env: Path, env: dict[str, str], name: str, yes_remot
 
 
 def up(
-    fresh: bool, seed: Path | None = None, database: str | None = None, yes_remote: bool = False
+    fresh: bool,
+    seed: Path | None = None,
+    database: str | None = None,
+    yes_remote: bool = False,
+    *,
+    control: Path | None = None,
+    preserve: bool = False,
 ) -> int:
     tree = find_tree()
     folder = find_generated_folder(ROOT)
@@ -989,12 +1026,13 @@ def up(
         local_env, env, database or env.get(DATABASE_TARGET, STACK_DATABASE), yes_remote
     )
     own = target == STACK_DATABASE
-    compose("up", "--detach", "--wait", *(["postgres"] if own else []), "temporal-store",
+    retained = ("--no-recreate",) if preserve else ()
+    compose("up", "--detach", "--wait", *retained, *(["postgres"] if own else []), "temporal-store",
             "object-storage")  # fmt: skip
     if own:
         wait_for("postgres", is_postgres_answering)
     apply_temporal_schema()
-    compose("up", "--detach", "temporal")
+    compose("up", "--detach", *retained, "temporal")
     make_temporal_ready(env)
     if own:
         make_admin(env)
@@ -1008,12 +1046,12 @@ def up(
             "MC_EXIT_AUTHORITY_CERT_FILE": str(folder / EXIT_AUTHORITY_CERT),
         },
     )
-    start_exit(folder, env)
+    start_exit(folder, env, preserve=preserve)
     started = []
     for process in PROCESSES:
         if is_process_built(process):
-            stop_process(process)
-            start_process(process, env, seeded(process, seed))
+            stop_process(process, control=control)
+            start_process(process, env, seeded(process, seed), control=control)
             started.append(process)
     if not started:
         say("the four processes are MCB-3's and are not built yet: none started")
@@ -1116,13 +1154,20 @@ def write_exit_files(folder: Path, env: dict[str, str], overrides: dict[str, str
     )
 
 
-def start_exit(folder: Path, env: dict[str, str], overrides: dict[str, str] | None = None) -> None:
+def start_exit(
+    folder: Path,
+    env: dict[str, str],
+    overrides: dict[str, str] | None = None,
+    *,
+    preserve: bool = False,
+) -> None:
     """Build and start the exit; with `overrides` (`./dev restart exit --set`), for that start only,
     joined again to `mc-fixture` and every `mc-net-` network it served."""
     container = env["MC_SANDBOX_EXIT_CONTAINER"]
     joined = exit_networks(container)
     write_exit_files(folder, env, overrides or {})
-    compose("up", "--detach", "--build", "--force-recreate", "--wait", EXIT_SERVICE)
+    replacement = "--no-recreate" if preserve else "--force-recreate"
+    compose("up", "--detach", "--build", replacement, "--wait", EXIT_SERVICE)
     for network in joined:
         subprocess.run(
             ["docker", "network", "connect", "--alias", "mc-exit", network, container],
@@ -1204,7 +1249,7 @@ def mint_agent(
     return 0
 
 
-def restart(process: str, settings: list[str]) -> int:
+def restart(process: str, settings: list[str], *, control: Path | None = None) -> int:
     overrides = {}
     for item in settings:
         if "=" not in item:
@@ -1224,8 +1269,8 @@ def restart(process: str, settings: list[str]) -> int:
         start_exit(find_generated_folder(ROOT), read_env_file(local_env), overrides)
         say("exit is up and its health check answers inside its container")
         return 0
-    stop_process(process)
-    start_process(process, read_env_file(local_env), overrides)
+    stop_process(process, control=control)
+    start_process(process, read_env_file(local_env), overrides, control=control)
     say(f"{process} is up and its health check answers 200")
     return 0
 

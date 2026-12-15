@@ -9,7 +9,6 @@ import io
 import json
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -19,6 +18,15 @@ from uuid import UUID, uuid4
 import psycopg
 import yaml
 from tools.dev import stack
+from tools.dev.cloud_resources import (
+    SERVICES,
+    CloudRefused,
+    check_continuity,
+    check_services,
+    docker,
+    inspect_resources,
+    require,
+)
 
 from mission_control.adapters.local.provider_proxy import ProviderProxy
 from mission_control.bootstrap.install import choose_version
@@ -27,6 +35,8 @@ from mission_control_db_contract.install import read_held_version
 
 ROOT = stack.ROOT
 FOLDER = ROOT / "deployments/local/.generated"
+# Detached Windows sessions have no common console for sending a shutdown signal.
+CONTROL = FOLDER if os.name == "nt" else None
 SEED = ROOT / "tests/tables/compiler/fixtures/seed_f0"
 # Explicit agent rights for the launch and its evidence only. Approval stays person-only.
 AUTHOR = "cloud-author"
@@ -43,18 +53,7 @@ OPERATIONS = [
     "run_entries",
 ]
 ITEMS = ["transfer_profile:standard", "provider:deep_agents", "model:default"]
-SERVICES = {"postgres", "temporal-store", "temporal", "object-storage", "exit"}
 STACK_VERSION = "2.1.8"
-
-
-class CloudRefused(Exception):
-    """A safe, fixed refusal code for the cross-repo launcher."""
-
-
-def require(condition: object, code: str) -> None:
-    """Refuse on an unproven invariant without echoing untrusted input."""
-    if not condition:
-        raise CloudRefused(code)
 
 
 def write_json(path: Path, data: object) -> None:
@@ -116,19 +115,6 @@ def _proxy(task: dict[str, Any], configure: bool) -> dict[str, str]:
     return proxy
 
 
-def docker(*args: str) -> str:
-    """Run a bounded metadata query without streaming Docker diagnostics."""
-    done = subprocess.run(
-        ["docker", *args],
-        capture_output=True,
-        text=True,
-        timeout=25,
-        check=False,
-    )
-    require(done.returncode == 0, "DOCKER_UNAVAILABLE")
-    return done.stdout.strip()
-
-
 def _isolate(folder: Path, project: str) -> None:
     require(
         not os.environ.get("DOCKER_HOST")
@@ -166,6 +152,7 @@ def _isolate(folder: Path, project: str) -> None:
         DEV_LEDGER_DIR=str(folder),
         COMPOSE_PROJECT_NAME=project,
         COMPOSE_DISABLE_ENV_FILE="1",
+        DEV_MC_RESTART_POLICY="no",
         DEV_MC_EXIT_IMAGE=f"mission-control-exit:{project}",
         PYTHONUTF8="1",
     )
@@ -224,30 +211,7 @@ class CloudStack:
         marker = FOLDER / "cloud-project"
         if not self.record.exists():
             require(create and not FOLDER.exists(), "FRESH_CLONE_REQUIRED")
-            self.folder.mkdir(mode=0o700, exist_ok=True)
-            identifier = str(uuid4())
-            FOLDER.mkdir(mode=0o700)
-            stack.write_private(marker, identifier)
-            with (
-                contextlib.redirect_stdout(io.StringIO()),
-                contextlib.redirect_stderr(io.StringIO()),
-            ):
-                stack.write_generated_files(FOLDER, synthetic=True)
-            write_json(
-                self.record,
-                {
-                    "id": identifier,
-                    "root": str(ROOT),
-                    "state": str(state),
-                    "installation": _digest(FOLDER / "installation.yaml"),
-                    "ks": self.task["installationId"],
-                    "tenant": self.task["tenant"],
-                    "providerProfile": self.task.get("providerProfile"),
-                    "nativeProfile": self.task.get("nativeProfile"),
-                    "proxied": bool(self.proxy),
-                    "ksPort": self.task["ksPort"],
-                },
-            )
+            self._create_record(marker)
         for path in (
             self.record,
             FOLDER,
@@ -274,15 +238,44 @@ class CloudStack:
         self.seed = yaml.safe_load((FOLDER / "installation.yaml").read_bytes())
         require(self.seed["owner"]["subject"] == "cloud-reviewer", "SYNTHETIC_ONLY")
         self.env = read_env_file(FOLDER / "local.env")
-        if "containers" in self.claim:
-            require(_digest(FOLDER / "local.env") == self.claim["environment"], "SETTINGS_CHANGED")
+        require(_digest(FOLDER / "local.env") == self.claim["environment"], "SETTINGS_CHANGED")
         _guard_addresses(self.env, self.project)
         _isolate(self.folder, self.project)
         self._guard_project()
         self._guard_resources()
 
+    def _create_record(self, marker: Path) -> None:
+        self.folder.mkdir(mode=0o700, exist_ok=True)
+        identifier = str(uuid4())
+        FOLDER.mkdir(mode=0o700)
+        stack.write_private(marker, identifier)
+        with (
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            stack.write_generated_files(FOLDER, synthetic=True)
+        write_json(
+            self.record,
+            {
+                "id": identifier,
+                "root": str(ROOT),
+                "state": str(self.state),
+                "environment": _digest(FOLDER / "local.env"),
+                "resources": {"services": {}, "volumes": {}, "network": None},
+                "installation": _digest(FOLDER / "installation.yaml"),
+                "ks": self.task["installationId"],
+                "tenant": self.task["tenant"],
+                "providerProfile": self.task.get("providerProfile"),
+                "nativeProfile": self.task.get("nativeProfile"),
+                "proxied": bool(self.proxy),
+                "ksPort": self.task["ksPort"],
+            },
+        )
+
     def _guard_project(self) -> None:
-        config = stack.read_compose_config()
+        config = json.loads(
+            stack.compose("config", "--format", "json", "--no-env-resolution").stdout
+        )
         require(
             config["name"] == self.project
             and set(config["services"]) == SERVICES
@@ -292,57 +285,48 @@ class CloudStack:
             ),
             "COMPOSE_PROJECT_CHANGED",
         )
+        check_services(self.project, self.env, config["services"])
 
     def _guard_resources(self) -> None:
-        label = "com.docker.compose.project=" + self.project
-        containers = docker("ps", "-aq", "--no-trunc", "--filter", "label=" + label).splitlines()
-        exit_ids = docker(
-            "ps", "-aq", "--no-trunc", "--filter", "name=^/mc-exit-" + self.project[-8:] + "$"
+        actual = inspect_resources(self.project, self.env, FOLDER)
+        require(actual == self.claim["resources"], "RESOURCE_CHANGED")
+
+    def _install(self) -> None:
+        # Keep even an interrupted first install attributable. A hard kill before the snapshot
+        # leaves an unknown project, which only an operator may reconcile.
+        try:
+            result = stack.up(False, SEED, "stack", control=CONTROL, preserve=True)
+            require(result == 0, "STACK_START")
+        finally:
+            current = inspect_resources(self.project, self.env, FOLDER)
+            check_continuity(self.claim["resources"], current)
+            self.claim.update(resources=current, environment=_digest(FOLDER / "local.env"))
+            write_json(self.record, self.claim)
+        require(
+            set(current["services"]) == SERVICES and len(current["volumes"]) == 3,
+            "INCOMPLETE_STACK",
         )
-        require(not exit_ids or exit_ids in containers, "FOREIGN_EXIT")
-        volumes = set(
-            docker("volume", "ls", "-q", "--filter", "name=^" + self.project + "_").splitlines()
-        )
-        owned = set(docker("volume", "ls", "-q", "--filter", "label=" + label).splitlines())
-        require(volumes == owned, "FOREIGN_VOLUME")
-        if "containers" in self.claim:
-            require(sorted(containers) == self.claim["containers"], "CONTAINER_ID_CHANGED")
-            require(sorted(volumes) == self.claim["volumes"], "VOLUME_CHANGED")
-        for container in containers:
-            directory = docker(
-                "inspect",
-                "--format",
-                '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}',
-                container,
-            )
-            require(Path(directory).resolve() == FOLDER.parent, "FOREIGN_CONTAINER")
+        self.claim["prepared"] = True
+        write_json(self.record, self.claim)
 
     def prepare(self) -> None:
         """Install the pinned local stack or resume the same stopped services."""
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            if "containers" not in self.claim:
-                require(stack.up(False, SEED, "stack") == 0, "STACK_START")
-                self._guard_resources()
-                label = "label=com.docker.compose.project=" + self.project
-                containers = docker("ps", "-aq", "--no-trunc", "--filter", label).splitlines()
-                volumes = docker("volume", "ls", "-q", "--filter", label).splitlines()
-                require(len(containers) == len(SERVICES) and len(volumes) == 3, "INCOMPLETE_STACK")
-                self.claim.update(
-                    containers=sorted(containers),
-                    volumes=sorted(volumes),
-                    environment=_digest(FOLDER / "local.env"),
-                )
-                write_json(self.record, self.claim)
+            if not self.claim.get("prepared"):
+                self._install()
             else:
                 stack.take_claim()
                 stack.compose("start", "--wait", "--wait-timeout", "120")
+                self._guard_resources()
                 for process, (_, setting) in stack.PROCESSES.items():
                     if not stack.find_process_ids(process) or not stack.is_health_answering(
                         self.env[setting]
                     ):
                         # Wait for fresh KS attestation before starting with any grant.
                         settings = [f"MC_SEED_DIR={SEED}"] if process in stack.SEEDED else []
-                        require(stack.restart(process, settings) == 0, "STACK_RESTART")
+                        require(
+                            stack.restart(process, settings, control=CONTROL) == 0, "STACK_RESTART"
+                        )
             require(stack.mint_agent(AUTHOR, OPERATIONS, ITEMS) == 0, "AUTHOR_GRANT")
 
     def settings(self, process: str) -> list[str]:
@@ -373,7 +357,10 @@ class CloudStack:
             return
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             for process in ("scheduler", "work", "api"):
-                require(stack.restart(process, self.settings(process)) == 0, "BIND_FAILED")
+                require(
+                    stack.restart(process, self.settings(process), control=CONTROL) == 0,
+                    "BIND_FAILED",
+                )
         self.claim["bound"] = _digest(FOLDER / stack.PROCESSES_FILE)
         write_json(self.record, self.claim)
 
@@ -417,6 +404,15 @@ class CloudStack:
         """Stop our own listeners and containers, preserving identities and volumes."""
         stack.refuse_another_claim()
         for process in stack.PROCESSES:
-            stack.stop_process(process)
-        stack.compose("stop")
+            try:
+                stack.stop_process(process, control=CONTROL)
+            except (OSError, stack.StackError) as error:
+                raise CloudRefused(f"{process.upper()}_STOP_REFUSED") from error
+        if self.claim["resources"]["services"]:
+            stack.compose("stop")
+            self._guard_resources()
+            require(
+                not stack.compose("ps", "--status", "running", "--services").stdout.strip(),
+                "STOP_INCOMPLETE",
+            )
         stack.give_back_claim()
