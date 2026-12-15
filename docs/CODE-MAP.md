@@ -9,6 +9,12 @@ tags: [implementation, code, tests, verification]
 Written by `./dev docs` from `.sdlc/modules.json`; never edited by hand (02, 5.2). One
 section for each module that is built: its home first among its paths.
 
+Start with the [operation index](../features/operations.md) for a handler and its SQL,
+[environment](ENVIRONMENT.md) for process settings or [vocabulary](VOCABULARY.md)
+for state transitions. Follow an operation from `application/domains.py` under
+`src/mission_control/` to its service. Domain rules decide, application ports describe
+I/O, adapters implement those ports and bootstrap wires them to the processes.
+
 ## Operation registry
 
 Validate and publish operation facts and compare their versioned snapshots. The operation spec materializer joins those same facts to each live handler. The registry table checks publication and the architecture walk exercises the generated surfaces.

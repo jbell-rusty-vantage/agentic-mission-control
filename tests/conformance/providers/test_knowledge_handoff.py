@@ -258,6 +258,8 @@ async def test_rehashed_wrong_origin_cannot_settle(candidate, field):
         ("IDEMPOTENCY_CONFLICT", None, 409, "refused", True),
         ("CONFLICT", "head", 409, "reconciling", False),
         ("EFFECT_CONFLICT", None, 503, "reconciling", False),
+        # KS sends 429. The synthetic 422 checks classification by supplier code.
+        ("BUDGET_EXHAUSTED", None, 429, "refused", False),
         ("BUDGET_EXHAUSTED", None, 422, "refused", False),
         ("STALE_DECISION", None, 409, "refused", False),
         ("UNRESOLVED_EFFECT", None, 409, "reconciling", False),
@@ -283,13 +285,11 @@ async def test_invocation_failure_preserves_supplier_identity(
         }
 
 
-def test_workflow_nonce_and_scope(candidate):
-    from dataclasses import replace
-
+@pytest.fixture
+def workflow_call(candidate):
     from mission_control.adapters.knowledge.operations import KnowledgeOperations
     from mission_control.application.run.knowledge_port import (
         KnowledgeCall,
-        KnowledgeFailure,
         KnowledgeOrigin,
     )
 
@@ -315,6 +315,40 @@ def test_workflow_nonce_and_scope(candidate):
         "free_only",
     )
     call = KnowledgeCall(origin, "prepare", "inventory", "stable", {"inputs": []})
+
+    return port, call
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "retryable"),
+    [(429, "BUDGET_EXHAUSTED", True), (409, "STALE_DECISION", False)],
+)
+async def test_workflow_failure_separates_retry_from_candidate_refusal(
+    workflow_call, monkeypatch, status, code, retryable
+):
+    from mission_control.application.run.knowledge_port import KnowledgeFailure
+
+    port, call = workflow_call
+
+    def exchange(request):
+        assert request.url.path.endswith("/workflow")
+        return httpx.Response(status, json={"code": code})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(exchange))
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: client)
+    with pytest.raises(KnowledgeFailure) as failure:
+        await port.request(call)
+    assert failure.value.code == code
+    assert failure.value.retryable is retryable
+
+
+def test_workflow_nonce_and_scope(workflow_call):
+    from dataclasses import replace
+
+    from mission_control.application.run.knowledge_port import KnowledgeFailure
+
+    port, call = workflow_call
+    origin = call.origin
 
     def claims():
         return jwt.decode(port.workflow_credential(call), port.key, algorithms=["EdDSA"]).claims

@@ -59,3 +59,17 @@ def test_submit_carries_the_inputs_object(tmp_path: Path) -> None:
     )  # fmt: skip
     assert fields["inputs"] == {"topic": "agent SDKs"}
     assert document == b"manifest_version: 1\n"
+
+
+def test_all_command_help_renders_including_secret_file_input(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    for command in cli_commands(load_snapshot()):
+        assert main([*command.words, "--help"]) == 0
+        text = capsys.readouterr().out
+        assert text.startswith(f"missionctl {' '.join(command.words)}:")
+        for flag in command.flags:
+            assert flag.flag in text
+        if command.name == "access_secret_put":
+            assert "--value-file <path>" in text
+            assert "omit the flag or use - for stdin" in text

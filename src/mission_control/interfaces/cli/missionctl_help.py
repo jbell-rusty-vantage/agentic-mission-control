@@ -24,6 +24,7 @@ FORM_HINTS = {
     "json": "<{field} as JSON>",
     "repeat": "<{field}> (repeat for each item)",
     "switch": "",
+    "secret": "<path> (omit the flag or use - for stdin, never pass the secret itself)",
 }
 
 

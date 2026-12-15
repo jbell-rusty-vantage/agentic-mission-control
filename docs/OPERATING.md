@@ -1,5 +1,9 @@
 # Mission Control
-General runtime that checks, seals and runs workflows on Temporal, a person approving each launch, and runs bounded agent cognition through providers, Deep Agents first, for AI Engineer and Biotech.
+General runtime that checks, seals and runs workflows on Temporal, a person controlling launch authority, and runs bounded agent cognition through providers, Deep Agents first, for AI Engineer and Biotech.
+
+## Trace an operation
+
+Use the [operation index](../features/operations.md) to jump from a caller to its service, declared SQL and module checks. [Environment](ENVIRONMENT.md) explains the separate checkout, deployment and release checks. [Vocabulary](VOCABULARY.md) traces a request through approval, placement, intervention and evidence. For a missing result, first read the run position and unit waits. Inspect the command receipt before attempting another change.
 
 ## Read before editing
 - New and rewritten code follows the [house style](../docs/CODE-STYLE.md).
@@ -26,6 +30,7 @@ Each issue adds the tests and enforcers its specification names, since the old s
 - Accepted command, delivered signal and applied effect are distinct; execution completion is not mission acceptance → review.
 - Domain imports no database, Temporal, FastAPI or provider SDK; adapters implement application ports; bootstrap wires them; one distribution in `src/mission_control`, no `app/` kernel → `imports.layer`, `imports.driver`, `imports.provider` (02, 7.3), then review.
 - **Choose the stack by its role.** The [BellLabs register](../../../_local-launchers/DATABASES.md) records active research MC on API 8704, Postgres 55433, Temporal 7234 and object storage 8334 with MC contract 2.2.1. For an authorized real-data run, keep MC there and verify the scoped KS binding to the requested data. The ingested AI Engineer corpus is on 55722. Verify its release separately. The canonical KS executor on 18998 uses aieng-local on 55822, whose [aggregate](../../../aiengineer/agent-engineer-db-contract/docs/DATABASE.md) 0.15.0 pins MC 2.1.0 and KS SQL 2.7.0. Its catalog is separate. These are recorded expectations, not live checks. Stop on an identity or release mismatch. Never attach MC 2.2.1 to that aggregate, reset a registered store, or use a local seed stack as proof of real data. Biotech has its own store. Changes require owner approval and the owning release procedure.
+- In the December 15 [research launcher](../../../_local-launchers/research-mc.ps1), `MC_KNOWLEDGE_BINDING_FILE` selects worker scope `341f5634a41c/fresh`. `MC_EXPORT_BINDINGS_FILE` separately names `aieng-local-cc74d3ee`. Neither establishes access to the requested corpus. Confirm the target, binding, release and owner authorization before sending anything. The [December store report](../../../belllabs-design/platform/development-databases/reports/2026-12-15-173748-385348-stores.md) left the MC component unobserved for both canonical and corpus Postgres.
 - The [isolated Claude Code and Codex lab](CLOUD.md) uses the MC stack database for its newer runtime component. Its separate AI Engineer aggregate keeps the release pins. The lab cannot serve as evidence of a hosted migration.
 - Common SQL lives only in `packages/mission-control-db-contract`, no legacy fallback; application PostgreSQL and Temporal persistence stay separate → `sql.string`, `sql.setting`, `imports.contract` (02, 7.3), then review.
 - Never invent provider bindings, schemas, grants or model routes → review (the kernel names no application binding).
@@ -149,6 +154,8 @@ The directives this repository owns and what holds each, from `directives.toml` 
 ## Operation refactor evidence
 
 Use the [unit definitions](../../../belllabs-design/platform/mission-control/operation-domains/plan/README.md) for acceptance criteria. Inspect each commit and its tests. These are implementation anchors on main. They do not grant a claim or establish qualification, release or the next assignment.
+
+All anchors below were published by main commit `528d9051`. A local scratch file or saved push note can lag. Compare the tracking ref with `git ls-remote origin refs/heads/main` first. With a current ref, check each anchor using `git merge-base --is-ancestor <anchor> origin/main`. Exit 0 confirms ancestry only.
 
 | Unit | Where to verify implementation |
 |---|---|

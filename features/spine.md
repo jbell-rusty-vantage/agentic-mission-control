@@ -93,7 +93,7 @@ Tooling: `tools/dev/runs.py`, `tests/tables/compiler/fixtures/manifests/f0.yaml`
 
 A person answers on the confirmation page or API. Neither missionctl nor MCP exposes launch_approve. The approval ID selects the pending record. The seal checks the configuration hash (stable hash for standing approval), plan hash and renderer version. Review a changed plan again. Ordinary ./dev send can answer yes with the owner's profile.
 
-- `launch_approve`, act · person (person only) · api: Answer a pending approval as a person: yes or no, for the hash you were shown.
+- `launch_approve`, act · person (person only) · api, page: Answer a pending approval as a person: yes or no, for the hash you were shown.
 
 Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py` and 6 more; tests `tests/acceptance/test_04_launch.py`).
 

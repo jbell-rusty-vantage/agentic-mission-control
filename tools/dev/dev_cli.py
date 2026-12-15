@@ -10,7 +10,7 @@ Standard library only, so ``./dev setup``, ``./dev status`` and ``./dev doctor``
   ./dev check [ENFORCER] [--root P] [--base C] [--step N] [--report F]
                                        every rule that needs nothing, and their planted violations
   ./dev check commits [RANGE] [--message-file F]
-                                       the trailers of a range or of one message, and main's line
+                                       the trailers of a range or of one message
   ./dev accept KEY|all                 walk a specification's acceptance file; store its result
   ./dev review ISSUE                   the three review briefs of a major commit, in the ledger
   ./dev sweep BASE                     the workaround sweep (A8) over the files of BASE..HEAD
@@ -71,6 +71,7 @@ from dev_gate import main as gate_main
 from dev_review import review
 from dev_setup import read_installed_hooks, set_up
 from dev_sweep import main as sweep_main
+from runner_arguments import run_parser, stack_parser
 from toolchain import run_git
 from toolchain import run_in_environment as run_script_in_environment
 
@@ -147,7 +148,7 @@ def status() -> int:
     stack = read_stack()
     hints = []
     if not stack["up"]:
-        hints.append("the local stack is not up: ./dev up (a scripted one: ./dev up --seed DIR)")
+        hints.append("checkout stack not ready. Inspect ./dev up --help before any installation")
     if ahead:
         hints.append(f"{ahead} commit(s) not pushed to {upstream}")
     if not all(hooks.values()):
@@ -489,6 +490,12 @@ def main() -> int:
         return run_in_environment([str(STACK.with_name("disposable_stack.py")), *argv[1:]])
     if argv and argv[0] == "sdk-fixture":
         return run_in_environment(["-m", "tests.acceptance.sdk_gateway_walk", *argv[1:]])
+    # A literal --help can be a positional argument after "--".
+    if len(argv) == 2 and argv[1] in {"-h", "--help"}:
+        if argv[0] in STACK_COMMANDS:
+            stack_parser().parse_args(argv)
+        if argv[0] in RUN_COMMANDS:
+            run_parser().parse_args(argv)
     if argv and argv[0] in STACK_COMMANDS:
         return run_in_environment([str(STACK), *argv])
     if argv and argv[0] in RUN_COMMANDS:

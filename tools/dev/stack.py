@@ -52,7 +52,6 @@ or a worktree's `up --fresh` and `restart`, 3 not ready (no Docker).
 
 from __future__ import annotations
 
-import argparse
 import asyncio
 import datetime as dt
 import functools
@@ -90,6 +89,9 @@ from mission_control_db_contract.install import read_held_version
 from mission_control_db_contract.sources import LOGINS
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.dev.runner_arguments import EXIT_SERVICE, PROCESSES, stack_parser  # noqa: E402
+
 sys.path.insert(0, str(ROOT / "tools" / "hooks"))
 from commit_owed import LedgerError, find_ledger  # noqa: E402 (the hooks' folder is not a package)
 
@@ -112,13 +114,6 @@ DEFAULT_PORTS = {
     "ingress": 8701,
     "scheduler": 8702,
     "work": 8703,
-}
-# The four processes of 01's 7.8: entry point and health address. They are MCB-3's.
-PROCESSES = {
-    "api": ("mission_control.bootstrap.api_process", "MC_API_BIND"),
-    "scheduler": ("mission_control.bootstrap.scheduler_process", "MC_SCHEDULER_HEALTH_BIND"),
-    "work": ("mission_control.bootstrap.work_process", "MC_WORK_HEALTH_BIND"),
-    "ingress": ("mission_control.bootstrap.ingress_process", "MC_INGRESS_BIND"),
 }
 CLAIM = "stack-claim.md"
 # The processes that read the seed folder (`./dev up --seed`): the catalog and the sessions.
@@ -1109,7 +1104,6 @@ def up(
 
 # ------------------------------------------------------------------------------- the exit
 
-EXIT_SERVICE = "exit"
 EXIT_AUTHORITY = "exit-authority.pem"
 EXIT_AUTHORITY_CERT = "exit-authority-cert.pem"
 EXIT_ENV = "exit.env"
@@ -1367,67 +1361,7 @@ def print_versions() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="./dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    sub = parser.add_subparsers(dest="verb", required=True)
-    raw = argparse.RawDescriptionHelpFormatter
-    p_up = sub.add_parser(
-        "up", help="start the local stack, run the installer, start the four processes",
-        description="Examples:\n  ./dev up\n"
-        "  ./dev up --seed tests/tables/compiler/fixtures/seed_f0   (the scripted model, $0)",
-        formatter_class=raw,
-    )  # fmt: skip
-    p_up.add_argument("--fresh", action="store_true", help="remove the volumes and the files first")
-    p_up.add_argument(
-        "--database",
-        metavar="TARGET",
-        help="the PostgreSQL to use, kept in local.env until changed: `stack` (this stack's own,"
-        " the default) or a postgres plane of tools/dev/planes.toml, e.g. aieng-local (the"
-        " canonical AI Engineer database) or aieng-db (remote, with --yes-remote)",
-    )
-    p_up.add_argument(
-        "--yes-remote", action="store_true", help="allow a remote --database, with the owner's go"
-    )
-    p_up.add_argument(
-        "--seed",
-        type=Path,
-        metavar="DIR",
-        help="start api and work on this seed folder (MC_SEED_DIR), e.g."
-        " tests/tables/compiler/fixtures/seed_f0 for the scripted model",
-    )
-    sub.add_parser(
-        "down", help="stop the local stack; the volumes stay",
-        description="Example: ./dev down   (./dev up starts it again with its data)",
-    )  # fmt: skip
-    p_restart = sub.add_parser(
-        "restart", help="start one process again",
-        description="Examples:\n  ./dev restart work\n"
-        "  ./dev restart api --set MC_SEED_DIR=tests/tables/compiler/fixtures/seed_f0\n"
-        "Without --set MC_SEED_DIR the process reads the release's shipped seed, unless the"
-        " shell sets MC_SEED_DIR.",
-        formatter_class=raw,
-    )  # fmt: skip
-    p_restart.add_argument("process", choices=sorted([*PROCESSES, EXIT_SERVICE]))
-    p_restart.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
-    p_agent = sub.add_parser(
-        "agent", help="mint an agent's credential and missionctl profile", formatter_class=raw,
-        description="Example: ./dev agent coordinator   then  ./dev record RUN_ID --profile"
-        " belllabs-local-coordinator, or its token as the bearer token of POST /mcp",
-    )  # fmt: skip
-    p_agent.add_argument("name", help="the agent's name, such as coordinator")
-    p_agent.add_argument("--operation", action="append", default=[])
-    p_agent.add_argument(
-        "--tool-profile", help="composer, watcher or operator: the agent's MCP tools (U18)"
-    )
-    p_agent.add_argument("--catalog-item", action="append", default=[])
-    p_publisher = sub.add_parser("publisher", help="mint a scoped fixture publisher")
-    p_publisher.add_argument("name")
-    p_publisher.add_argument("--catalog-item", action="append", required=True)
-    sub.add_parser("versions", help="the stack's versions as JSON, for ./dev accept")
-    sub.add_parser("claim", help="take the claim for a walk, waiting while another holds it")
-    p_give_back = sub.add_parser("give-back", help="give back this session's claim")
-    p_give_back.add_argument("--text", help="the claim's whole text, as `claim` printed it")
+    parser = stack_parser(__doc__)
     args = parser.parse_args(argv)
     try:
         if args.verb == "up":

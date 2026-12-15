@@ -17,11 +17,17 @@ questions:
 ---
 # Feature maps
 
+Start with the [operation index](operations.md) to find an operation by domain, service or SQL dependency.
+Its rows come from the same domain bindings as the published registry. Each links to the contract and
+the [code map](../docs/CODE-MAP.md). Follow the spine below for the order of a typical workflow.
+Use [environment](../docs/ENVIRONMENT.md) to identify a stack and [vocabulary](../docs/VOCABULARY.md)
+to distinguish a pending approval, a command receipt, a terminal run and an accepted result.
+
 A feature map follows one feature the way a user meets it, part by part, and names for each part its
 operation, its module, the tables it writes, the acceptance file that walks it and the command that
 drives it. A map is written by `./dev docs` from its source `features/<map>.toml`, the Operation
 registry, `.sdlc/modules.json` and the contract package's SQL (`tools/dev/feature_maps.py`). Never edit
-a map's `.md`: edit its `.toml`, then run `./dev docs`. `./dev check` fails while a map is stale
+a generated map by hand. Edit the journey TOML or the operation bindings and run `./dev docs`. `./dev check` fails while a map is stale
 (`shells.generated`) or names an operation, a `./dev` command, a `missionctl` command or a path that no
 longer exists (`features`).
 
@@ -95,7 +101,10 @@ owner's profile (a person's act via the API), and starts the run. `./dev evidenc
 `.generated/runs/RUN_ID/`: each output reopened through `run_entry` by its address and re-hashed (SHA-256,
 `sha256:<hex>`, and its byte count) against the hash and size its entry records, `transcript.md` and `receipt.json` (units, outputs, recorded usage, and the
 cost when a priced receipt is given). The folder outlives the stack, and
-`./dev evidence --check .generated/runs/RUN_ID` re-hashes it with no stack. The six-stage fixture is
+`./dev evidence --check .generated/runs/RUN_ID` re-hashes it with no stack.
+The checker compares recorded byte counts when present, flags missing or unlisted files and refuses
+malformed output rows. A match shows agreement with that local receipt. It does not authenticate the
+receipt, judge content or prove admission to Knowledge Services. The six-stage fixture is
 `tests/tables/compiler/fixtures/manifests/f1.yaml` on the seed `tests/tables/compiler/fixtures/seed_f1`,
 with the inputs `--input topic="agent SDKs" --input scope='{"deep": true, "depth": 3, "vendors":
 ["acme", "globex"]}'`.
@@ -128,7 +137,7 @@ operation's command, MCP tool, fields, refusals and worked examples, by domain:
 `missionctl <domain> <verb...> --help` each of its flags; both are generated from the registry's snapshot `.generated/registry.json`,
 which `./dev docs` writes (the same list is `skills/mission-control/entries.json`). A field whose value
 is an object takes JSON: `missionctl launch submit --workflow-id W --lock-hash L --inputs '{"topic":
-"agent SDKs"}' MANIFEST` (PowerShell 7 passes the same single-quoted text unchanged). [Approval](../docs/operations/launch.md#launch_approve) is person-only through the API or confirmation page. Check the approval ID, configuration and plan hashes and renderer version. An agent cannot approve via MCP. Ordinary send can approve and start a run. Even --no-approve submits work.
+"agent SDKs"}' MANIFEST` (PowerShell 7 passes the same single-quoted text unchanged). [Approval](../docs/operations/launch.md#launch_approve) is person-only through the API or confirmation page. Check the approval ID, configuration and plan hashes and renderer version. An agent cannot approve via MCP. Ordinary send can approve and start a run. With `--no-approve` it submits and stops at pending approval without approving or starting.
 
 `missionctl` and `./dev` read the profile `<home>/.missionctl/<installation>.json` that `./dev up`
 writes, the owner's (a person); `--profile <installation>-<name>` picks another. For an agent of its own,

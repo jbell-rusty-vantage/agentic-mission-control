@@ -25,6 +25,7 @@ from tools.dev.feature_maps import (
     read_contract,
     read_modules,
     render_map,
+    render_operation_index,
     render_part,
 )
 from tools.dev.planes import Registry
@@ -96,7 +97,7 @@ def test_a_map_row_is_generated_from_the_registry_and_the_code_map() -> None:
     assert "`launch_approve`" in row and "Launch gate" in row and "approval" in row
     assert "`POST /v1/acts/launch_approve`" in row  # on the API only: no missionctl form
     assert "`tests/acceptance/test_04_launch.py`" in row
-    assert "person (person only) · api:" in text
+    assert "person (person only) · api, page:" in text
 
 
 def test_an_operation_off_the_cli_takes_the_route_of_its_mode() -> None:
@@ -253,3 +254,53 @@ def test_a_client_routes_by_mode_and_reads_a_lost_body_by_its_code() -> None:
             raise Refused("run_entry refused: BODY_LOST", ("BODY_LOST",))
 
     assert Lost.__new__(Lost).read("run_entry", {}) == {"state": "lost"}
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["up", "restart", "down", "agent", "publisher", "send", "watch", "record", "evidence"],
+)
+def test_runner_help_needs_no_site_packages_or_uv(command: str) -> None:
+    result = subprocess.run(
+        [sys.executable, "-S", str(ROOT / "tools/dev/dev_cli.py"), command, "--help"],
+        cwd=ROOT,
+        env={"PATH": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert f"./dev {command}" in result.stdout
+    if command == "send":
+        assert "still writes" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"recorded_size": 2}, "has 16 bytes"),
+        ({"file": "outputs/../transcript.md"}, "relative file"),
+        ({"file": None}, "file name"),
+        ({"recorded_hash": None}, "recorded_hash"),
+    ],
+)
+def test_evidence_refuses_invalid_rows_without_contacting_the_stack(
+    tmp_path: Path, change: dict[str, object], message: str
+) -> None:
+    receipt = write_evidence(tmp_path)
+    receipt["outputs"][0].update(change)  # type: ignore[index]
+    (tmp_path / "receipt.json").write_text(json.dumps(receipt), encoding="utf-8")
+    assert message in check_evidence(tmp_path)[0]
+    assert main(["evidence", "--check", str(tmp_path)]) == 1
+
+
+def test_every_registered_operation_has_one_implementation_route() -> None:
+    index = render_operation_index(ROOT, REGISTRY)
+    assert (ROOT / "features/operations.md").read_text(encoding="utf-8") == index
+    for name in REGISTRY:
+        matches = [line for line in index.splitlines() if line.startswith(f"| [`{name}`]")]
+        assert len(matches) == 1
+        assert ", ".join(sorted(REGISTRY[name]["surfaces"])) in matches[0]
+    assert "person (person only) · api, page" in index
+    with pytest.raises(FeatureMapError, match="without a domain: orphan"):
+        render_operation_index(ROOT, {**REGISTRY, "orphan": {}})

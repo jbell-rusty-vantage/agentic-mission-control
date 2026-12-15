@@ -1,5 +1,7 @@
 # Checksummed artifacts: digests are computed over LF bytes, so Windows checkouts must not convert them.
 packages/mission-control-db-contract/functions/*.sql text eol=lf
+# Cuts 2.1.9 through 2.2.1 hash the final CRLF on this source. Keep the attested bytes.
+packages/mission-control-db-contract/functions/set_launch_delegation.sql -text whitespace=trailing-space,cr-at-eol
 packages/mission-control-db-contract/internal/*.sql text eol=lf
 packages/mission-control-db-contract/tables/*.sql text eol=lf
 packages/mission-control-db-contract/reads/*.sql text eol=lf
@@ -63,6 +65,7 @@ tools/quality/retired-names.toml text eol=lf
 tools/quality/retired-operations.toml text eol=lf
 skills/mission-control/entries.json text eol=lf
 features/spine.md text eol=lf
+features/operations.md text eol=lf
 docs/operations/** text eol=lf
 
 skills/mission-control-coordinator/references/* text eol=lf

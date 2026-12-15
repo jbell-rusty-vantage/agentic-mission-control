@@ -30,7 +30,6 @@ environment (`uv run`): it needs httpx and `mission_control`.
 
 from __future__ import annotations
 
-import argparse
 import datetime as dt
 import hashlib
 import json
@@ -42,12 +41,13 @@ from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from tools.dev.runner_arguments import DEFAULT_EVIDENCE, run_parser  # noqa: E402
 from tools.record.paid_transcript import export_transcript, pages  # noqa: E402
 from tools.record.run_review import RunReview  # noqa: E402
 from tools.record.run_timeline import Timeline  # noqa: E402
@@ -59,7 +59,6 @@ from mission_control.adapters.local.missionctl_profile import (  # noqa: E402
 )
 
 SNAPSHOT = ROOT / ".generated" / "registry.json"  # the registry this tree serves (./dev docs)
-DEFAULT_EVIDENCE = Path(".generated") / "runs"
 RECEIPT = "receipt.json"
 TRANSCRIPT = "transcript.md"
 TRANSCRIPT_JSONL = "transcript.jsonl"
@@ -646,8 +645,29 @@ def check_evidence(folder: Path) -> list[str]:
     output and the transcript re-hashed, and no output the receipt does not list."""
     try:
         receipt = json.loads((folder / RECEIPT).read_text(encoding="utf-8"))
-        listed = [*receipt["outputs"], *receipt.get("workspace", [])]
-    except (OSError, ValueError, KeyError, TypeError) as error:
+        listed = []
+        for group in ("outputs", "workspace"):
+            rows = receipt[group] if group == "outputs" else receipt.get(group, [])
+            if not isinstance(rows, list):
+                return [f"{RECEIPT} needs an array for {group}"]
+            for index, row in enumerate(rows):
+                label = f"{RECEIPT} {group}[{index}]"
+                if not isinstance(row, dict) or not isinstance(row.get("file"), str):
+                    return [f"{label} needs a file name"]
+                name = row["file"]
+                path = Path(name)
+                if (
+                    len(path.parts) < 2
+                    or path.parts[0] != group
+                    or ".." in path.parts
+                    or path.as_posix() != name
+                    or not (folder / path).resolve().is_relative_to(folder.resolve())
+                ):
+                    return [f"{label} needs a relative file under {group}/"]
+                if not isinstance(row.get("recorded_hash"), str):
+                    return [f"{label} needs a recorded_hash"]
+                listed.append(row)
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
         return [f"{RECEIPT} cannot be read as a receipt: {error}"]
     transcript = folder / TRANSCRIPT
     problems = []
@@ -681,8 +701,15 @@ def check_evidence(folder: Path) -> list[str]:
         path = folder / output["file"]
         if not path.is_file():
             problems.append(f"{output['file']} is missing")
-        elif sha256(path.read_bytes()) != output["recorded_hash"]:
+            continue
+        data = path.read_bytes()
+        if sha256(data) != output["recorded_hash"]:
             problems.append(f"{output['file']} does not hash to {output['recorded_hash']}")
+        # Older receipts may only have the digest. Check every recorded byte count.
+        if "recorded_size" in output:
+            size = output["recorded_size"]
+            if type(size) is not int or size != len(data):
+                problems.append(f"{output['file']} has {len(data)} bytes, expected {size}")
     return problems
 
 
@@ -696,91 +723,9 @@ def git_head() -> str | None:
 # ------------------------------------------------------------------------------------ main
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="./dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    sub = parser.add_subparsers(dest="verb", required=True)
-    p_send = sub.add_parser(
-        "send",
-        help="check, submit, approve as the owner and start one workflow run",
-        description="Example (scripted, $0, after ./dev up --seed"
-        " tests/tables/compiler/fixtures/seed_f0):\n  ./dev send"
-        ' tests/tables/compiler/fixtures/manifests/f0.yaml --input topic="agent SDKs"',
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    p_send.add_argument("manifest", type=Path, help="the manifest file (YAML)")
-    p_send.add_argument(
-        "--input",
-        action="append",
-        default=[],
-        metavar="NAME=VALUE",
-        help="one workflow input; VALUE is JSON when it parses as JSON",
-    )
-    p_send.add_argument("--inputs-file", type=Path, help="the inputs as one JSON object")
-    p_send.add_argument(
-        "--no-approve",
-        action="store_true",
-        help="stop at the pending approval, as an agent's profile does",
-    )
-    p_watch = sub.add_parser(
-        "watch",
-        help="follow a run to its end: one JSON line per change",
-        description="Example: ./dev watch 72b0e6e3-079b-5361-941b-2bcde7540aeb --timeout 120",
-    )
-    p_watch.add_argument("run_id", type=UUID)
-    p_watch.add_argument("--timeout", type=float, default=300.0, help="seconds (default 300)")
-    p_watch.add_argument("--interval", type=float, default=1.0, help="seconds between reads")
-    p_watch.add_argument(
-        "--transcript", type=Path, help="refresh this Markdown file during the run and at its end"
-    )
-    p_record = sub.add_parser(
-        "record",
-        help="a run's record entries, paged: kind, address, state, body hash",
-        description="Examples:\n  ./dev record RUN_ID\n"
-        "  ./dev record RUN_ID --kind output_submitted",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    p_record.add_argument("run_id", type=UUID)
-    p_record.add_argument("--kind", action="append", default=[], help="only entries of KIND")
-    p_record.add_argument("--address", help="only entries whose address starts with this")
-    p_record.add_argument("--limit", type=int, help="at most N entries")
-    p_evidence = sub.add_parser(
-        "evidence",
-        help="a run's outputs reopened by hash, its transcript and a receipt",
-        description="Examples:\n  ./dev evidence RUN_ID\n  ./dev evidence RUN_ID --out DIR"
-        ' --receipt paid.json --objective "what it proves"\n  ./dev evidence --check DIR',
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-    )
-    p_evidence.add_argument("run_id", type=UUID, nargs="?")
-    p_evidence.add_argument(
-        "--workspace", action="store_true", help="also reopen and verify captured workspace files"
-    )
-    p_evidence.add_argument(
-        "--out", type=Path, help=f"default {DEFAULT_EVIDENCE.as_posix()}/RUN_ID"
-    )
-    p_evidence.add_argument(
-        "--objective",
-        default="What this run proves: not stated.",
-        help="one sentence: what the run proves",
-    )
-    p_evidence.add_argument(
-        "--receipt", type=Path, help="a priced receipt (paid F1 format), for the reconciled cost"
-    )
-    p_evidence.add_argument(
-        "--check",
-        type=Path,
-        metavar="DIR",
-        help="re-hash a written folder against its receipt; no stack needed",
-    )
-    for sub_parser in (p_send, p_watch, p_record, p_evidence):
-        sub_parser.add_argument("--profile", help="the installation whose profile to use")
-    return parser
-
-
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
-    args = build_parser().parse_args(argv)
+    args = run_parser(__doc__).parse_args(argv)
     try:
         if args.verb == "evidence" and args.check is not None:
             problems = check_evidence(args.check)
