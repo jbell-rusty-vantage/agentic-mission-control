@@ -41,6 +41,8 @@ which Git ignores on this machine. A Codex shell sets them itself; the values ar
 
 Every push to main has one required workflow with a five-minute runner timeout. It runs the repository checks, verifies the pushed commit range, and starts and completes one scripted F0 mission on a local stack. A timeout fails the push check. Treat a budget overrun as a build defect. GitHub controls time spent waiting for a runner.
 
+The push job pulls the public service images named by Compose and warms the exit image build cache during `./dev check`. Both commands must succeed. The runner starts the stack only after the checks and commit trailers pass. `./dev up` still builds from the current source, checks readiness and runs with the normal local configuration. The scripted F0 test and unconditional shutdown stay in the same job.
+
 Full acceptance runs nightly and on release candidates. Before a step gate, push the candidate and run `gh workflow run ci.yml --ref main`. Verify that the dispatched run passes on the candidate commit, then run `./dev gate <step> --issue MCB-<n>`. The gate reads the full workflow by commit. A green push check alone cannot qualify a release.
 
 ## How a session works

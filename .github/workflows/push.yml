@@ -56,14 +56,25 @@ jobs:
           restore-keys: |
             mypy-${{ runner.os }}-
       - name: ./dev check
+        shell: bash
         env:
           EVENT_BEFORE: ${{ github.event.before }}
         run: |
-          if [ -n "$EVENT_BEFORE" ] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
-            ./dev check --base "$EVENT_BEFORE"
-          else
-            ./dev check --base HEAD~1
-          fi
+          # Populate only the runner's image cache while checks run. No containers,
+          # role files, stack state or credentials are needed to resolve the images.
+          (
+            docker compose --env-file /dev/null -f deployments/local/compose.yaml \
+              config --no-env-resolution --images postgres temporal-store temporal object-storage \
+              | sort -u | while read -r image; do docker pull "$image"; done
+            docker build --file deployments/exit/Dockerfile .
+          ) &
+          images=$!
+          base="${EVENT_BEFORE:-HEAD~1}"
+          git cat-file -e "$base^{commit}" 2>/dev/null || base=HEAD~1
+          result=0
+          ./dev check --base "$base" || result=$?
+          wait "$images"
+          exit "$result"
       # Saved right after the check, even when it failed (the cache is still sound), so that a
       # failure or the timeout in a later step does not lose it.
       - name: Save mypy's cache
