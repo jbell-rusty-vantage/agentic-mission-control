@@ -6,6 +6,7 @@ The development launcher checks these identities before starting, resuming or st
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -135,6 +136,7 @@ def _network(project: str, ids: list[str]) -> str | None:
         "project": '(index .Labels "com.docker.compose.project")',
         "role": '(index .Labels "com.docker.compose.network")',
         "attached": ".Containers",
+        "ipam": ".IPAM.Config",
     }
     (network,) = _inspect("network", [name], fields)
     require(
@@ -144,6 +146,8 @@ def _network(project: str, ids: list[str]) -> str | None:
         and set(network["attached"] or {}) <= set(ids),
         "FOREIGN_NETWORK",
     )
+    if subnet := os.environ.get("DEV_MC_CLOUD_SUBNET"):
+        require([row["Subnet"] for row in network["ipam"]] == [subnet], "SUBNET_CHANGED")
     return str(network["id"])
 
 

@@ -112,6 +112,25 @@ def observed(project, monkeypatch):
 
 
 @pytest.mark.parametrize(
+    "value", ["8.8.8.0/27", "127.0.0.0/27", "10.0.0.4/27", "10.0.0.0/28", "::/27", None]
+)
+def test_only_aligned_private_task_networks_are_accepted(value):
+    with pytest.raises(CloudRefused, match="SUBNET_INVALID"):
+        cloud_stack._cloud_subnet(value)
+
+
+def test_the_actual_network_must_match_the_second_half(project, observed, monkeypatch):
+    subnet = cloud_stack._cloud_subnet("10.42.21.32/27")
+    assert subnet == "10.42.21.48/28"
+    monkeypatch.setenv("DEV_MC_CLOUD_SUBNET", subnet)
+    observed["network"]["ipam"] = [{"Subnet": subnet}]
+    project._guard_resources()
+    observed["network"]["ipam"] = [{"Subnet": "10.42.21.32/28"}]
+    with pytest.raises(CloudRefused, match="SUBNET_CHANGED"):
+        project._guard_resources()
+
+
+@pytest.mark.parametrize(
     ("kind", "key", "value"),
     [
         ("container", "image", "postgres:17"),

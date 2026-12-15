@@ -343,10 +343,12 @@ def find_exit_user() -> str | None:
 
 
 def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    command = [
-        "docker", "compose", "--project-name", read_project(), "-f", str(find_compose_file()),
-        "--env-file", str(find_generated_folder(ROOT) / "local.env"), *args,
-    ]  # fmt: skip
+    project = read_project()
+    config = find_compose_file()
+    command = ["docker", "compose", "--project-name", project, "-f", str(config)]
+    if project.startswith("mc-disposable-") and os.environ.get("DEV_MC_CLOUD_SUBNET"):
+        command.extend(["-f", str(config.with_name("compose.cloud-subnet.yaml"))])
+    command.extend(["--env-file", str(find_generated_folder(ROOT) / "local.env"), *args])
     user = find_exit_user()
     env = None if user is None else {**os.environ, "MC_EXIT_USER": user}
     done = subprocess.run(command, capture_output=True, text=True, check=False, env=env)

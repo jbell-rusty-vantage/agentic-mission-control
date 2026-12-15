@@ -6,6 +6,7 @@ import asyncio
 import contextlib
 import hashlib
 import io
+import ipaddress
 import json
 import os
 import re
@@ -115,7 +116,26 @@ def _proxy(task: dict[str, Any], configure: bool) -> dict[str, str]:
     return proxy
 
 
-def _isolate(folder: Path, project: str) -> None:
+def _cloud_subnet(value: object) -> str:
+    """The second /28 belongs to MC, the first to the aggregate."""
+    require(isinstance(value, str), "SUBNET_INVALID")
+    try:
+        parent = ipaddress.IPv4Network(str(value))
+    except ValueError as error:
+        raise CloudRefused("SUBNET_INVALID") from error
+    require(
+        str(parent) == value
+        and parent.prefixlen == 27
+        and any(
+            parent.subnet_of(ipaddress.IPv4Network(base))
+            for base in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+        ),
+        "SUBNET_INVALID",
+    )
+    return str(tuple(parent.subnets())[1])
+
+
+def _isolate(folder: Path, project: str, subnet: str | None = None) -> None:
     require(
         not os.environ.get("DOCKER_HOST")
         or os.environ["DOCKER_HOST"].startswith(("unix:///", "npipe:////./pipe/")),
@@ -156,6 +176,8 @@ def _isolate(folder: Path, project: str) -> None:
         DEV_MC_EXIT_IMAGE=f"mission-control-exit:{project}",
         PYTHONUTF8="1",
     )
+    if subnet is not None:
+        clean["DEV_MC_CLOUD_SUBNET"] = _cloud_subnet(subnet)
     os.environ.clear()
     os.environ.update(clean)
     stack.read_compose_config.cache_clear()
@@ -230,6 +252,7 @@ class CloudStack:
             and self.claim["tenant"] == self.task["tenant"]
             and self.claim.get("ksPort") == self.task["ksPort"]
             and self.claim.get("nativeProfile") == self.task.get("nativeProfile")
+            and self.claim.get("subnet") == self.task.get("subnet")
             and self.claim.get("providerProfile") == self.task.get("providerProfile")
             and (not configure or self.claim["proxied"] == bool(self.proxy)),
             "INSTALLATION_CHANGED",
@@ -240,7 +263,7 @@ class CloudStack:
         self.env = read_env_file(FOLDER / "local.env")
         require(_digest(FOLDER / "local.env") == self.claim["environment"], "SETTINGS_CHANGED")
         _guard_addresses(self.env, self.project)
-        _isolate(self.folder, self.project)
+        _isolate(self.folder, self.project, self.task.get("subnet"))
         self._guard_project()
         self._guard_resources()
 
@@ -267,6 +290,7 @@ class CloudStack:
                 "tenant": self.task["tenant"],
                 "providerProfile": self.task.get("providerProfile"),
                 "nativeProfile": self.task.get("nativeProfile"),
+                "subnet": self.task.get("subnet"),
                 "proxied": bool(self.proxy),
                 "ksPort": self.task["ksPort"],
             },
@@ -285,6 +309,15 @@ class CloudStack:
             ),
             "COMPOSE_PROJECT_CHANGED",
         )
+        if subnet := os.environ.get("DEV_MC_CLOUD_SUBNET"):
+            network = config["networks"]["default"]
+            require(
+                set(config["networks"]) == {"default"}
+                and network["name"] == self.project + "_default"
+                and not network.get("external")
+                and network["ipam"]["config"] == [{"subnet": subnet}],
+                "SUBNET_CHANGED",
+            )
         check_services(self.project, self.env, config["services"])
 
     def _guard_resources(self) -> None:
@@ -297,6 +330,10 @@ class CloudStack:
         try:
             result = stack.up(False, SEED, "stack", control=CONTROL, preserve=True, detached=True)
             require(result == 0, "STACK_START")
+        except stack.StackError as error:
+            if "all predefined address pools have been fully subnetted" in str(error).lower():
+                raise CloudRefused("DOCKER_ADDRESS_POOLS_EXHAUSTED") from error
+            raise
         finally:
             current = inspect_resources(self.project, self.env, FOLDER)
             check_continuity(self.claim["resources"], current)
