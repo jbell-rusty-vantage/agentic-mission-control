@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,10 +10,15 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
-from tools.dev.cloud_stack import CloudRefused, CloudStack, require, write_json
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from tools.dev.cloud_stack import CloudRefused, CloudStack, private_file, require, write_json
 
 from mission_control.adapters.knowledge.operations import KnowledgeOperations, instant
-from mission_control.adapters.local.local_issuer_keys import generate_issuer_key, public_key_set
+from mission_control.adapters.local.local_issuer_keys import (
+    generate_issuer_key,
+    public_key_set,
+    read_issuer_key,
+)
 from mission_control.application.run.knowledge_port import (
     KnowledgeCall,
     KnowledgeFailure,
@@ -49,16 +55,33 @@ EXPECTED = (
 
 def prepare_issuer(folder: Path) -> None:
     """Keep the signing key private to MC and hand KS the public set once."""
+    _issuer(folder, install=True)
+
+
+def _issuer(folder: Path, *, install: bool = False) -> None:
     key = folder / "knowledge-key.json"
     public = folder / "issuer.json"
+    require(not key.is_symlink() and not public.is_symlink(), "STATE_LINK")
     if not key.exists():
-        require(not public.exists(), "ISSUER_KEY_MISSING")
+        require(install and not public.exists(), "ISSUER_KEY_MISSING")
         write_json(key, generate_issuer_key())
-    jwks = public_key_set(json.loads(key.read_bytes()))
-    expected = {**ISSUER, "jwks": jwks}
+    private_file(key)
+    # The JWK library can return a stored public half even when the private
+    # bytes have changed. Check the pair without minting a credential.
+    document = read_issuer_key(key)
+    raw = base64.b64decode(document["d"] + "=", altchars=b"-_", validate=True)
+    derived = Ed25519PrivateKey.from_private_bytes(raw).public_key().public_bytes_raw()
+    require(
+        document.get("crv") == "Ed25519"
+        and document.get("x") == base64.urlsafe_b64encode(derived).rstrip(b"=").decode("ascii"),
+        "ISSUER_CHANGED",
+    )
+    expected = {**ISSUER, "jwks": public_key_set(document)}
     if public.exists():
+        private_file(public)
         require(json.loads(public.read_bytes()) == expected, "ISSUER_CHANGED")
     else:
+        require(install, "ISSUER_MISSING")
         write_json(public, expected)
 
 
@@ -109,7 +132,10 @@ def expected_catalog(tenant: str, installation: str) -> dict[str, Any]:
 
 def workflow(lab: CloudStack) -> dict[str, Any]:
     """Refuse wrong release, component, tenant, issuer, scope, URL or offer."""
-    ready = json.loads((lab.state / "ks/ready.json").read_bytes())
+    _issuer(lab.folder)
+    ready_file = lab.state / "ks/ready.json"
+    private_file(ready_file)
+    ready = json.loads(ready_file.read_bytes())
     task = lab.task
     tenant, installation = task["tenant"], task["installationId"]
     port = task["ksPort"]
@@ -284,7 +310,9 @@ def check_files(lab: CloudStack, route: dict[str, Any], *, install: bool = False
     expected = files(route, native=native)
     for name in files(route, native=True):
         path = lab.folder / name
+        require(not path.is_symlink(), "STATE_LINK")
         if path.exists():
+            private_file(path)
             require(
                 name in expected and json.loads(path.read_bytes()) == expected[name],
                 "KNOWLEDGE_BINDING_CHANGED",

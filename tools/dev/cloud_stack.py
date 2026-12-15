@@ -72,6 +72,31 @@ def _private_entry(path: Path) -> None:
         )
 
 
+def private_file(path: Path) -> None:
+    """Enforce task ownership and reject redirected, shared or non-regular files."""
+    require(path.is_file() and path.stat().st_nlink == 1, "PRIVATE_FILE_REQUIRED")
+    _private_entry(path)
+
+
+def _ks_ports(task: dict[str, Any]) -> frozenset[int]:
+    ports = (task.get("ksPort"), task.get("apiPort"))
+    require(
+        all(type(p) is int and 1024 <= p <= 65535 for p in ports) and ports[0] != ports[1],
+        "KS_PORT",
+    )
+    return frozenset((task["ksPort"], task["apiPort"]))
+
+
+def _check_ports(task: dict[str, Any], env: dict[str, str]) -> None:
+    reserved = _ks_ports(task)
+    assigned = [int(env[key]) for key in stack.DEFAULT_PORTS if key.startswith("MC_LOCAL_")]
+    assigned.extend(int(env[setting].split(":")[1]) for _, setting in stack.PROCESSES.values())
+    require(
+        len(set(assigned)) == len(assigned) and reserved.isdisjoint(assigned),
+        "PORT_COLLISION",
+    )
+
+
 def _task_at(state: Path) -> dict[str, Any]:
     """Match the launcher's envelope before touching generated settings or Docker."""
     require(state.is_absolute() and state.is_dir(), "STATE_REQUIRED")
@@ -251,6 +276,7 @@ class CloudStack:
             and self.claim["ks"] == self.task["installationId"]
             and self.claim["tenant"] == self.task["tenant"]
             and self.claim.get("ksPort") == self.task["ksPort"]
+            and self.claim.get("apiPort") == self.task["apiPort"]
             and self.claim.get("nativeProfile") == self.task.get("nativeProfile")
             and self.claim.get("subnet") == self.task.get("subnet")
             and self.claim.get("providerProfile") == self.task.get("providerProfile")
@@ -263,6 +289,7 @@ class CloudStack:
         self.env = read_env_file(FOLDER / "local.env")
         require(_digest(FOLDER / "local.env") == self.claim["environment"], "SETTINGS_CHANGED")
         _guard_addresses(self.env, self.project)
+        _check_ports(self.task, self.env)
         _isolate(self.folder, self.project, self.task.get("subnet"))
         self._guard_project()
         self._guard_resources()
@@ -276,7 +303,7 @@ class CloudStack:
             contextlib.redirect_stdout(io.StringIO()),
             contextlib.redirect_stderr(io.StringIO()),
         ):
-            stack.write_generated_files(FOLDER, synthetic=True)
+            stack.write_generated_files(FOLDER, synthetic=True, reserved=_ks_ports(self.task))
         write_json(
             self.record,
             {
@@ -293,6 +320,7 @@ class CloudStack:
                 "subnet": self.task.get("subnet"),
                 "proxied": bool(self.proxy),
                 "ksPort": self.task["ksPort"],
+                "apiPort": self.task["apiPort"],
             },
         )
 

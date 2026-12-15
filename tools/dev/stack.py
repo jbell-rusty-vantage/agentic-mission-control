@@ -190,10 +190,12 @@ def choose_port(default: int, taken: set[int]) -> int:
     raise StackError(f"no free port from {default} to {default + 199}")
 
 
-def write_generated_files(folder: Path, *, synthetic: bool = False) -> None:
+def write_generated_files(
+    folder: Path, *, synthetic: bool = False, reserved: frozenset[int] = frozenset()
+) -> None:
     """The five files of a first run, written before the services start (02, 7.4; 07, 7.7)."""
     folder.mkdir(parents=True, exist_ok=True)
-    taken: set[int] = set()
+    taken = set(reserved)
     ports = {name: choose_port(default, taken) for name, default in DEFAULT_PORTS.items()}
     for name, default in DEFAULT_PORTS.items():
         if ports[name] != default:

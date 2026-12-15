@@ -131,6 +131,25 @@ def execute(args: argparse.Namespace) -> dict[str, Any]:
     return {**health, "catalog": route["catalog_hash"]}
 
 
+def stack_failure(error: stack.StackError) -> str:
+    """Classify the failed step without returning potentially private command output."""
+    message = str(error)
+    for prefix, code in (
+        ("docker compose up --detach --build ", "EXIT_BUILD_OR_START_FAILED"),
+        ("docker compose up ", "COMPOSE_UP_FAILED"),
+        ("docker compose start ", "COMPOSE_RESUME_FAILED"),
+        ("docker compose config ", "COMPOSE_CONFIG_FAILED"),
+        ("the installer refused:", "STACK_INSTALL_REFUSED"),
+        ("Temporal's schema on temporal-store failed", "TEMPORAL_SCHEMA_FAILED"),
+        ("the service ", "STACK_SERVICE_TIMEOUT"),
+        ("cannot start ", "STACK_PORT_BUSY"),
+        ("no free port ", "STACK_PORT_EXHAUSTED"),
+    ):
+        if message.startswith(prefix):
+            return code
+    return "STACK_FAILURE"
+
+
 def main() -> int:
     """Emit only bounded results or a refusal code. Keep raw diagnostics private."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -151,8 +170,8 @@ def main() -> int:
         code = "KS_" + error.code
     except (runs.NotReady, httpx.HTTPError):
         code = "HTTP_UNAVAILABLE"
-    except stack.StackError:
-        code = "STACK_FAILURE"
+    except stack.StackError as error:
+        code = stack_failure(error)
     except Exception as error:
         # Some subprocess and DB errors contain connection strings or caller-supplied JSON.
         code = "MC_" + type(error).__name__.upper()

@@ -60,6 +60,59 @@ def lab(tmp_path):
     )
 
 
+def test_status_derives_the_public_half_instead_of_trusting_the_jwk_field(lab):
+    key = lab.folder / "knowledge-key.json"
+    doc = json.loads(key.read_bytes())
+    doc["d"] = cloud_knowledge.generate_issuer_key()["d"]
+    cloud_stack.write_json(key, doc)
+    with pytest.raises(cloud_stack.CloudRefused, match="ISSUER_CHANGED"):
+        cloud_knowledge.workflow(lab)
+
+
+def test_status_requires_the_exact_issuer_and_does_not_recreate_keys(lab):
+    key = lab.folder / "knowledge-key.json"
+    key.unlink()
+    with pytest.raises(cloud_stack.CloudRefused, match="ISSUER_KEY_MISSING"):
+        cloud_knowledge.workflow(lab)
+    assert not key.exists()
+    cloud_stack.write_json(key, cloud_knowledge.generate_issuer_key())
+    with pytest.raises(cloud_stack.CloudRefused, match="ISSUER_CHANGED"):
+        cloud_knowledge.workflow(lab)
+
+
+@pytest.mark.parametrize("name", ["issuer.json", "knowledge-key.json", "workflow.json"])
+def test_shared_signing_or_binding_files_are_refused(lab, name):
+    route = cloud_knowledge.workflow(lab)
+    cloud_knowledge.check_files(lab, route, install=True)
+    (lab.folder / "other").hardlink_to(lab.folder / name)
+    with pytest.raises(cloud_stack.CloudRefused, match="PRIVATE_FILE_REQUIRED"):
+        cloud_knowledge.check_files(lab, cloud_knowledge.workflow(lab))
+
+
+def test_do_not_allocate_or_resume_on_a_reserved_ks_port(monkeypatch):
+    task = {"ksPort": 55432, "apiPort": 55433}
+    reserved = cloud_stack._ks_ports(task)
+    monkeypatch.setattr(cloud_stack.stack, "is_port_free", lambda _: True)
+    assert cloud_stack.stack.choose_port(55432, set(reserved)) == 55434
+    env = {
+        "MC_LOCAL_POSTGRES_PORT": "55434",
+        "MC_LOCAL_TEMPORAL_PORT": "7233",
+        "MC_LOCAL_OBJECT_STORAGE_PORT": "8333",
+    }
+    for offset, (_, setting) in enumerate(cloud_stack.stack.PROCESSES.values()):
+        env[setting] = f"127.0.0.1:{8700 + offset}"
+    cloud_stack._check_ports(task, env)
+    for key, value in (("MC_API_BIND", "127.0.0.1:55432"), ("MC_LOCAL_POSTGRES_PORT", "55433")):
+        with pytest.raises(cloud_stack.CloudRefused, match="PORT_COLLISION"):
+            cloud_stack._check_ports(task, {**env, key: value})
+
+
+def test_fixed_step_code_omits_stack_diagnostics():
+    error = cloud_stack.stack.StackError("docker compose up --detach --build failed: never-return")
+    assert cloud.stack_failure(error) == "EXIT_BUILD_OR_START_FAILED"
+    assert cloud.stack_failure(cloud_stack.stack.StackError("never-return")) == "STACK_FAILURE"
+
+
 def test_bindings_are_separate_and_pinned(lab):
     route = cloud_knowledge.workflow(lab)
     assert KnowledgeCatalog.load(route).principal != lab.seed["owner"]["principal"]
