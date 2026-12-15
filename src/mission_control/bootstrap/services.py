@@ -281,7 +281,9 @@ def build_services(settings: ProcessSettings) -> Services:
     port = PostgresCatalog(pool)
     items = ItemStore(
         port,
-        McpServerClient(settings.production, secrets, installation.application),
+        McpServerClient(
+            settings.production, secrets, installation.application, settings.provider_proxy
+        ),
         settings.production,
         owner,
     )

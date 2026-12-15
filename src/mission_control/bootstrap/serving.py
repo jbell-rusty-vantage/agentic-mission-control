@@ -23,6 +23,7 @@ import sys
 from collections.abc import Awaitable, Callable, Coroutine
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 import uvicorn
 from starlette.types import ASGIApp
@@ -211,6 +212,25 @@ class UvicornServer:
         self.server = uvicorn.Server(config)
         self.task: asyncio.Task[None] | None = None
 
+    def enable_development_stop(self, process: ProcessName) -> None:
+        """Allow this one lab launch to drain without sharing a Windows console.
+
+        Args:
+            process: Role that owns the per-launch signal file.
+        """
+        nonce = sys._xoptions.get("mc_dev_stop")
+        if not isinstance(nonce, str) or os.environ.get("MC_PRODUCTION") != "false":
+            return
+        installation = Path(os.environ["MC_INSTALLATION_FILE"])
+        signal_file = installation.with_name(f"{process}.{UUID(hex=nonce).hex}.stop")
+
+        async def check_signal() -> None:
+            if await asyncio.to_thread(signal_file.is_file):
+                self.server.should_exit = True
+
+        self.server.config.callback_notify = check_signal
+        self.server.config.timeout_notify = 1
+
     async def start(self) -> asyncio.Task[None]:
         """Listen, and return the serving task once the address answers; raise when it cannot
         listen."""
@@ -242,6 +262,7 @@ async def run_process(
     request id, then 200 and serve. A background task that fails (a Temporal client that is not
     merely waiting) is a defect: logged, printed as `INTERNAL_ERROR`, and the process stops."""
     serving = UvicornServer(ready_gate(health, app), bind)
+    serving.enable_development_stop(process)
     serving_task = await serving.start()
     request_id = mint_request_id()
     refusals = await startup(request_id)
@@ -288,7 +309,12 @@ def run_entry_point(
         write_refusals(refused)
         return 1
     try:
-        return asyncio.run(serve(read_settings(process, environment)))
+        settings = read_settings(process, environment)
+        if settings.provider_proxy is not None:
+            # Only the selected external clients may consume this route.
+            for key in ("HTTPS_PROXY", "SSL_CERT_FILE", "https_proxy"):
+                os.environ.pop(key, None)
+        return asyncio.run(serve(settings))
     except RefusedToStart as error:
         write_refusals(error.refusals, error.request_id)
         return 1

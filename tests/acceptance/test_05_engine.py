@@ -3,6 +3,7 @@
 import asyncio
 import shutil
 import time
+from itertools import pairwise
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -36,6 +37,7 @@ from mission_control.adapters.postgres.postgres_run_ledger import PostgresRunLed
 from mission_control.adapters.postgres.scope import AsyncpgLoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions, reads
 from mission_control.application.ports.run_ledger_port import LedgerRefusal
+from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.surface.edge_types import TenantId
 from mission_control_db_contract.disposable import find_generated_folder
@@ -155,7 +157,14 @@ def assert_run_rows(env, seal):
             run,
         ).fetchall()
         assert ticks[0][0] == ["start"] and ticks[0][1]["start"][0][0] == "scan"
-        assert all(w[0] in (["unit_settled"], ["reconcile"]) for w in ticks[1:])
+        # A settlement can request another immediate tick. Temporal appends
+        # any hint received while dispatching that work after the "more" wake.
+        for previous, current in pairwise(ticks):
+            if previous[1]["more"]:
+                assert current[0] in (["more"], ["more", "unit_settled"])
+            else:
+                assert current[0] in (["unit_settled"], ["reconcile"])
+        assert ticks[-1][1]["more"] is False and ticks[-1][1]["ended"] == "completed"
         for _, work, at, load, step, apply in ticks:
             assert min(load, step, apply) >= 0
             for address, attempt, *_ in work["start"]:
@@ -167,7 +176,7 @@ def assert_run_rows(env, seal):
                 assert settled >= at
         assert conn.execute(
             "SELECT scheduler FROM mission_control.effective_run_configuration WHERE run_id=%s", run
-        ).fetchone() == ("scheduler@1",)
+        ).fetchone() == (CURRENT_SCHEDULER,)
         assert conn.execute(
             "SELECT sponsor_id IS NOT NULL AND started_at <= ended_at FROM mission_control.run "
             "WHERE id=%s",

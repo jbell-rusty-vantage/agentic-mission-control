@@ -66,6 +66,7 @@ import socket
 import string
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -160,11 +161,12 @@ def name_login_setting(login: str) -> str:
 
 def write_private(path: Path, text: str) -> None:
     """Write under a temporary name, then rename, so a file that exists is whole; 0600 on POSIX."""
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_text(text, encoding="utf-8", newline="\n")
-    if os.name == "posix":
-        temporary.chmod(0o600)
-    temporary.replace(path)
+    with tempfile.NamedTemporaryFile(
+        mode="w", dir=path.parent, encoding="utf-8", newline="\n", delete_on_close=False
+    ) as stream:
+        stream.write(text)
+        stream.close()
+        Path(stream.name).replace(path)
 
 
 def make_random_text(length: int, alphabet: str) -> str:
@@ -188,10 +190,12 @@ def choose_port(default: int, taken: set[int]) -> int:
     raise StackError(f"no free port from {default} to {default + 199}")
 
 
-def write_generated_files(folder: Path) -> None:
+def write_generated_files(
+    folder: Path, *, synthetic: bool = False, reserved: frozenset[int] = frozenset()
+) -> None:
     """The five files of a first run, written before the services start (02, 7.4; 07, 7.7)."""
     folder.mkdir(parents=True, exist_ok=True)
-    taken: set[int] = set()
+    taken = set(reserved)
     ports = {name: choose_port(default, taken) for name, default in DEFAULT_PORTS.items()}
     for name, default in DEFAULT_PORTS.items():
         if ports[name] != default:
@@ -238,15 +242,16 @@ def write_generated_files(folder: Path) -> None:
     local_env = "# Written by the first ./dev up (02, 7.4). Never committed.\n" + "".join(
         f"{key}={value}\n" for key, value in settings.items()
     )
+    subject = "cloud-reviewer" if synthetic else "john"
     seed = (
         f"installation: {INSTALLATION}\n"
         "tenant:\n"
         f"  id: {uuid.uuid4()}\n"
         "  application: ai-engineer\n"
-        "  slug: john\n"
+        f"  slug: {subject}\n"
         "owner:\n"
         f"  principal: {uuid.uuid4()}\n"
-        "  subject: john\n"
+        f"  subject: {subject}\n"
     )
     write_private(
         key_file, json.dumps({"access_key_id": key_id, "secret_access_key": secret}) + "\n"
@@ -339,14 +344,50 @@ def find_exit_user() -> str | None:
     return f"{os.getuid()}:{os.getgid()}"
 
 
+def _public_build_client(env: dict[str, str], folder: str) -> dict[str, str]:
+    """Use a fresh Docker CLI config for public base images on the same local engine.
+
+    Some Docker Desktop installations need the platform config to select the
+    original named pipe or discover Compose. Never switch contexts to build.
+    """
+
+    def query(client: dict[str, str], *args: str) -> str:
+        result = subprocess.run(
+            ["docker", *args], env=client, capture_output=True, text=True, check=False, timeout=25
+        )
+        return result.stdout.strip() if result.returncode == 0 else ""
+
+    endpoint = ("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+    local = query(env, *endpoint)
+    if not local.startswith(("unix:///", "npipe:////./pipe/")):
+        raise StackError("cloud build requires a local engine")
+    isolated = {**env, "DOCKER_CONFIG": folder}
+    if query(isolated, *endpoint) != local:
+        return env
+    if not query(isolated, "compose", "version") or not query(isolated, "buildx", "version"):
+        return env
+    identity = ("info", "--format", "{{.ID}}")
+    expected = query(env, *identity)
+    if not expected or query(isolated, *identity) != expected:
+        raise StackError("cloud build engine identity changed")
+    return isolated
+
+
 def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    command = [
-        "docker", "compose", "--project-name", read_project(), "-f", str(find_compose_file()),
-        "--env-file", str(find_generated_folder(ROOT) / "local.env"), *args,
-    ]  # fmt: skip
+    project = read_project()
+    config = find_compose_file()
+    command = ["docker", "compose", "--project-name", project, "-f", str(config)]
+    if project.startswith("mc-disposable-") and os.environ.get("DEV_MC_CLOUD_SUBNET"):
+        command.extend(["-f", str(config.with_name("compose.cloud-subnet.yaml"))])
+    command.extend(["--env-file", str(find_generated_folder(ROOT) / "local.env"), *args])
     user = find_exit_user()
     env = None if user is None else {**os.environ, "MC_EXIT_USER": user}
-    done = subprocess.run(command, capture_output=True, text=True, check=False, env=env)
+    if project.startswith("mc-disposable-") and "--build" in args:
+        with tempfile.TemporaryDirectory(prefix="mc-public-build-") as folder:
+            client = _public_build_client(env or dict(os.environ), folder)
+            done = subprocess.run(command, capture_output=True, text=True, check=False, env=client)
+    else:
+        done = subprocess.run(command, capture_output=True, text=True, check=False, env=env)
     if check and done.returncode != 0:
         raise StackError(f"docker compose {' '.join(args)} failed: {done.stderr.strip()}")
     return done
@@ -594,8 +635,27 @@ def find_process_ids(process: str) -> list[int]:
     return sorted(found | {pid for pid, parent in children.items() if parent in found})
 
 
-def stop_process(process: str) -> None:
-    pids = set(find_process_ids(process))
+def _control_options(process: str, control: Path | None) -> list[str]:
+    """Give one Windows lab role a fresh stop marker, without a network control endpoint."""
+    if control is None:
+        return []
+    nonce = uuid.uuid4().hex
+    write_private(control / f"{process}.instance", nonce)
+    return ["-X", f"mc_dev_stop={nonce}"]
+
+
+def _request_drain(process: str, control: Path) -> None:
+    instance = control / f"{process}.instance"
+    if instance.is_symlink() or not instance.is_file():
+        raise StackError(f"{process} has no private shutdown identity")
+    try:
+        nonce = uuid.UUID(hex=instance.read_text(encoding="ascii")).hex
+    except ValueError as error:
+        raise StackError(f"{process} shutdown identity changed") from error
+    write_private(control / f"{process}.{nonce}.stop", "stop\n")
+
+
+def _signal_processes(pids: set[int]) -> None:
     for pid in pids:
         try:
             if os.name == "nt":
@@ -606,7 +666,16 @@ def stop_process(process: str) -> None:
                 os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
+
+
+def stop_process(process: str, *, control: Path | None = None) -> None:
+    """Request a normal stop and wait for the original workers to leave."""
+    pids = set(find_process_ids(process))
     if pids:
+        if control is not None:
+            _request_drain(process, control)
+        else:
+            _signal_processes(pids)
         # SIGTERM requests shutdown. The old listener may still answer while requests drain.
         # A zombie no longer has the module argv and cannot own a listening socket.
         deadline = time.monotonic() + WAIT_SECONDS
@@ -636,7 +705,14 @@ def has_listener(bind: str) -> bool:
         return False
 
 
-def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) -> None:
+def start_process(
+    process: str,
+    env: dict[str, str],
+    overrides: dict[str, str],
+    *,
+    control: Path | None = None,
+    detached: bool = False,
+) -> None:
     module, bind_setting = PROCESSES[process]
     if not is_process_built(process):
         raise StackError(f"the process {process} ({module}) is not built yet: it is MCB-3's")
@@ -650,10 +726,12 @@ def start_process(process: str, env: dict[str, str], overrides: dict[str, str]) 
     logs.mkdir(parents=True, exist_ok=True)
     with (logs / f"{process}.log").open("ab") as log:
         child = subprocess.Popen(
-            [sys.executable, "-X", "utf8", "-X", process_marker(find_tree()), "-m", module],
+            [sys.executable, "-X", "utf8", "-X", process_marker(find_tree()),
+             *_control_options(process, control), "-m", module],
             cwd=find_tree(), env=environment,
             stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
             creationflags=new_group if os.name == "nt" else 0,
+            start_new_session=detached and os.name == "posix",
         )  # fmt: skip
 
     def ready() -> bool:
@@ -893,7 +971,14 @@ def point_at_database(local_env: Path, env: dict[str, str], name: str, yes_remot
 
 
 def up(
-    fresh: bool, seed: Path | None = None, database: str | None = None, yes_remote: bool = False
+    fresh: bool,
+    seed: Path | None = None,
+    database: str | None = None,
+    yes_remote: bool = False,
+    *,
+    control: Path | None = None,
+    preserve: bool = False,
+    detached: bool = False,
 ) -> int:
     tree = find_tree()
     folder = find_generated_folder(ROOT)
@@ -986,12 +1071,13 @@ def up(
         local_env, env, database or env.get(DATABASE_TARGET, STACK_DATABASE), yes_remote
     )
     own = target == STACK_DATABASE
-    compose("up", "--detach", "--wait", *(["postgres"] if own else []), "temporal-store",
+    retained = ("--no-recreate",) if preserve else ()
+    compose("up", "--detach", "--wait", *retained, *(["postgres"] if own else []), "temporal-store",
             "object-storage")  # fmt: skip
     if own:
         wait_for("postgres", is_postgres_answering)
     apply_temporal_schema()
-    compose("up", "--detach", "temporal")
+    compose("up", "--detach", *retained, "temporal")
     make_temporal_ready(env)
     if own:
         make_admin(env)
@@ -1005,12 +1091,12 @@ def up(
             "MC_EXIT_AUTHORITY_CERT_FILE": str(folder / EXIT_AUTHORITY_CERT),
         },
     )
-    start_exit(folder, env)
+    start_exit(folder, env, preserve=preserve)
     started = []
     for process in PROCESSES:
         if is_process_built(process):
-            stop_process(process)
-            start_process(process, env, seeded(process, seed))
+            stop_process(process, control=control)
+            start_process(process, env, seeded(process, seed), control=control, detached=detached)
             started.append(process)
     if not started:
         say("the four processes are MCB-3's and are not built yet: none started")
@@ -1113,13 +1199,20 @@ def write_exit_files(folder: Path, env: dict[str, str], overrides: dict[str, str
     )
 
 
-def start_exit(folder: Path, env: dict[str, str], overrides: dict[str, str] | None = None) -> None:
+def start_exit(
+    folder: Path,
+    env: dict[str, str],
+    overrides: dict[str, str] | None = None,
+    *,
+    preserve: bool = False,
+) -> None:
     """Build and start the exit; with `overrides` (`./dev restart exit --set`), for that start only,
     joined again to `mc-fixture` and every `mc-net-` network it served."""
     container = env["MC_SANDBOX_EXIT_CONTAINER"]
     joined = exit_networks(container)
     write_exit_files(folder, env, overrides or {})
-    compose("up", "--detach", "--build", "--force-recreate", "--wait", EXIT_SERVICE)
+    replacement = "--no-recreate" if preserve else "--force-recreate"
+    compose("up", "--detach", "--build", replacement, "--wait", EXIT_SERVICE)
     for network in joined:
         subprocess.run(
             ["docker", "network", "connect", "--alias", "mc-exit", network, container],
@@ -1201,7 +1294,9 @@ def mint_agent(
     return 0
 
 
-def restart(process: str, settings: list[str]) -> int:
+def restart(
+    process: str, settings: list[str], *, control: Path | None = None, detached: bool = False
+) -> int:
     overrides = {}
     for item in settings:
         if "=" not in item:
@@ -1221,13 +1316,14 @@ def restart(process: str, settings: list[str]) -> int:
         start_exit(find_generated_folder(ROOT), read_env_file(local_env), overrides)
         say("exit is up and its health check answers inside its container")
         return 0
-    stop_process(process)
-    start_process(process, read_env_file(local_env), overrides)
+    stop_process(process, control=control)
+    start_process(process, read_env_file(local_env), overrides, control=control, detached=detached)
     say(f"{process} is up and its health check answers 200")
     return 0
 
 
-async def _read_temporal_version(address: str) -> str:
+async def read_temporal_version(address: str) -> str:
+    """Ask the selected Temporal service for its actual version."""
     from temporalio.api.workflowservice.v1 import GetSystemInfoRequest
     from temporalio.client import Client
 
@@ -1256,7 +1352,7 @@ def print_versions() -> int:
             postgresql = connection.execute("SHOW server_version").fetchone()
             contract = read_held_version(connection)
         temporal = asyncio.run(
-            asyncio.wait_for(_read_temporal_version(env["MC_TEMPORAL_ADDRESS"]), 5)
+            asyncio.wait_for(read_temporal_version(env["MC_TEMPORAL_ADDRESS"]), 5)
         )
         head_bucket(env)
     except Exception as error:  # any failure is "not up", and is named

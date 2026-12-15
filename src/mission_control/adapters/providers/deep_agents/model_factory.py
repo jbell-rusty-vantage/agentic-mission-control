@@ -17,6 +17,7 @@ from langchain_openai import ChatOpenAI
 from openai import AsyncOpenAI, OpenAI
 from pydantic import SecretStr, ValidationError
 
+from mission_control.adapters.local.provider_proxy import MODEL_HOSTS, ProviderProxy
 from mission_control.application.ports.provider_port import ProviderRefused
 from mission_control.domain.engine.canonical_json import encode_value
 from mission_control.domain.json_value import JsonValue
@@ -30,6 +31,7 @@ class ModelSettings:
     once at start-up by `configure`: the folder of the scripted holds. Never a key."""
 
     hold_dir: str | None = None
+    proxy: ProviderProxy | None = None
 
 
 SETTINGS = ModelSettings()
@@ -70,8 +72,9 @@ def _vendor_model(name: str, key: str, gateway: str | None = None) -> VendorMode
     # Build both transports explicitly: SDK and LangChain defaults otherwise consult
     # environment-selected proxies, organizations, gateway headers and base URLs.
     host = gateway or "https://api.openai.com/v1"
-    sync_transport = httpx.Client(trust_env=False)
-    async_transport = httpx.AsyncClient(trust_env=False)
+    options = SETTINGS.proxy.options(host, MODEL_HOSTS) if SETTINGS.proxy else {}
+    sync_transport = httpx.Client(trust_env=False, **options)
+    async_transport = httpx.AsyncClient(trust_env=False, **options)
     sync = OpenAI(
         api_key=key,
         base_url=host,
@@ -136,13 +139,15 @@ def model_factory(
         cache_key: tuple[str, str | None, str, str] = ("anthropic", None, name, digest)
         if vendor_models is not None and cache_key in vendor_models:
             return vendor_models[cache_key]
+        host = "https://api.anthropic.com"
+        options = SETTINGS.proxy.options(host, MODEL_HOSTS) if SETTINGS.proxy else {}
         anthropic = AnthropicModel(
             model=name,
             api_key=SecretStr(key),
-            base_url="https://api.anthropic.com",
+            base_url=host,
             max_retries=0,
-            http_client=httpx.Client(trust_env=False),
-            http_async_client=httpx.AsyncClient(trust_env=False),
+            http_client=httpx.Client(trust_env=False, **options),
+            http_async_client=httpx.AsyncClient(trust_env=False, **options),
         )
         # The pinned SDK merges ANTHROPIC_CUSTOM_HEADERS even with explicit transports.
         for client in (anthropic._client, anthropic._async_client):

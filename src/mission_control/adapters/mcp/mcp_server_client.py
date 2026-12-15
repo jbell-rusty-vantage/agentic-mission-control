@@ -14,6 +14,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import INVALID_REQUEST, METHOD_NOT_FOUND, PARSE_ERROR, TextContent
 from pydantic import ValidationError
 
+from mission_control.adapters.local.provider_proxy import MCP_HOSTS, ProviderProxy
 from mission_control.application.people.secrets_module import (
     FixedResolver,
     SecretResolver,
@@ -60,6 +61,7 @@ class McpServerClient:
     production: bool
     resolver: SecretResolver | None = None
     application: str = ""
+    proxy: ProviderProxy | None = None
 
     def with_keys(self, keys: Mapping[str, str]) -> "McpServerClient":
         return replace(self, resolver=FixedResolver(keys))
@@ -84,8 +86,11 @@ class McpServerClient:
                         header: header_value(header, found[name])
                         for header, name in headers.items()
                     }
+                options = (
+                    self.proxy.options(url, MCP_HOSTS) if self.proxy and not self.production else {}
+                )
                 async with httpx2.AsyncClient(
-                    headers=values, trust_env=False, timeout=PROBE_SECONDS
+                    headers=values, trust_env=False, timeout=PROBE_SECONDS, **options
                 ) as http:
                     if self.production:
                         endpoint = urlsplit(url)

@@ -222,7 +222,10 @@ internal_hidden_docs/
 
 
 # Machine-local Claude skill links (absolute paths). Canonical copies are .agents/skills.
-.claude/skills/
+.claude/skills/*
+!.claude/skills/mc-cloud/
+.claude/skills/mc-cloud/*
+!.claude/skills/mc-cloud/SKILL.md
 
 # Generated provenance traces can contain private GitHub issue text
 .sdlc/trace/

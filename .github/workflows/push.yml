@@ -56,14 +56,26 @@ jobs:
           restore-keys: |
             mypy-${{ runner.os }}-
       - name: ./dev check
+        shell: bash
         env:
           EVENT_BEFORE: ${{ github.event.before }}
         run: |
-          if [ -n "$EVENT_BEFORE" ] && git cat-file -e "$EVENT_BEFORE^{commit}" 2>/dev/null; then
-            ./dev check --base "$EVENT_BEFORE"
-          else
-            ./dev check --base HEAD~1
-          fi
+          # Keep generated stack files and the smoke venv out of the checkout being checked.
+          # The clone is runner-local, has no checkout token and must match this exact push.
+          (
+            git clone --quiet --no-hardlinks --single-branch "$GITHUB_WORKSPACE" "$RUNNER_TEMP/f0"
+            cd "$RUNNER_TEMP/f0"
+            test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+            ./dev setup
+            ./dev up
+          ) &
+          startup=$!
+          base="${EVENT_BEFORE:-HEAD~1}"
+          git cat-file -e "$base^{commit}" 2>/dev/null || base=HEAD~1
+          result=0
+          ./dev check --base "$base" || result=$?
+          wait "$startup"
+          exit "$result"
       # Saved right after the check, even when it failed (the cache is still sound), so that a
       # failure or the timeout in a later step does not lose it.
       - name: Save mypy's cache
@@ -83,8 +95,12 @@ jobs:
           ./dev check commits "$base..HEAD"
       - name: Smoke-test one scripted F0 mission on the local stack
         run: |
-          ./dev up
+          cd "$RUNNER_TEMP/f0"
           uv run --no-sync pytest -q tests/acceptance/test_05_engine.py::test_ac_1_f0_from_start_to_end
       - name: Stop the local stack
         if: always()
-        run: ./dev down
+        run: |
+          if [ -d "$RUNNER_TEMP/f0/deployments/local/.generated" ]; then
+            cd "$RUNNER_TEMP/f0"
+            ./dev down
+          fi

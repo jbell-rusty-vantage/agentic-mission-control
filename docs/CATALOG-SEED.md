@@ -95,7 +95,7 @@ uv run --no-sync python -B tools/fixtures/graph/component_seed.py provision `
 
 A repeat answers `created: false` for every item, under the same per-item request ids. Nothing is retired unless `--retire-superseded` or `--retire-stand-ins` is given. Retiring is one-way.
 
-Store each MCP server's secret before using the server: `./dev secrets push tavily_api_key firecrawl_api_key`. The values come from `.env` by `deployments/local/secrets.toml`. For a stack whose profile lives in an isolated home, set `USERPROFILE` and `HOME` to that home and pass `--profile`.
+In the [isolated cloud backend](CLOUD.md) use the live profile's explicit tenant importer. For a conventional local installation, store each MCP server's secret before use with `./dev secrets push tavily_api_key firecrawl_api_key`. The values come from `.env` by `deployments/local/secrets.toml`. For a stack whose profile lives in an isolated home, set `USERPROFILE` and `HOME` to that home and pass `--profile`.
 
 **Change it.** Bump `SEED_VERSION` and add a history row in `SEED_RECORD`. Run `vendor --<source> <checkout at pin>` for an upstream skill source, `vendor-import --knowledge_services <checkout at pin>` for an import source, or `vendor` alone after editing `items/`. Then run `check`. A changed item is a new item version, never an edited one.
 

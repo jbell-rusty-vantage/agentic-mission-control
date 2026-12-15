@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from mission_control.adapters.local.provider_proxy import ProviderProxy
 from mission_control.application.edge.settings_schema import (
     READS,
     Reader,
@@ -45,6 +46,7 @@ class ProcessSettings:
 
     reader: Reader
     values: Mapping[str, str]
+    provider_proxy: ProviderProxy | None = None
 
     def text(self, name: str) -> str:
         return self.values[name]
@@ -75,6 +77,10 @@ class ProcessSettings:
 def read_settings(reader: Reader, environment: Mapping[str, str]) -> ProcessSettings:
     """The settings `reader` reads, once `settings_refusals(reader, environment)` is empty."""
     names = READS[reader]
-    return ProcessSettings(
-        reader=reader, values={name: environment[name] for name in names if environment.get(name)}
+    values = {name: environment[name] for name in names if environment.get(name)}
+    proxy = (
+        ProviderProxy.from_environment(environment)
+        if values.get("MC_EGRESS_PROXY") == "env"
+        else None
     )
+    return ProcessSettings(reader=reader, values=values, provider_proxy=proxy)

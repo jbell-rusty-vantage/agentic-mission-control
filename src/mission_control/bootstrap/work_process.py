@@ -187,7 +187,9 @@ async def serve(settings: ProcessSettings) -> int:
 
     # No key is read from this process's environment: a model's key and each MCP header's secret
     # are the tenant's, resolved from the store once in each session activity (10, 7.10; R-10-83).
-    configure(ModelSettings(hold_dir=settings.values.get("MC_HOLD_DIR")))
+    configure(
+        ModelSettings(hold_dir=settings.values.get("MC_HOLD_DIR"), proxy=settings.provider_proxy)
+    )
 
     registries = release_registries()
     table = configured_table(PROCESS, settings, registries)
@@ -211,7 +213,7 @@ async def serve(settings: ProcessSettings) -> int:
         PostgresSecretStore(pool), ValueCipher(settings.path("MC_SECRETS_KEY_FILE"))
     )
     sandboxes = sandbox_provisioner(settings, pool, custody, secrets)
-    remote = McpServerClient(settings.production)
+    remote = McpServerClient(settings.production, proxy=settings.provider_proxy)
     binding = settings.values.get("MC_KNOWLEDGE_BINDING_FILE")
     candidates = CandidateDispatcher(Path(binding), pool, custody) if binding else None
     adapter = DeepAgentsAdapter(

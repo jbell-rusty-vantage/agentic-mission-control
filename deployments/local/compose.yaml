@@ -25,7 +25,7 @@ services:
       - "127.0.0.1:${MC_LOCAL_POSTGRES_PORT:-55432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    restart: unless-stopped
+    restart: "${DEV_MC_RESTART_POLICY:-unless-stopped}"
 
   temporal-store:
     # Temporal's own PostgreSQL, apart from the application's; reached only on the compose network.
@@ -42,7 +42,7 @@ services:
       - "5432"
     volumes:
       - temporal-data:/var/lib/postgresql/data
-    restart: unless-stopped
+    restart: "${DEV_MC_RESTART_POLICY:-unless-stopped}"
 
   temporal:
     # The server image has no schema tool: `./dev up` applies Temporal's schema to temporal-store
@@ -69,7 +69,7 @@ services:
       - "127.0.0.1:${MC_LOCAL_TEMPORAL_PORT:-7233}:7233"
     volumes:
       - ./temporal/dynamicconfig:/etc/temporal/config/dynamicconfig:ro
-    restart: unless-stopped
+    restart: "${DEV_MC_RESTART_POLICY:-unless-stopped}"
 
   object-storage:
     # SeaweedFS in one container, its default command `weed mini -dir=/data` (07, 7.7). It makes the
@@ -80,7 +80,7 @@ services:
       - "127.0.0.1:${MC_LOCAL_OBJECT_STORAGE_PORT:-8333}:8333"
     volumes:
       - object-storage-data:/data
-    restart: unless-stopped
+    restart: "${DEV_MC_RESTART_POLICY:-unless-stopped}"
 
   exit:
     # The exit, the fifth process (10, 7.8): the one way out of a networked sandbox. `./dev up` builds
@@ -90,7 +90,7 @@ services:
     build:
       context: ../..
       dockerfile: deployments/exit/Dockerfile
-    image: mission-control-exit:local
+    image: ${DEV_MC_EXIT_IMAGE:-mission-control-exit:local}
     container_name: ${MC_SANDBOX_EXIT_CONTAINER:-mc-exit}
     # The user that can read the mounted authority and secrets key: `./dev up` sets MC_EXIT_USER to
     # its own uid:gid on POSIX, where it writes them 0600 (stack.py, `find_exit_user`); the image's
@@ -106,7 +106,7 @@ services:
       - ./.generated/exit-authority.pem:/run/secrets/exit-authority.pem:ro
       - ./.generated/secrets-key.json:/run/secrets/secrets-key.json:ro
       - ./.generated/exit-fixture:/run/secrets/exit-fixture:ro
-    restart: unless-stopped
+    restart: "${DEV_MC_RESTART_POLICY:-unless-stopped}"
 
 volumes:
   postgres-data:

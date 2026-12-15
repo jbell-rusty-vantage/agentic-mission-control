@@ -103,6 +103,7 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_ISSUER_KEY_FILE": PATH_FORM,
     "MC_INSTALLATION_FILE": PATH_FORM,
     "MC_PRODUCTION": SettingForm(lambda value: value in ("true", "false"), "`true` or `false`"),
+    "MC_EGRESS_PROXY": SettingForm(lambda value: value == "env", "env"),
     "MC_OBJECT_STORAGE_URL": HTTP_FORM,
     "MC_SEED_DIR": PATH_FORM,
     "MC_KNOWLEDGE_BINDING_FILE": PATH_FORM,
@@ -152,6 +153,7 @@ FORMS: Mapping[str, SettingForm] = {
 # Optional settings use a default or enable a feature only when configured.
 MAY_BE_ABSENT = frozenset(
     {
+        "MC_EGRESS_PROXY",
         "MC_ISSUER",
         "MC_PRODUCTION",
         "MC_KNOWLEDGE_WAKE_FILE",
@@ -203,6 +205,7 @@ SANDBOX_EXIT = (
 READS: Mapping[Reader, tuple[str, ...]] = {
     "api": (
         "MC_INSTALLATION",
+        "MC_EGRESS_PROXY",
         login_setting("mc_api"),
         *TEMPORAL,
         "MC_API_BIND",
@@ -236,6 +239,7 @@ READS: Mapping[Reader, tuple[str, ...]] = {
     ),
     "work": (
         "MC_INSTALLATION",
+        "MC_EGRESS_PROXY",
         login_setting("mc_unit"),
         *TEMPORAL,
         "MC_WORK_HEALTH_BIND",

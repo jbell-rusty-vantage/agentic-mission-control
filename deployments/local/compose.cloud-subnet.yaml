@@ -1,0 +1,6 @@
+# Optional only for a new, explicitly scoped cloud task. The base stack uses Docker IPAM.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${DEV_MC_CLOUD_SUBNET:?expected a verified cloud task subnet}"

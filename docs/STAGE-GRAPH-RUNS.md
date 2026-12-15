@@ -1,5 +1,7 @@
 # Launch a stage graph through Mission Control
 
+For a four-repository cloud session follow [the MC cloud runbook](CLOUD.md) for setup, the fixed quota walk and delegated submission. Keep the task's private profile separate from any workstation profile.
+
 Submit the workflow to the Mission Control API. The API seals the checked manifest, inputs, catalog lock and effective stage configurations. A person approves the displayed launch. Starting that run hands its graph to the Temporal scheduler. The work process opens Deep Agents sessions for agent stages and runs registered compute activities for operators and effects. Callers can disconnect after start and reopen the same run by ID.
 
 ## Follow a live graph
