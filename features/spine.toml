@@ -68,7 +68,7 @@ files = ["tools/dev/runs.py", "tests/tables/compiler/fixtures/manifests/f0.yaml"
 [[part]]
 key = "approve"
 title = "A person approves the plan"
-what = "Person only, and on the API only: no CLI or MCP form until step 3's sign-in page. The answer names the approval and the configuration and plan hashes the person was shown, and renderer_version 1; another hash is refused CONFIGURATION_MISMATCH. ./dev send answers yes with the owner's profile. The link launch_approval returns answers 404 until that page."
+what = "A person answers on the confirmation page or API. Neither missionctl nor MCP exposes launch_approve. The approval ID selects the pending record. The seal checks the configuration hash (stable hash for standing approval), plan hash and renderer version. Review a changed plan again. Ordinary ./dev send can answer yes with the owner's profile."
 operations = ["launch_approve"]
 modules = ["Launch gate"]
 functions = ["record_approval"]
@@ -140,10 +140,10 @@ modules = ["Launch gate", "Access"]
 functions = ["revoke_approval", "revoke_principal"]
 dev = []
 
-# The knowledge seam (FV-D199): named so that no one looks for it here.
+# Knowledge Services integration (FV-D199).
 [[seam]]
 key = "knowledge"
 title = "Knowledge: what a stage reads from and gives to Knowledge Services"
-status = "Not built in Mission Control"
-owners = "MCB-18 (K1, the specifications of step 3 and Knowledge Services' first part, OVE-261), step 4 of the build, and the Knowledge Services issues MCB-20 to MCB-22 (OVE-265 to OVE-267), which keep their own feature maps in Knowledge Services' repository."
-what = "No operation of the registry, no module of the code map and no table of the contract serve it yet. SD-124 and SD-125 name `src/mission_control/application/knowledge/**` for when it is built, and are unenforced."
+status = "Stage integration"
+owners = "Mission Control for dispatch and Knowledge Services for admission."
+what = "See `src/mission_control/application/run/knowledge_stage.py`, `src/mission_control/adapters/knowledge/candidate_dispatcher.py` and `tests/conformance/providers/test_knowledge_handoff.py`. Registration and admission have distinct bindings and receipts. See [stage configuration](../docs/STAGE-GRAPH-RUNS.md)."

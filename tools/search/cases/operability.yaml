@@ -162,5 +162,8 @@ cases:
   words: where is the knowledge services seam
   route: [features/spine.md]
   commands: []
-  paths: []
-  facts: ["Not built in Mission Control"]
+  paths:
+    - src/mission_control/application/run/knowledge_stage.py
+    - src/mission_control/adapters/knowledge/candidate_dispatcher.py
+    - tests/conformance/providers/test_knowledge_handoff.py
+  facts: ["Registration and admission have distinct bindings and receipts"]

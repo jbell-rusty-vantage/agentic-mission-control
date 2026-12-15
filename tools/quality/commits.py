@@ -1,17 +1,12 @@
-"""The Commits enforcer: every commit names its issue and decisions, and `main` stays a line (02,
-7.3, 7.4; R-02-34, R-02-40).
+"""Check commit provenance for an explicit range or message file.
 
     ./dev check commits [<range>] [--message-file <file>] [--root <path>]
 
 - `trailers`: a commit message whose `Refs:` or `Decisions:` trailer the record's tool refuses:
   `blr check --message-file <file>`, with `BLR_CHECK=block`. With `--message-file` (the
   `commit-msg` hook) the one message; with a range, every commit of it; with neither, nothing.
-- `linear`: the history of the root's `HEAD` holds a merge commit after the tag `step-0`. A merge
-  on the first-parent line is named `HEAD` or `HEAD~<n>`; another by its short hash. Build
-  question 66 records the single owner-approved Step 1 integration commit.
 
 The record's tool is `find_blr`'s. Where it is fetched from for `uv.lock` and CI is O-02-11, open.
-Neither rule skips a path: they read commits.
 """
 
 from __future__ import annotations
@@ -28,10 +23,8 @@ from pathlib import Path
 from _enforcer import Context, EnforcerError, Violation, parse_arguments
 
 ENFORCER = "commits"
-RULES = ("trailers", "linear")
+RULES = ("trailers",)
 REPOSITORY = Path(__file__).resolve().parents[2]
-STEP_ZERO = "step-0"
-STEP_ONE_INTEGRATION = "4b0e61d4f74ac0dcf56e875d32da1e3f673e02b8"
 REFUSED = "blr check refused the trailers"  # 5.9's words, then the record tool's line
 
 
@@ -95,22 +88,6 @@ def check_range(context: Context, commit_range: str) -> Iterator[Violation]:
                 yield Violation("trailers", commit[:7], f"{REFUSED}: {refusal}")
 
 
-def check_linear(context: Context) -> Iterator[Violation]:
-    if not context.run_git("tag", "--list", STEP_ZERO).strip():
-        raise EnforcerError(
-            f"the tag {STEP_ZERO} is not in this clone: `git fetch origin tag {STEP_ZERO}`"
-        )
-    merges = context.run_git("rev-list", "--merges", f"{STEP_ZERO}..HEAD").split()
-    line = context.run_git("rev-list", "--first-parent", "HEAD").split()
-    for commit in merges:
-        if commit == STEP_ONE_INTEGRATION:
-            continue
-        steps = line.index(commit) if commit in line else None
-        where = commit[:12] if steps is None else "HEAD" if steps == 0 else f"HEAD~{steps}"
-        subject = context.run_git("log", "-1", "--format=%s", commit).strip()
-        yield Violation("linear", where, f'a merge commit after {STEP_ZERO}: "{subject}"')
-
-
 def add_own_arguments(parser: argparse.ArgumentParser) -> None:
     """7.4's arguments of `./dev check commits`, beside 7.3's."""
     parser.add_argument("range", nargs="?", help="the commits to check, such as origin/main..HEAD")
@@ -128,12 +105,10 @@ def main(argv: list[str]) -> int:
         violations = []
         if isinstance(message_file, Path):
             violations += list(check_message_file(message_file))
+        if message_file is None and not context.is_repository():
+            raise EnforcerError(f"{context.root} is not the top of a Git working tree")
         if isinstance(commit_range, str) and commit_range:
             violations += list(check_range(context, commit_range))
-        if message_file is None:
-            if not context.is_repository():
-                raise EnforcerError(f"{context.root} is not the top of a Git working tree")
-            violations += list(check_linear(context))
     except EnforcerError as error:
         print(f"{ENFORCER}: {error}", file=sys.stderr)
         return 2

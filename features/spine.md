@@ -34,7 +34,7 @@ A manifest is validated and fitted, checked into a lock, submitted into a sealed
 | 11 | [Read the record](#record) | `run_entries`, `run_entry` | Session recorder `src/mission_control/application/record/session_recorder.py`, Entry kinds `src/mission_control/domain/record/entry_kinds.py` | none | `tests/acceptance/test_07_record.py` | `./dev record RUN_ID`<br>`./dev record RUN_ID --kind output_submitted`<br>`missionctl run entries --run-id RUN_ID`<br>`missionctl run entry --run-id RUN_ID --address ADDRESS` |
 | 12 | [Keep the run's evidence](#evidence) | `run_show`, `run_units`, `run_entries`, `run_entry` | Run reads `src/mission_control/application/engine/run_reads.py`, Session recorder `src/mission_control/application/record/session_recorder.py`, Blob custody `src/mission_control/application/record/blob_custody.py` | none | `tests/acceptance/test_05_engine.py`, `tests/acceptance/test_07_record.py` | `./dev evidence RUN_ID`<br>`./dev evidence --check .generated/runs/RUN_ID`<br>`missionctl run show --run-id RUN_ID`<br>`missionctl run units --run-id RUN_ID`<br>`missionctl run entries --run-id RUN_ID`<br>`missionctl run entry --run-id RUN_ID --address ADDRESS` |
 | 13 | [Read or withdraw an approval](#approvals) | `launch_approval`, `launch_revoke_approval`, `access_revoke_principal` | Launch gate `src/mission_control/application/launch/launch_gate.py`, Access `src/mission_control/application/access/` | approval, audit_row, principal, run, run_journal | `tests/acceptance/test_04_launch.py`, `tests/acceptance/test_22_people_and_grants.py` | `missionctl launch approval --approval-id APPROVAL_ID`<br>`missionctl launch revoke approval --approval-id APPROVAL_ID`<br>`missionctl access revoke principal --principal-id PRINCIPAL_ID` |
-| – | [Knowledge: what a stage reads from and gives to Knowledge Services](#knowledge) | none | none | none | none | Not built in Mission Control |
+| – | [Knowledge: what a stage reads from and gives to Knowledge Services](#knowledge) | none | none | none | none | Stage integration |
 
 ## The parts
 
@@ -91,7 +91,7 @@ Tooling: `tools/dev/runs.py`, `tests/tables/compiler/fixtures/manifests/f0.yaml`
 <a id="approve"></a>
 ### 6. A person approves the plan
 
-Person only, and on the API only: no CLI or MCP form until step 3's sign-in page. The answer names the approval and the configuration and plan hashes the person was shown, and renderer_version 1; another hash is refused CONFIGURATION_MISMATCH. ./dev send answers yes with the owner's profile. The link launch_approval returns answers 404 until that page.
+A person answers on the confirmation page or API. Neither missionctl nor MCP exposes launch_approve. The approval ID selects the pending record. The seal checks the configuration hash (stable hash for standing approval), plan hash and renderer version. Review a changed plan again. Ordinary ./dev send can answer yes with the owner's profile.
 
 - `launch_approve`, act · person (person only) · api: Answer a pending approval as a person: yes or no, for the hash you were shown.
 
@@ -172,6 +172,6 @@ Modules: Launch gate (`src/mission_control/application/launch/launch_gate.py`, `
 <a id="knowledge"></a>
 ### Knowledge: what a stage reads from and gives to Knowledge Services
 
-**Not built in Mission Control.** Owned by MCB-18 (K1, the specifications of step 3 and Knowledge Services' first part, OVE-261), step 4 of the build, and the Knowledge Services issues MCB-20 to MCB-22 (OVE-265 to OVE-267), which keep their own feature maps in Knowledge Services' repository.
+**Stage integration.** Owned by Mission Control for dispatch and Knowledge Services for admission.
 
-No operation of the registry, no module of the code map and no table of the contract serve it yet. SD-124 and SD-125 name `src/mission_control/application/knowledge/**` for when it is built, and are unenforced.
+See `src/mission_control/application/run/knowledge_stage.py`, `src/mission_control/adapters/knowledge/candidate_dispatcher.py` and `tests/conformance/providers/test_knowledge_handoff.py`. Registration and admission have distinct bindings and receipts. See [stage configuration](../docs/STAGE-GRAPH-RUNS.md).

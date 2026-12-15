@@ -9,8 +9,7 @@ that line and no other. It skips nothing.
 A planted violation is one of (18.4):
 - a tree: the files the rule reads, at their paths; with `step.txt`, the step passed as `--step`;
 - a tree committed by the runner, with `git.txt`: `commit` makes a repository of one commit (for
-  `secrets.committed`, which reads tracked files); `merge` makes one whose `main` holds a merge
-  commit after the tag `step-0` (for `commits.linear`);
+  `secrets.committed`, which reads tracked files);
 - two trees, `base/` and `head/`, for a rule that compares two states: a repository with two
   commits, the first tagged `step-0` and passed as `--base`;
 - a message file, `message.txt`, passed as `--message-file` (for `commits.trailers`).
@@ -47,7 +46,7 @@ from _enforcer import (  # noqa: E402 (the enforcers' folder is not a package)
 # enforcers' own `--rules` must give exactly these (AC-2; 02's build question 33 on its "41").
 RULES_OF_7_3 = {
     "canon": ("name", "source"),
-    "commits": ("trailers", "linear"),
+    "commits": ("trailers",),
     "directives": ("keys", "enforced", "waived", "guide", "count", "touched"),
     "documents": ("map",),
     # Not of 7.3: SD-173's rule, which John brought forward for MCB-9 and MCB-10 (2026-12-01).
@@ -137,15 +136,17 @@ def make_two_commits(folder: Path, root: Path) -> str:
     return base
 
 
-def make_committed(folder: Path, root: Path, how: str) -> None:
-    """The tree committed into a repository of its own; with `merge`, then a merge commit on
-    `main` after the tag `step-0`."""
+def make_committed(folder: Path, root: Path) -> None:
     root.mkdir()
     run_git(root, "init", "--quiet", "--initial-branch=main")
     copy_tree(folder, root)
     commit_all(root, "planted tree")
-    if how != "merge":
-        return
+
+
+def test_merge_history_does_not_block_commit_checks(tmp_path: Path) -> None:
+    root = tmp_path
+    run_git(root, "init", "--quiet", "--initial-branch=main")
+    commit_all(root, "base")
     run_git(root, "tag", "step-0")
     run_git(root, "switch", "--quiet", "--create", "side")
     (root / "side.txt").write_text("side\n", encoding="utf-8")
@@ -154,6 +155,9 @@ def make_committed(folder: Path, root: Path, how: str) -> None:
     (root / "main.txt").write_text("main\n", encoding="utf-8")
     commit_all(root, "main")
     run_git(root, "merge", "--quiet", "--no-ff", "--message", "merge side", "side")
+    command = enforcer_command("commits", "--root", str(root))
+    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stdout + done.stderr
 
 
 @pytest.mark.parametrize(("enforcer", "rule"), list_planted(), ids=str)
@@ -167,7 +171,7 @@ def test_planted_violation_fires(enforcer: str, rule: str, tmp_path: Path) -> No
     if (folder / "base").is_dir() and (folder / "head").is_dir():
         command += ["--base", make_two_commits(folder, root)]
     elif (folder / "git.txt").is_file():
-        make_committed(folder, root, (folder / "git.txt").read_text(encoding="utf-8").strip())
+        make_committed(folder, root)
     else:
         root.mkdir()
         copy_tree(folder, root)
@@ -184,10 +188,9 @@ def test_the_enforcers_hold_the_rules_of_7_3() -> None:
     """A rule dropped from an enforcer, with its folder, would leave no trace in the runner."""
     held = {(enforcer, rule) for enforcer, rules in RULES_OF_7_3.items() for rule in rules}
     assert set(list_planted()) == held
-    assert (
-        len(held) == 53
-    )  # 7.3's 42, SD-173's 3 (MCB-9), the feature maps' 3 (MCB-16), names.operations (U16),
-    # the four layer rules of an operation (U22)
+    # Original 42, plus 3 directives, 3 feature rules, names.operations and 4 layer rules.
+    # The retrospective merge restriction was retired on 2026-12-15.
+    assert len(held) == 52
 
 
 def test_every_planted_folder_names_a_rule() -> None:

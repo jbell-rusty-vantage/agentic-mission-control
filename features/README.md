@@ -34,6 +34,8 @@ its tests and the command that verifies it.
 
 ## The local stack
 
+This is a separate development stack. Before working with real data, [identify the registered stack and data binding](../docs/OPERATING.md). Do not start, stop or reseed a shared stack for this walk.
+
 `./dev up` starts, from `deployments/local/compose.yaml`, PostgreSQL (`127.0.0.1:55432`), Temporal
 (`127.0.0.1:7233`, with its own store) and object storage (`127.0.0.1:8333`). It runs the installer
 (latest local schema, the first tenant, the owner's `missionctl` profile), then the four processes: api
@@ -89,7 +91,7 @@ drives these commands on every release candidate and every night (`.github/workf
 ```
 
 `./dev send` prints the run's id. It checks the manifest, submits it, answers the approval yes with the
-owner's profile (a person's act, on the API only), and starts the run. `./dev evidence` writes
+owner's profile (a person's act via the API), and starts the run. `./dev evidence` writes
 `.generated/runs/RUN_ID/`: each output reopened through `run_entry` by its address and re-hashed (SHA-256,
 `sha256:<hex>`, and its byte count) against the hash and size its entry records, `transcript.md` and `receipt.json` (units, outputs, recorded usage, and the
 cost when a priced receipt is given). The folder outlives the stack, and
@@ -126,9 +128,7 @@ operation's command, MCP tool, fields, refusals and worked examples, by domain:
 `missionctl <domain> <verb...> --help` each of its flags; both are generated from the registry's snapshot `.generated/registry.json`,
 which `./dev docs` writes (the same list is `skills/mission-control/entries.json`). A field whose value
 is an object takes JSON: `missionctl launch submit --workflow-id W --lock-hash L --inputs '{"topic":
-"agent SDKs"}' MANIFEST` (PowerShell 7 passes the same single-quoted text unchanged). `launch_approve` is
-on the API only, `POST /v1/acts/launch_approve`; the link `launch_approval` returns answers 404 until
-step 3's sign-in page.
+"agent SDKs"}' MANIFEST` (PowerShell 7 passes the same single-quoted text unchanged). [Approval](../docs/operations/launch.md#launch_approve) is person-only through the API or confirmation page. Check the approval ID, configuration and plan hashes and renderer version. An agent cannot approve via MCP. Ordinary send can approve and start a run. Even --no-approve submits work.
 
 `missionctl` and `./dev` read the profile `<home>/.missionctl/<installation>.json` that `./dev up`
 writes, the owner's (a person); `--profile <installation>-<name>` picks another. For an agent of its own,
@@ -174,13 +174,13 @@ refusal to mend (`fixable`), 3 one a person must act on (`needs_person`, such as
 `APPROVAL_REQUIRED`, `BODY_LOST`), 4 a passing outage (`SERVICE_UNAVAILABLE`, `STORE_UNAVAILABLE`,
 `WORLD_UNAVAILABLE`), 5 `INTERNAL_ERROR`.
 
-## Not mapped yet
+## Outside the core map
 
 | What | Why |
 | --- | --- |
-| Goal to draft, component discovery | Not built: step 7 (MCB-47, MCB-64, MCB-86) |
-| Knowledge Services | Not built in Mission Control: the seam row of [spine.md](spine.md#knowledge) |
-| Cancelling a run | No operation of the registry yet |
+| Draft validation and component discovery | [Compose and fit](../docs/operations/workflow.md) check a supplied definition or stage. [Catalog discovery](../docs/operations/catalog.md) finds components. These operations alone do not author a workflow from a goal. |
+| Knowledge Services | [Stage bindings and receipts](../docs/STAGE-GRAPH-RUNS.md) and the [integration boundary](spine.md#knowledge) |
+| Stopping a run | [control_stop](../docs/operations/control.md#control_stop) lets a person request a durable stop via API or CLI. Check the eventual outcome separately. |
 | Schema-workspace materialization, the LangGraph Agent Server, the Selection Workspace, lanes | Deleted in the refactor (02, 17.3): not in this repository. Read the old code with `git show` ([repository history](../docs/REPOSITORY-HISTORY.md)) |
 | Data planes (`./dev planes`, `./dev db`) | Build tooling, not a feature of the product: `tools/dev/planes.toml` |
 | The build protocol (`./dev check`, `accept`, `gate`, `cut`) | In [BUILD](../docs/BUILD.md) and `./dev --help` |

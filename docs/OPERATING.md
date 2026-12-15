@@ -25,7 +25,7 @@ Each issue adds the tests and enforcers its specification names, since the old s
 - Temporal alone schedules missions; Deep Agents is bounded operation cognition; reducers own lifecycle and settlement → `imports.workflow` (workflow sources import no application or provider I/O), then review.
 - Accepted command, delivered signal and applied effect are distinct; execution completion is not mission acceptance → review.
 - Domain imports no database, Temporal, FastAPI or provider SDK; adapters implement application ports; bootstrap wires them; one distribution in `src/mission_control`, no `app/` kernel → `imports.layer`, `imports.driver`, `imports.provider` (02, 7.3), then review.
-- **For AI Engineer, Mission Control's database is the AI Engineer database.** Its `mission_control*` schemas live in the one AI Engineer Supabase database beside AI Engineer's and Knowledge Services' schemas, under one release number owned by `aiengineer/agent-engineer-db-contract` (`util.database_release`); `mc-db-contract` cuts the Mission Control component and a contract release pins it. Where every copy is and which release it carries: [DATABASE.md](../../../aiengineer/agent-engineer-db-contract/docs/DATABASE.md) (`./dev release status` in that repository). Biotech is a separate database A schema change there becomes a release only through that repository's process (approved, one contract release, proven from empty, remote only on John's go): [Changing the database](../../../aiengineer/agent-engineer-db-contract/docs/DATABASE.md#changing-the-database-accepted-change-to-remote). Read any copy read-only with `./dev release status` there, never with the admin DSN. → review.
+- **Choose the stack by its role.** The [BellLabs register](../../../_local-launchers/DATABASES.md) records active research MC on API 8704, Postgres 55433, Temporal 7234 and object storage 8334 with MC contract 2.2.1. For an authorized real-data run, keep MC there and verify the scoped KS binding to the requested data. The ingested AI Engineer corpus is on 55722. Verify its release separately. The canonical KS executor on 18998 uses aieng-local on 55822, whose [aggregate](../../../aiengineer/agent-engineer-db-contract/docs/DATABASE.md) 0.15.0 pins MC 2.1.0 and KS SQL 2.7.0. Its catalog is separate. These are recorded expectations, not live checks. Stop on an identity or release mismatch. Never attach MC 2.2.1 to that aggregate, reset a registered store, or use a local seed stack as proof of real data. Biotech has its own store. Changes require owner approval and the owning release procedure.
 - The [isolated Claude Code and Codex lab](CLOUD.md) uses the MC stack database for its newer runtime component. Its separate AI Engineer aggregate keeps the release pins. The lab cannot serve as evidence of a hosted migration.
 - Common SQL lives only in `packages/mission-control-db-contract`, no legacy fallback; application PostgreSQL and Temporal persistence stay separate → `sql.string`, `sql.setting`, `imports.contract` (02, 7.3), then review.
 - Never invent provider bindings, schemas, grants or model routes → review (the kernel names no application binding).
@@ -145,3 +145,17 @@ The directives this repository owns and what holds each, from `directives.toml` 
 
 ## Verify
 `./dev check` (every rule that needs nothing, the planted violations, the tables and the checks; the `pre-commit` hook runs it) · `./dev accept <key>|all` on the stack · `./dev docs` at a major commit (`--check` for the code map) · `./dev review <issue>` for a major commit's three briefs · `./dev sweep <base>`, `./dev cut release <release>` and `./dev gate <step>` at a step's gate. Ordinary pushes have one five-minute CI job. Full acceptance runs nightly and on release candidates. Follow [the CI procedure](../docs/BUILD.md#ci). Track work in [private GitHub Issues](https://github.com/jbell-rusty-vantage/belllabs-design/issues) under the Mission Control project label. Use GH-n for the issue number and MCB-n for the build file.
+
+## Operation refactor evidence
+
+Use the [unit definitions](../../../belllabs-design/platform/mission-control/operation-domains/plan/README.md) for acceptance criteria. Inspect each commit and its tests. These are implementation anchors on main. They do not grant a claim or establish qualification, release or the next assignment.
+
+| Unit | Where to verify implementation |
+|---|---|
+| U17 | 83d6e759 shared CLI/MCP replies, 19dd24c1 bounded validation and 5e3c288e operation pages. Reconcile the [dated walk gaps](../../../belllabs-design/platform/mission-control/CONTEXT.md) with later receipts before claiming closure. |
+| U18 | a72bbc8a tool profiles and per-profile ceilings |
+| U19 | 28bcdb46 provider discovery and inspection |
+| U20 | 782be474 source metadata and a669189b import and admission |
+| U21 | 260f87f4 free examples and e13abb7c scripted stack walk in tests/acceptance/operation_walks.py. A walk definition alone proves no run. |
+| U22 | 9f61ed35 and d23c15b4 import checks. 45590f65 adds the missing package markers identified by the earlier review. |
+| U23 | 712e7ac3 identity checks, 08bb0df9 refusals and d6b5727c confirmation and fixture handling |
