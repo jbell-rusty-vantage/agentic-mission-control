@@ -319,6 +319,25 @@
                 }
               ]
             },
+            "schema_workspace": {
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "auto",
+                    "tool"
+                  ]
+                },
+                "scope": {
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "scope"
+              ],
+              "type": "object"
+            },
             "size": {
               "enum": [
                 "small",
@@ -1569,6 +1588,25 @@
                   "type": "string"
                 }
               ]
+            },
+            "schema_workspace": {
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "enum": [
+                    "auto",
+                    "tool"
+                  ]
+                },
+                "scope": {
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "scope"
+              ],
+              "type": "object"
             },
             "size": {
               "enum": [

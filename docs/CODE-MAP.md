@@ -85,7 +85,7 @@ Seal checked inputs and configuration, show the plan, bind a person's decision t
 
 - Specification: `04-launch`
 - Layer: application
-- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/application/launch/launch_refusals.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`, `src/mission_control/application/launch/launch_surface.py`, `src/mission_control/application/launch/launch_handlers.py`
+- Paths: `src/mission_control/application/launch/launch_gate.py`, `src/mission_control/application/launch/launch_rows.py`, `src/mission_control/application/launch/seal_preparation.py`, `src/mission_control/application/launch/launch_refusals.py`, `src/mission_control/adapters/postgres/postgres_launch_gate.py`, `src/mission_control/application/launch/launch_surface.py`, `src/mission_control/application/launch/launch_handlers.py`, `src/mission_control/application/ports/schema_workspace_port.py`, `src/mission_control/adapters/local/contract_schema_cutter.py`
 - Tests: `tests/acceptance/test_04_launch.py`
 - Verify: `./dev accept 04-launch`
 
@@ -681,12 +681,12 @@ Freeze a checkpoint's selected revisions at one scheduler position and authorize
 
 ## Sandbox rules
 
-The sandbox's constants, sizes, recipes and ids; the key `environment.sandbox` with its six settings; the compile check `sandbox_rules` and its codes; the sandbox sealed in each agent stage's effective configuration, with FV-D263's installation default recipe; and the sandbox provider table, whose cells are qualified only by conformance evidence against the real provider.
+The sandbox's constants, sizes, recipes and ids; the key `environment.sandbox` with its seven settings, among them a stage's schema workspace (a scoped slice of a database contract's schema workspace, placed before the first turn or by the tool `schema_workspace`); the compile check `sandbox_rules` and its codes; the sandbox sealed in each agent stage's effective configuration, with FV-D263's installation default recipe; and the sandbox provider table, whose cells are qualified only by conformance evidence against the real provider.
 
 - Specification: `10-sandbox-and-environment`
 - Layer: domain
-- Paths: `src/mission_control/domain/sandbox/sandbox_rules.py`, `src/mission_control/domain/sandbox/sandbox_fragments.py`, `src/mission_control/domain/sandbox/sandbox_checks.py`, `src/mission_control/domain/sandbox/sandbox_configuration.py`, `src/mission_control/domain/sandbox/sandbox_provider_table.py`, `src/mission_control/domain/sandbox/table_data/`, `src/mission_control/domain/agents/secret_names.py`
-- Tests: `tests/tables/compiler/`, `tests/tables/agent_configuration/`, `tests/conformance/sandbox/`
+- Paths: `src/mission_control/domain/sandbox/sandbox_rules.py`, `src/mission_control/domain/sandbox/sandbox_fragments.py`, `src/mission_control/domain/sandbox/sandbox_checks.py`, `src/mission_control/domain/sandbox/sandbox_configuration.py`, `src/mission_control/domain/sandbox/schema_workspace.py`, `src/mission_control/domain/sandbox/sandbox_provider_table.py`, `src/mission_control/domain/sandbox/table_data/`, `src/mission_control/domain/agents/secret_names.py`
+- Tests: `tests/tables/compiler/`, `tests/tables/agent_configuration/`, `tests/tables/sandbox/`, `tests/conformance/sandbox/`
 - Verify: `./dev check`, `uv run python tests/conformance/sandbox/docker_cells.py`
 
 ## Sandbox provisioner

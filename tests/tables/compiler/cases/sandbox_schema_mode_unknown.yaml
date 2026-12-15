@@ -1,0 +1,32 @@
+# 2026-12-14 (John): `schema_workspace.mode` is `auto` (placed before the first turn) or `tool`
+# (placed when the agent calls `schema_workspace`); any other word is refused by the fragment's
+# schema (SCHEMA_INVALID, bad_value); this table's installation also offers no scope. Catches a mode that silently falls back to `auto`.
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      environment:
+        sandbox:
+          schema_workspace: {scope: db-aware-research, mode: lazy}
+      outputs:
+      - name: report
+        form: text
+expect:
+  outcome: refused
+  refusals:
+  - code: SCHEMA_INVALID
+    reason: bad_value
+    where: /workflow/stages/research/environment/sandbox/schema_workspace/mode
+  - code: SANDBOX_INVALID
+    reason: unknown_schema_scope
+    where: /workflow/stages/research/environment/sandbox

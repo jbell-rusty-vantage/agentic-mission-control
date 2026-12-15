@@ -35,6 +35,7 @@ from mission_control.domain.engine.session_wire import DriveKind, ResumeClass
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.record.entry_kinds import fault_fingerprint
 from mission_control.domain.record.entry_types import EntryActor, StoredBody
+from mission_control.domain.sandbox.schema_workspace import schema_note
 from mission_control.domain.surface.edge_types import TenantId
 
 from .checkpoint_store import DriverSuperseded, config_for, session_config
@@ -46,6 +47,7 @@ from .kernel.command_boundary import command_updates
 from .mapper import StreamMapper
 from .release_decision import ReleaseDecision
 from .run_context import CURRENT_RUN, RunContext
+from .schema_tool import schema_files, stage_schema
 from .script_hold import wait_for_hold
 from .session_files import backend_of, place_files
 
@@ -89,12 +91,25 @@ async def _input(
                         "content": content,
                         "encoding": "utf-8",
                     }
+        schema = stage_schema(run.cfg)
+        if schema is not None and schema.mode == "auto":
+            files.update(await schema_files(run.custody, unit.tenant, schema))
         run.first_input = True
         message = await _record_input(ctx, run.custody, unit, first, text)
         if getattr(run.spec.native, "mc_verified_delivery", False):
             message.additional_kwargs["mc_workspace_generation"] = str(uuid4())
             await attest_restore(run, message.additional_kwargs["mc_workspace_generation"])
         opening_messages = [message]
+        if schema is not None:
+            opening_messages.append(
+                await _record_input(
+                    ctx,
+                    run.custody,
+                    unit,
+                    f"mc:schema:{unit.attempt}:{session.session}",
+                    schema_note(schema, placed=schema.mode == "auto"),
+                )
+            )
         memory = getattr(ctx, "memory", None)
         if isinstance(memory, dict):
             opening_messages.append(

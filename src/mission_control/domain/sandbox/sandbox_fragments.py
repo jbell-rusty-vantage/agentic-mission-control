@@ -1,4 +1,4 @@
-"""The key `environment.sandbox`, its six settings, and the profile rows (10, 7.2).
+"""The key `environment.sandbox`, its seven settings, and the profile rows (10, 7.2).
 
 Pure. `release_registries()` registers `SANDBOX_FRAGMENT`; its settings are combined by 03's layer
 pass. FV-D263: a stage with no recipe gets the installation's default one (sandbox_configuration).
@@ -29,6 +29,7 @@ from mission_control.domain.sandbox.sandbox_rules import (
     SIZE_ORDER,
     grants_narrow,
 )
+from mission_control.domain.sandbox.schema_workspace import MODES, SCOPE_PATTERN
 
 HOST = {"type": "string", "pattern": HOST_PATTERN}
 RECIPE = {
@@ -76,6 +77,15 @@ ENV = {
     "propertyNames": {"pattern": ENV_NAME},
     "additionalProperties": {"type": "string", "maxLength": 1000},
 }
+SCHEMA_WORKSPACE = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["scope"],
+    "properties": {
+        "scope": {"type": "string", "pattern": SCOPE_PATTERN},
+        "mode": {"enum": list(MODES)},
+    },
+}
 SANDBOX = {
     "type": "object",
     "additionalProperties": False,
@@ -86,6 +96,7 @@ SANDBOX = {
         "size": {"enum": list(SIZE_ORDER)},
         "env": ENV,
         "grants": GRANTS,
+        "schema_workspace": SCHEMA_WORKSPACE,
     },
 }
 # The settings' values as a profile gives them (08's table of profile settings; 10, 7.2).
@@ -105,6 +116,7 @@ PROFILE_SETTINGS: Mapping[str, tuple[Mapping[str, object], frozenset[str]]] = {
     ),
     "sandbox_env": (ENV, frozenset({"harness_profile"})),
     "grants": (GRANTS, frozenset({"harness_profile", "workflow_profile"})),
+    "schema_workspace": (SCHEMA_WORKSPACE, frozenset({"harness_profile", "workflow_profile"})),
 }
 
 
@@ -140,5 +152,6 @@ SANDBOX_FRAGMENT = StaticFragment(
         SingleSetting("sandbox_size", "sandbox/size"),
         SingleSetting("sandbox_env", "sandbox/env"),
         GrantsSetting("grants", "sandbox/grants"),
+        SingleSetting("schema_workspace", "sandbox/schema_workspace"),
     ),
 )

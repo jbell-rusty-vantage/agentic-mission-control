@@ -1,0 +1,30 @@
+# 2026-12-14 (John): a stage asks for a schema workspace by scope (`environment.sandbox.
+# schema_workspace`), and the compile refuses a scope the installation's MC_SCHEMA_WORKSPACE_DIR
+# does not offer (SANDBOX_INVALID, unknown_schema_scope). This table's installation offers none.
+# Catches a scope that reaches the seal unchecked, where the cutter would fail as a defect.
+mode: draft
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:default@1
+      provider: provider:deep_agents@latest
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      environment:
+        sandbox:
+          schema_workspace: {scope: db-aware-research, mode: tool}
+      outputs:
+      - name: report
+        form: text
+expect:
+  outcome: refused
+  refusals:
+  - code: SANDBOX_INVALID
+    reason: unknown_schema_scope
+    where: /workflow/stages/research/environment/sandbox

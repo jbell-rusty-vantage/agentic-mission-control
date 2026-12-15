@@ -9,6 +9,7 @@ from mission_control.domain.engine.canonical_json import Hash, decode_value, wri
 from mission_control.domain.engine.review_assessment import judge_brief
 from mission_control.domain.engine.sealed_plan import SealedPlan, WorkspaceSource
 from mission_control.domain.engine.unit_wire import SealedPlanRow
+from mission_control.domain.sandbox.schema_workspace import TOOL_NAME as SCHEMA_TOOL
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,10 @@ def compose_step_two(config: WorkerConfiguration, plan: SealedPlanRow) -> Compos
                 standing += (
                     "\n\nReceiving stage and sealed source selection\n" + sealed.handoff.brief
                 )
+    sandbox = getattr(config, "sandbox", None)
+    schema = getattr(sandbox, "schema_workspace", None)
+    if schema is not None and schema.mode == "tool":
+        tools += (SCHEMA_TOOL,)
     window = getattr(config, "window", None)
     return Composition(
         standing,

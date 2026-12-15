@@ -39,18 +39,26 @@ from mission_control.domain.sandbox.sandbox_rules import (
     model_route,
     size_within,
 )
+from mission_control.domain.sandbox.schema_workspace import installation_schema_scopes
 
 _SANDBOX_ONLY: tuple[CodeEntry, ...] = (
     CodeEntry(
         "SANDBOX_INVALID",
         "refusal",
         OWNER,
-        ("no_recipe", "unknown_recipe", "locked_with_grants", "secret_twice", "reserved_env"),
+        (
+            "no_recipe",
+            "unknown_recipe",
+            "locked_with_grants",
+            "secret_twice",
+            "reserved_env",
+            "unknown_schema_scope",
+        ),
         "fixable",
         False,
-        "A sandbox is built from a recipe the installation knows, and a locked sandbox reaches "
-        "nothing.",
-        "Give a recipe, or remove the key named.",
+        "A sandbox is built from a recipe the installation knows, a locked sandbox reaches "
+        "nothing, and a schema workspace names a scope the installation has.",
+        "Give a recipe, name one of the installation's schema scopes, or remove the key named.",
     ),
     CodeEntry(
         "SANDBOX_PROVIDER_UNKNOWN",
@@ -347,6 +355,22 @@ class SandboxRules:
                     "unknown_recipe",
                     stage,
                     f"The sandbox of `{address}` is not valid: no recipe is named `{recipe}`.",
+                )
+            )
+        schema = _value(stage, "schema_workspace")
+        scope = schema.get("scope") if isinstance(schema, Mapping) else None
+        if scope is not None and scope not in installation_schema_scopes():
+            have = (
+                ", ".join(sorted(installation_schema_scopes()))
+                or "none (no MC_SCHEMA_WORKSPACE_DIR)"
+            )
+            out.append(
+                _finding(
+                    "SANDBOX_INVALID",
+                    "unknown_schema_scope",
+                    stage,
+                    f"The sandbox of `{address}` is not valid: the installation has no schema "
+                    f"scope `{scope}` (it has: {have}).",
                 )
             )
         key = str(_value(stage, "sandbox_provider") or self.default_provider)

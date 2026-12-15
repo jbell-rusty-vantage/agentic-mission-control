@@ -32,6 +32,7 @@ from mission_control.domain.agents.provider_features import PROVIDER_FEATURES
 from mission_control.domain.catalog.catalog_items import parse_ref
 from mission_control.domain.engine.canonical_json import hash_bytes, hash_canonical
 from mission_control.domain.engine.unit_wire import UnitRef
+from mission_control.domain.sandbox.schema_workspace import TOOL_NAME as SCHEMA_TOOL
 from mission_control.domain.surface.edge_types import TenantId
 
 from .checkpoint_store import CheckpointStore, thread_id
@@ -49,6 +50,7 @@ from .kernel.tool_approval import ToolApprovalMiddleware
 from .mcp_tools import mcp_tools
 from .model_factory import ModelCache, model_factory
 from .sandbox_backend import ContractSandbox
+from .schema_tool import schema_workspace_tool
 from .script_hold import ScriptHoldMiddleware
 from .scripted_model import ScriptedChatModel
 from .transcript_tool import transcript_tool
@@ -205,6 +207,7 @@ def materialize(
                 else []
             ),
             *([transcript_tool()] if "read_source_transcript" in comp.tools else []),
+            *([schema_workspace_tool()] if SCHEMA_TOOL in comp.tools else []),
         ],
         subagents=[
             {

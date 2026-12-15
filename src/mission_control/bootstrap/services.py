@@ -14,6 +14,7 @@ from pathlib import Path
 
 from mission_control.adapters.local.ceremony_signer import CeremonySigner, PageCredentialKeys
 from mission_control.adapters.local.clock import SystemClock
+from mission_control.adapters.local.contract_schema_cutter import ContractSchemaCutter
 from mission_control.adapters.local.export_routes import ExportRoutes
 from mission_control.adapters.local.import_sources import LocalImportSources
 from mission_control.adapters.local.installation_seed import SeedFile
@@ -98,6 +99,7 @@ from mission_control.domain.engine.expressions.expression_evaluator import CelEx
 from mission_control.domain.engine.scheduler.scheduler import CURRENT_SCHEDULER
 from mission_control.domain.launch.launch_types import LaunchSettings
 from mission_control.domain.record.redaction import load_redaction_patterns
+from mission_control.domain.sandbox.schema_workspace import use_schema_scopes
 from mission_control.domain.search.provider_table import (
     ProviderTable,
     ProviderTableReader,
@@ -304,6 +306,13 @@ def build_services(settings: ProcessSettings) -> Services:
         refusals=refusals,
     )
     clock = SystemClock()
+    # A stage's schema workspace is cut from this checkout; the compile reads its scopes.
+    schema_workspaces = (
+        ContractSchemaCutter(settings.path("MC_SCHEMA_WORKSPACE_DIR"))
+        if "MC_SCHEMA_WORKSPACE_DIR" in settings.values
+        else None
+    )
+    use_schema_scopes(schema_workspaces.scopes() if schema_workspaces else ())
     starter = TemporalRunStarter(temporal.connect, settings.installation)
     launch_rows = PostgresLaunchGate(pool, compiler.registries)
     launch = LaunchGate(
@@ -316,6 +325,7 @@ def build_services(settings: ProcessSettings) -> Services:
         LaunchSettings(
             settings.installation, settings.text("MC_API_URL"), RELEASE, "", CURRENT_SCHEDULER
         ),
+        schema_workspaces=schema_workspaces,
     )
     record = _session_recorder(pool, object_storage, clock, compiler, starter)
     notebook = configured_notebook(settings.values.get("MC_NOTEBOOK_BINDING_FILE"))

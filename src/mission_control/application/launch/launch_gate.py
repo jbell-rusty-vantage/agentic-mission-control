@@ -23,6 +23,7 @@ from mission_control.application.launch.seal_preparation import (
     prepare_seal,
 )
 from mission_control.application.ports.run_starter_port import RunStarterPort
+from mission_control.application.ports.schema_workspace_port import SchemaWorkspacePort
 from mission_control.application.ports.world_port import CatalogReads
 from mission_control.application.refusals import operation_refusal
 from mission_control.application.workflow.draft_compiler import DraftCompiler
@@ -60,6 +61,7 @@ class LaunchGate:
         clock: Clock,
         settings: t.LaunchSettings,
         draw: Callable[[], str] = draw_short_code,
+        schema_workspaces: SchemaWorkspacePort | None = None,
     ) -> None:
         self.draft_compiler = draft_compiler
         self.catalog = catalog
@@ -69,6 +71,7 @@ class LaunchGate:
         self.clock = clock
         self.settings = settings
         self.draw = draw
+        self.schema_workspaces = schema_workspaces
         self.registries = draft_compiler.compiler.registries
 
     async def _sealed_reply(self, call: CallContext, view: LaunchView) -> t.SubmitReply:
@@ -148,6 +151,7 @@ class LaunchGate:
             lambda export: self.rows.previous_export(
                 scope, workflow_id, call.actor_chain[-1].principal, export
             ),
+            schema_workspaces=self.schema_workspaces,
         )
         if isinstance(prepared, InvalidInputs):
             return tuple(

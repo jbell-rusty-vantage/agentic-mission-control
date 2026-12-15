@@ -9,10 +9,15 @@ from typing import Literal, Protocol, cast
 from jsonschema import Draft202012Validator
 
 from mission_control.application.ports.blob_custody_port import BlobStore
+from mission_control.application.ports.schema_workspace_port import (
+    SchemaSliceUnavailable,
+    SchemaWorkspacePort,
+)
 from mission_control.application.ports.world_port import CatalogReads
 from mission_control.application.workflow.draft_compiler import Submission
 from mission_control.domain.agents.agent_configuration import (
     ConfigDefect,
+    EffectiveAgentConfig,
     LockedItems,
     build_agent_config,
     build_output_contracts,
@@ -48,6 +53,7 @@ from mission_control.domain.launch.run_configuration import (
     input_bytes,
 )
 from mission_control.domain.sandbox.sandbox_configuration import hosts_of
+from mission_control.domain.sandbox.schema_workspace import SchemaWorkspace, read_bundle
 from mission_control.domain.surface.edge_types import CallContext, JsonValue
 from mission_control.domain.surface.edge_types import TenantId as BlobTenant
 
@@ -117,6 +123,7 @@ async def prepare_seal(
     archive: JsonValue = None,
     memory_enabled: bool = True,
     previous_export: Callable[[str], Awaitable[InputRef | None]] | None = None,
+    schema_workspaces: SchemaWorkspacePort | None = None,
 ) -> PreparedSeal | InvalidInputs:
     resolved = out.result.resolved
     if resolved is None:
@@ -188,6 +195,36 @@ async def prepare_seal(
 
     async def put_json(value: object) -> Hash:
         return await blobs.put(call.tenant, canonical_bytes(value), "application/json")
+
+    slices: dict[str, SchemaWorkspace] = {}
+
+    async def with_schema(cfg: EffectiveAgentConfig) -> EffectiveAgentConfig:
+        """The stage's schema workspace cut once per scope, kept in custody, its digest sealed."""
+        sandbox = cfg.sandbox
+        wanted = sandbox.schema_workspace if sandbox is not None else None
+        if sandbox is None or wanted is None:
+            return cfg
+        if wanted.scope not in slices:
+            if schema_workspaces is None:
+                raise ConfigDefect(
+                    "schema_workspace", f"{wanted.scope}: no MC_SCHEMA_WORKSPACE_DIR"
+                )
+            try:
+                data = await schema_workspaces.slice(wanted.scope)
+                bundle = read_bundle(data)
+            except SchemaSliceUnavailable as error:
+                raise ConfigDefect("schema_workspace", str(error)) from error
+            except ValueError as error:
+                raise ConfigDefect("schema_workspace", f"{wanted.scope}: {error}") from error
+            slices[wanted.scope] = SchemaWorkspace(
+                wanted.scope,
+                bundle=await blobs.put(call.tenant, data, "application/json"),
+                files=len(bundle.files),
+                contract=bundle.contract,
+                fingerprint=bundle.fingerprint,
+            )
+        sealed = replace(slices[wanted.scope], mode=wanted.mode)
+        return replace(cfg, sandbox=replace(sandbox, schema_workspace=sealed))
 
     entries = tuple(out.lock.entries.values())
     refs = tuple(dict.fromkeys(entry.exact for entry in entries))
@@ -309,7 +346,7 @@ async def prepare_seal(
             )
             leaves.append(f"Stage `{address}` runs the admitted operator `{item.ref}`.")
         if stage.kind == "agent":
-            cfg = build_agent_config(stage, out.lock, items)
+            cfg = await with_schema(build_agent_config(stage, out.lock, items))
             stage_hashes[address] = await blobs.put(
                 call.tenant, encode_agent_config(cfg), "application/json"
             )
@@ -390,5 +427,6 @@ async def prepare_seal(
         plan_hash,
         *stage_hashes.values(),
         *(item.hash for item in input_refs),
+        *(cut.bundle for cut in slices.values() if cut.bundle),
     }
     return PreparedSeal(config, document, plan_hash, plan, tuple(sorted(hashes)))

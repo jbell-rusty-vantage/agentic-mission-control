@@ -109,7 +109,7 @@ Reply fields: `run_id`, `workflow_id`, `approval_id`, `approval_state`, `configu
 | `ROUTE_INVALID` | A route releases a stage outside its own container, or its own stage. | Release a stage of the same container. |
 | `SANDBOX_ABILITY_ABSENT` | A sandbox provider is used only at the level it has declared (SD-49). | Choose another sandbox provider, or ask for less. |
 | `SANDBOX_ABILITY_NOT_QUALIFIED` | A guarantee is used only where a test against the real sandbox provider has proven it. | Choose another sandbox provider. |
-| `SANDBOX_INVALID` | A sandbox is built from a recipe the installation knows, and a locked sandbox reaches nothing. | Give a recipe, or remove the key named. |
+| `SANDBOX_INVALID` | A sandbox is built from a recipe the installation knows, a locked sandbox reaches nothing, and a schema workspace names a scope the installation has. | Give a recipe, name one of the installation's schema scopes, or remove the key named. |
 | `SANDBOX_PROVIDER_ABSENT` | A hosted sandbox provider is called only with a key the owner has stored. | The owner stores its key with `access_secret_put`. |
 | `SANDBOX_PROVIDER_UNKNOWN` | A sandbox provider is one of the adapters built. | Use one of the installation's sandbox providers. |
 | `SANDBOX_UNAVAILABLE` | A recipe's command failed, the sandbox is gone, or the sandbox provider refused. | Fix the recipe, or run the stage again. |

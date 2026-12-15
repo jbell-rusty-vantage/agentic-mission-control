@@ -22,6 +22,11 @@ from mission_control.domain.sandbox.sandbox_rules import (
     model_route,
     recipe_hash,
 )
+from mission_control.domain.sandbox.schema_workspace import (
+    SchemaWorkspace,
+    schema_lines,
+    schema_setting,
+)
 
 # The installation's default sandbox provider, for a stage whose layers name none (FV-D263, kept
 # by the owner's ruling OR-1 of 2026-12-09: Docker stays the default). Daytona is opt-in, by a
@@ -47,7 +52,15 @@ def use_installation_provider(key: str | None) -> str:
 
 
 DEFAULT_RECIPE = "default"  # the installation's named recipe a stage with none gets (FV-D263)
-SETTINGS = ("sandbox_provider", "network", "recipe", "sandbox_size", "sandbox_env", "grants")
+SETTINGS = (
+    "sandbox_provider",
+    "network",
+    "recipe",
+    "sandbox_size",
+    "sandbox_env",
+    "grants",
+    "schema_workspace",
+)
 PLAN_COMMAND_CHARS = 200
 
 
@@ -64,6 +77,10 @@ class SandboxConfig:
     env: Mapping[str, str] = field(default_factory=dict)
     default_recipe: bool = field(
         default=False, metadata={"canonical_default": True, "omit_default": True}
+    )
+    # The stage's schema workspace (schema_workspace.py); the seal writes its bundle's digest.
+    schema_workspace: SchemaWorkspace | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
     )
 
     @property
@@ -127,6 +144,7 @@ def stage_sandbox(
         tuple(sorted(secrets, key=lambda g: g.name)),
         {str(k): str(v) for k, v in sorted(env.items())} if isinstance(env, Mapping) else {},
         default,
+        schema_setting(_value(values, "schema_workspace")),
     )
 
 
@@ -154,6 +172,7 @@ def sandbox_lines(sandbox: SandboxConfig | None, address: str) -> tuple[str, ...
             + ", ".join(grant.hosts)
             + "."
         )
+    lines.extend(schema_lines(sandbox.schema_workspace, address))
     return tuple(lines)
 
 

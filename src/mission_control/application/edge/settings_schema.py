@@ -113,6 +113,9 @@ FORMS: Mapping[str, SettingForm] = {
     "MC_NOTEBOOK_BINDING_FILE": PATH_FORM,
     "MC_PROVIDER_TABLE_DIR": PATH_FORM,
     "MC_IMPORT_SOURCES_FILE": PATH_FORM,
+    # The database contract checkout a stage's `schema_workspace` is cut from (`workspace/`,
+    # `workspace-scopes/`, `scripts/schema-workspace/cli.mjs`); the API's compile and seal read it.
+    "MC_SCHEMA_WORKSPACE_DIR": PATH_FORM,
     "MC_OBJECT_STORAGE_REGION": TEXT_FORM,
     "MC_OBJECT_STORAGE_BUCKET": SettingForm(
         lambda value: bool(BUCKET.match(value)), "a bucket's name"
@@ -176,6 +179,7 @@ MAY_BE_ABSENT = frozenset(
         "MC_SECRETS_KEY_FILE",
         "MC_LANGSMITH_ENDPOINT",
         "MC_IMPORT_SOURCES_FILE",
+        "MC_SCHEMA_WORKSPACE_DIR",
     }
 )
 OBJECT_STORAGE = (
@@ -211,6 +215,7 @@ READS: Mapping[Reader, tuple[str, ...]] = {
         "MC_SEED_DIR",
         "MC_PROVIDER_TABLE_DIR",
         "MC_IMPORT_SOURCES_FILE",
+        "MC_SCHEMA_WORKSPACE_DIR",
         "MC_ISSUER",
         "MC_ISSUER_JWKS",
         "MC_INSTALLATION_FILE",

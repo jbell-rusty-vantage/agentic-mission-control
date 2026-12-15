@@ -4198,3 +4198,9 @@ class = "refusal code"
 name = "MODEL_TOOL_CALLING_ABSENT"
 why = "MCB-25: refuse a required MCP server when the selected model declares tool calling absent"
 added = "2026-12-14"
+
+[[name]]
+class = "member"
+name = "auto"
+why = "2026-12-14, John: environment.sandbox.schema_workspace.mode is auto (slice placed under /inputs/_schema before the first turn) or tool (the agent calls schema_workspace); SANDBOX_INVALID gains unknown_schema_scope"
+added = "2026-12-14"
