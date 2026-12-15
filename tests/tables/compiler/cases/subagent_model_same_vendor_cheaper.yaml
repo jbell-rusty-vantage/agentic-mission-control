@@ -1,0 +1,78 @@
+# GH-200: a roster profile names a cheaper model of the stage model's vendor, called with the same
+# key at the same host. It passes, and the lock holds both models; nothing is added to the stage's
+# keys. Catches a roster whose own model is refused again (`subagent_wider` of SD-9 read as "any
+# other model").
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+  lock:
+    "model:lead@1": "model:lead@1"
+    "agent_profile:reader@1": "agent_profile:reader@1"
+    "model:reader@1": "model:reader@1"
+    "provider:deep_agents@latest": "provider:deep_agents@0.7.43"
+    "transfer_profile:standard@1": "transfer_profile:standard@1"
+mode: draft
+dynamic_stages: true
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:lead@1
+      provider: provider:deep_agents@latest
+      subagents:
+        roster:
+        - {use: "agent_profile:reader@1", name: reader, description: "Reads one source."}
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+seed_files:
+  model/lead@1.yaml: |
+    ref: model:lead@1
+    body:
+      kind: vendor
+      vendor: openai
+      model: gpt-6.2-sol
+      key: openai_api_key
+      max_input_tokens: 922000
+      features: {tool_calling: native, structured_output: native, image_inputs: native, reasoning_output: native}
+  model/reader@1.yaml: |
+    ref: model:reader@1
+    body:
+      kind: vendor
+      vendor: openai
+      model: gpt-6.1-terra
+      key: openai_api_key
+      max_input_tokens: 922000
+      features: {tool_calling: native, structured_output: native, image_inputs: native, reasoning_output: native}
+  model/haiku@1.yaml: |
+    ref: model:haiku@1
+    body:
+      kind: vendor
+      vendor: anthropic
+      model: claude-haiku-5-5
+      key: anthropic_api_key
+      max_input_tokens: 1000000
+      features: {tool_calling: native, structured_output: native, image_inputs: native, reasoning_output: native}
+  agent_profile/reader@1.yaml: |
+    ref: agent_profile:reader@1
+    body:
+      settings:
+        model: model:reader@1
+  agent_profile/haiku-reader@1.yaml: |
+    ref: agent_profile:haiku-reader@1
+    body:
+      settings:
+        model: model:haiku@1
+sandbox_world:
+  secrets:
+    openai_api_key: {state: active, hosts: [api.openai.com]}
+  ceiling: ["*"]
+  own_hosts: []

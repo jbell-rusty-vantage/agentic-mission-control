@@ -1,0 +1,72 @@
+# GH-200: a roster profile names a model of another vendor, and the owner stored its key for that
+# vendor's host. It passes: the key and host are added to the stage's seal and shown in its plan
+# (`secret_names`, `hosts_of`, `roster_lines`). Catches a key judged only against the stage model.
+expect:
+  outcome: passed
+  refusals: []
+  open_items: []
+mode: draft
+dynamic_stages: true
+seed: f0
+manifest_text: |
+  manifest_version: 1
+  workflow:
+    key: check
+    environment:
+      model: model:lead@1
+      provider: provider:deep_agents@latest
+      subagents:
+        roster:
+        - {use: "agent_profile:haiku-reader@1", name: reader, description: "Reads one source."}
+    transfer:
+      profile: transfer_profile:standard@1
+    stages:
+    - key: research
+      kind: agent
+      outputs:
+      - name: report
+        form: text
+seed_files:
+  model/lead@1.yaml: |
+    ref: model:lead@1
+    body:
+      kind: vendor
+      vendor: openai
+      model: gpt-6.2-sol
+      key: openai_api_key
+      max_input_tokens: 922000
+      features: {tool_calling: native, structured_output: native, image_inputs: native, reasoning_output: native}
+  model/reader@1.yaml: |
+    ref: model:reader@1
+    body:
+      kind: vendor
+      vendor: openai
+      model: gpt-6.1-terra
+      key: openai_api_key
+      max_input_tokens: 922000
+      features: {tool_calling: native, structured_output: native, image_inputs: native, reasoning_output: native}
+  model/haiku@1.yaml: |
+    ref: model:haiku@1
+    body:
+      kind: vendor
+      vendor: anthropic
+      model: claude-haiku-5-5
+      key: anthropic_api_key
+      max_input_tokens: 1000000
+      features: {tool_calling: native, structured_output: native, image_inputs: native, reasoning_output: native}
+  agent_profile/reader@1.yaml: |
+    ref: agent_profile:reader@1
+    body:
+      settings:
+        model: model:reader@1
+  agent_profile/haiku-reader@1.yaml: |
+    ref: agent_profile:haiku-reader@1
+    body:
+      settings:
+        model: model:haiku@1
+sandbox_world:
+  secrets:
+    openai_api_key: {state: active, hosts: [api.openai.com]}
+    anthropic_api_key: {state: active, hosts: [api.anthropic.com]}
+  ceiling: ["*"]
+  own_hosts: []

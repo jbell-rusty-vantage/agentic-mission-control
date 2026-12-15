@@ -1,7 +1,7 @@
 {
   "seed": {
     "name": "component-seed",
-    "version": "3.1.0",
+    "version": "3.2.0",
     "date": "2026-12-14",
     "apply": "tools/fixtures/graph/component_seed.py provision --owner-profile <owner profile> --out <new receipt> --authorized-by <who, when, where>",
     "history": [
@@ -37,6 +37,12 @@
         "date": "2026-12-14",
         "refs": "John, 2026-12-14 (Frontier Labs mission models)",
         "change": "models gpt-6-2-sol@1 (main agents), gpt-6-1-terra@1 (subagents) and claude-haiku-5-5@1"
+      },
+      {
+        "version": "3.2.0",
+        "date": "2026-12-14",
+        "refs": "John, 2026-12-14 (GH-200: fix #200 now, no workaround)",
+        "change": "agent_profile:terra-subagent@1, a roster subagent on gpt-6-1-terra@1"
       }
     ],
     "not_items": {
@@ -55,6 +61,10 @@
     "agent_profile:deep-research@2": {
       "kind": "agent_profile",
       "item_hash": "sha256:3f44d44734273c2548c28c8de4a3da37e0c5a6c882ae58d415ecc65734087335"
+    },
+    "agent_profile:terra-subagent@1": {
+      "kind": "agent_profile",
+      "item_hash": "sha256:b2c28c63ccfe3bc3cc7c0b68c0e8c221a94827583f5424d7ee50a90722453b53"
     },
     "harness_profile:sandbox-default@1": {
       "kind": "harness_profile",

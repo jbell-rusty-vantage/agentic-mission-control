@@ -11,6 +11,7 @@ from mission_control.domain.agents.agent_fragments import (
     world_item,
 )
 from mission_control.domain.agents.lifecycle_events import LIFECYCLE_EVENTS, SUBJECT, cell_key
+from mission_control.domain.agents.subagent_fragments import SAME_MODEL, roster_source
 from mission_control.domain.catalog.catalog_items import CAPABILITY_KINDS
 from mission_control.domain.engine.compiler.compile_types import (
     CodeEntry,
@@ -308,7 +309,7 @@ class FollowsLimits(AgentCheck):
 class AgentStageRules(AgentCheck):
     name = "agent_stage_rules"
     phase: ClassVar[Literal["compile"]] = "compile"
-    codes = ("ROLE_NOT_BUILT", "HOOK_INVALID", "FEATURE_NOT_FOR_PROVIDER")
+    codes = ("ROLE_NOT_BUILT", "HOOK_INVALID", "FEATURE_NOT_FOR_PROVIDER", "ENVIRONMENT_WIDENED")
 
     def __init__(self, *, judges: bool = False) -> None:
         self.roles = BUILT_ROLES | {"judge"} if judges else BUILT_ROLES
@@ -356,4 +357,39 @@ class AgentStageRules(AgentCheck):
                             "harness profile's features are another provider's.",
                         )
                     )
+            findings.extend(_same_model(stage, world))
         return findings
+
+
+def _same_model(stage: ResolvedStage, world: CompileWorld) -> list[DraftFinding]:
+    """GH-200: under a declared `subagents.same_model`, a roster profile names no model other than
+    its stage's. Without the policy a profile's own model is allowed and judged by its key."""
+    policy = stage.environment.values.get(SAME_MODEL)
+    model = stage.environment.values.get("model")
+    if policy is None or policy.value is not True or model is None:
+        return []
+    stage_model = world_item(world, Ref(str(model.value)))
+    findings = []
+    roster = _effective(stage, "roster")
+    for entry in roster:
+        use = entry.get("use") if isinstance(entry, Mapping) else None
+        profile = world_item(world, Ref(use)) if isinstance(use, str) else None
+        settings = profile.body.get("settings") if profile is not None else None
+        ref = settings.get("model") if isinstance(settings, Mapping) else None
+        own = world_item(world, Ref(ref)) if isinstance(ref, str) else None
+        if own is None or (stage_model is not None and own.ref == stage_model.ref):
+            continue
+        where, phrase = roster_source(stage)
+        findings.append(
+            DraftFinding(
+                "ENVIRONMENT_WIDENED",
+                SAME_MODEL,
+                where,
+                f"The subagent profile `{use}` in {phrase} runs on `{ref}`, and stage "
+                f"`{stage.decl.key}` holds its subagents to its own model `{model.value}` "
+                "(`subagents.same_model`).",
+                "A declared policy holds every subagent to its stage's model.",
+                Remedy("Name a profile on the stage's model, or remove the policy where set."),
+            )
+        )
+    return findings

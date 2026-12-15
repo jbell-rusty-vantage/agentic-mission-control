@@ -43,6 +43,7 @@ from mission_control.domain.sandbox.sandbox_configuration import (
     sandbox_lines,
     stage_sandbox,
 )
+from mission_control.domain.sandbox.sandbox_rules import model_route
 
 CONFIG_VERSION = "1.1"
 
@@ -157,6 +158,11 @@ class ChildProfile:
     hash: Hash
     instructions: tuple[InstructionSection, ...]
     capabilities: tuple[str, ...]
+    # GH-200: the model the profile names when it is not the stage's, pinned in the lock. Absent,
+    # the child runs on its caller's model, as every child sealed before it does.
+    model: ConfigItem | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)
@@ -359,7 +365,13 @@ def plan_lines(cfg: EffectiveAgentConfig, address: str) -> PlanLines:
         for ref in cfg.dropped.get("hooks", ())
     )
     return PlanLines(
-        (*leaves, *sandbox_lines(cfg.sandbox, address), *key_lines(cfg, address)), tuple(rules)
+        (
+            *leaves,
+            *sandbox_lines(cfg.sandbox, address),
+            *key_lines(cfg, address),
+            *roster_lines(cfg, address),
+        ),
+        tuple(rules),
     )
 
 
@@ -375,6 +387,26 @@ def key_lines(cfg: EffectiveAgentConfig, address: str) -> tuple[str, ...]:
             lines.append(
                 f"Stage `{address}` uses the key `{name}` for the MCP server `{server.ref}`."
             )
+    return tuple(lines)
+
+
+def roster_lines(cfg: EffectiveAgentConfig, address: str) -> tuple[str, ...]:
+    """GH-200: one sentence for each subagent of the roster, its model and what its model is
+    called with; a key or host the stage's own model does not use is named as added."""
+    lines = []
+    stage_route = model_route(cfg.model.body)
+    for child in cfg.roster:
+        model = child.model or cfg.model
+        head = f"Stage `{address}`'s subagent `{child.name}` (`{child.ref}`) runs on `{model.ref}`"
+        key, host = model_route(model.body)
+        if child.model is None:
+            lines.append(f"{head}, the stage's model.")
+        elif key is None:
+            lines.append(f"{head}, which uses no key.")
+        elif (key, host) == stage_route:
+            lines.append(f"{head}, with the stage model's key `{key}` at `{host}`.")
+        else:
+            lines.append(f"{head} and adds the key `{key}`, sent to `{host}`.")
     return tuple(lines)
 
 
@@ -475,6 +507,11 @@ def _roster(
     model: CatalogItem,
     provider: str,
 ) -> tuple[ChildProfile, ...]:
+    """The declared roster (FV-D65). A profile may name its own model when it is pinned in the
+    lock (GH-200): its key and host are sealed with the stage (`secret_names`, `hosts_of`) and
+    shown in the plan (`roster_lines`), and compile judges them as it judges the stage's model.
+    Wider is a capability the stage lacks, another provider, or, under a declared
+    `subagents.same_model` policy, any model but the stage's."""
     selected = env.get("roster")
     if not selected:
         return ()
@@ -485,15 +522,19 @@ def _roster(
             Sequence[object], env["capabilities"].value if "capabilities" in env else ()
         )
     }
+    same_model = "same_model" in env and env["same_model"].value is True
     for entry in cast(Sequence[Mapping[str, object]], selected.value):
         item = pinned.item(entry["use"], "agent_profile")
         settings = cast(Mapping[str, object], item.body.get("settings", {}))
         requested = tuple(
             pinned.item(ref).ref for ref in cast(Sequence[object], settings.get("capabilities", ()))
         )
+        own = pinned.item(settings["model"], "model") if "model" in settings else None
+        if own is not None and own.ref == model.ref:
+            own = None
         if (
             not set(requested) <= available
-            or ("model" in settings and pinned.item(settings["model"]).ref != model.ref)
+            or (own is not None and same_model)
             or (
                 "provider" in settings
                 and pinned.item(settings["provider"]).ref.partition("@")[0] != provider
@@ -527,6 +568,9 @@ def _roster(
                 item.hash,
                 tuple(instructions),
                 requested,
+                ConfigItem(own.ref, own.hash, cast(Mapping[str, JsonValue], own.body))
+                if own is not None
+                else None,
             )
         )
     return tuple(profiles)
@@ -691,6 +735,7 @@ def child_configuration(
 ) -> EffectiveAgentConfig:
     return replace(
         parent,
+        model=profile.model or parent.model,
         instruction_sections=profile.instructions,
         roster=(),
         outputs=(),

@@ -2,7 +2,7 @@
 servers Mission Control's agents use, each pinned to an exact upstream commit or recorded probe, put
 through the catalog API so that one command can always ingest it again.
 
-Contents (3.1.0, John, 2026-12-14; earlier sets FV-D264 2026-12-08 and FV-D265 2026-12-09):
+Contents (3.2.0, John, 2026-12-14; earlier sets FV-D264 2026-12-08 and FV-D265 2026-12-09):
 every Tavily skill and the Tavily MCP server; Firecrawl's 13 core skills, its four research
 workflows and the Firecrawl MCP server; Vercel's agent-browser skill; every Knowledge Services skill
 of its skill catalog, as `catalog_import source=knowledge_services` makes them; vendor models, the
@@ -56,7 +56,7 @@ SKILL_VERSION = "1"
 NL = chr(10)
 
 # The seed's own version: a changed set of items is a new seed version (pins.json `seed`).
-SEED_VERSION = "3.1.0"
+SEED_VERSION = "3.2.0"
 
 # Import sources the seed holds a pinned copy of, in the format `catalog_import` reads
 # (adapters/local/import_sources.py). Each skill becomes `skill:<id>@<version>` with
@@ -190,6 +190,12 @@ SEED_RECORD = {
             "refs": "John, 2026-12-14 (Frontier Labs mission models)",
             "change": "models gpt-6-2-sol@1 (main agents), gpt-6-1-terra@1 (subagents) and "
             "claude-haiku-5-5@1",
+        },
+        {
+            "version": "3.2.0",
+            "date": "2026-12-14",
+            "refs": "John, 2026-12-14 (GH-200: fix #200 now, no workaround)",
+            "change": "agent_profile:terra-subagent@1, a roster subagent on gpt-6-1-terra@1",
         },
     ],
     "not_items": {

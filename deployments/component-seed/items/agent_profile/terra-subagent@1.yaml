@@ -1,0 +1,9 @@
+# A roster subagent on GPT-6.1 Terra, for a stage on a stronger OpenAI model such as GPT-6.2 Sol
+# (John, 2026-12-14, GH-200: "No no workaround fix that now please"). It is called with the same
+# key at the same host as the stage's OpenAI model, so it adds nothing to the stage's seal. It names
+# no capability: the child receives no skill or MCP server; a profile that lists some may name only
+# ones its stage holds. Its instructions come from the roster entry's description.
+ref: agent_profile:terra-subagent@1
+body:
+  settings:
+    model: model:gpt-6-1-terra@1

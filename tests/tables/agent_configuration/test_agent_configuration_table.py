@@ -191,3 +191,103 @@ def check_defect(stage, lock, items, case):
     with pytest.raises(ConfigDefect) as error:
         build_agent_config(stage, lock, items)
     assert (error.value.reason, error.value.ref) == (case["expect"], ref)
+
+
+# --- GH-200: a roster subagent on a model of its own --------------------------------------------
+
+SOL = {"kind": "vendor", "vendor": "openai", "model": "gpt-6.2-sol", "key": "openai_api_key"}
+TERRA = {"kind": "vendor", "vendor": "openai", "model": "gpt-6.1-terra", "key": "openai_api_key"}
+HAIKU = {
+    "kind": "vendor",
+    "vendor": "anthropic",
+    "model": "claude-haiku-5-5",
+    "key": "anthropic_api_key",
+}
+
+
+def with_roster(catalog_stage, child_body, **env_extra):
+    """The fixture stage on Sol, with one roster profile on a model of `child_body`."""
+    stage, lock, items = catalog_stage
+
+    def put(ref, body):
+        digest = hash_canonical(body)
+        lock.entries[ref] = LockEntry(ref, ref, digest)
+        items[ref] = CatalogItem(ref, digest, "active", True, True, True, body)
+
+    put("model:sol@1", SOL)
+    put("model:child@1", child_body)
+    put("agent_profile:reader@1", {"settings": {"model": "model:child@1"}})
+    env = dict(stage.environment.values)
+    env["model"] = EffectiveValue("model:sol@1", "stage")
+    env["roster"] = EffectiveValue(
+        [{"use": "agent_profile:reader@1", "name": "reader", "description": "Reads."}], "workflow"
+    )
+    for name, value in env_extra.items():
+        env[name] = EffectiveValue(value, "workflow")
+    return replace(stage, environment=LayerValues(env)), lock, items
+
+
+def test_same_vendor_cheaper_subagent_keeps_the_stage_key(catalog_stage):
+    from mission_control.domain.agents.agent_configuration import child_configuration
+    from mission_control.domain.agents.secret_names import secret_names
+    from mission_control.domain.sandbox.sandbox_configuration import hosts_of
+
+    stage, lock, items = with_roster(catalog_stage, TERRA)
+    cfg = build_agent_config(stage, lock, items)
+    (child,) = cfg.roster
+    assert child.model is not None and child.model.ref == "model:child@1"
+    assert child.model.hash == lock.entries["model:child@1"].hash
+    assert parse_agent_config(encode_agent_config(cfg)) == cfg
+    assert child_configuration(cfg, child).model == child.model
+    # Nothing is added to what the stage is called with.
+    assert secret_names(cfg) == ("fixture_key", "openai_api_key")
+    assert "api.openai.com" not in hosts_of(cfg)
+    assert plan_lines(cfg, "research").leaves[-1] == (
+        "Stage `research`'s subagent `reader` (`agent_profile:reader@1`) runs on "
+        "`model:child@1`, with the stage model's key `openai_api_key` at `api.openai.com`."
+    )
+
+
+def test_other_vendor_subagent_adds_its_key_and_host_to_the_seal(catalog_stage):
+    from mission_control.domain.agents.secret_names import secret_names
+    from mission_control.domain.sandbox.sandbox_configuration import hosts_of
+
+    cfg = build_agent_config(*with_roster(catalog_stage, HAIKU))
+    assert secret_names(cfg) == ("anthropic_api_key", "fixture_key", "openai_api_key")
+    assert "api.anthropic.com" in hosts_of(cfg)
+    assert plan_lines(cfg, "research").leaves[-1] == (
+        "Stage `research`'s subagent `reader` (`agent_profile:reader@1`) runs on "
+        "`model:child@1` and adds the key `anthropic_api_key`, sent to `api.anthropic.com`."
+    )
+
+
+def test_a_profile_on_the_stage_model_seals_as_before(catalog_stage):
+    stage, lock, items = with_roster(catalog_stage, SOL)
+    body = {"settings": {"model": "model:sol@1"}}
+    lock.entries["agent_profile:reader@1"] = replace(
+        lock.entries["agent_profile:reader@1"], hash=hash_canonical(body)
+    )
+    items["agent_profile:reader@1"] = replace(
+        items["agent_profile:reader@1"], body=body, hash=hash_canonical(body)
+    )
+    cfg = build_agent_config(stage, lock, items)
+    assert cfg.roster[0].model is None
+    assert "model" not in encode_value(cfg)["roster"][0]
+
+
+@pytest.mark.parametrize(
+    "extra", [{"same_model": True}, {"capabilities": []}], ids=["same_model", "capabilities"]
+)
+def test_still_wider(catalog_stage, extra):
+    stage, lock, items = with_roster(catalog_stage, TERRA, **extra)
+    if "capabilities" in extra:
+        body = {"settings": {"model": "model:child@1", "capabilities": ["skill:ac-notes@1"]}}
+        lock.entries["agent_profile:reader@1"] = replace(
+            lock.entries["agent_profile:reader@1"], hash=hash_canonical(body)
+        )
+        items["agent_profile:reader@1"] = replace(
+            items["agent_profile:reader@1"], body=body, hash=hash_canonical(body)
+        )
+    with pytest.raises(ConfigDefect) as error:
+        build_agent_config(stage, lock, items)
+    assert (error.value.reason, error.value.ref) == ("subagent_wider", "agent_profile:reader@1")

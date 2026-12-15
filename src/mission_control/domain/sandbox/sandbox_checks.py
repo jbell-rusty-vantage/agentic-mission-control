@@ -14,6 +14,7 @@ from typing import ClassVar, Literal
 from urllib.parse import urlsplit
 
 from mission_control.domain.agents.agent_fragments import world_item
+from mission_control.domain.agents.subagent_fragments import roster_source
 from mission_control.domain.engine.compiler.compile_types import (
     CodeEntry,
     CompileWorld,
@@ -35,6 +36,7 @@ from mission_control.domain.sandbox.sandbox_rules import (
     VENDOR_HOSTS,
     host_matches,
     hosts_narrow,
+    model_route,
     size_within,
 )
 
@@ -470,6 +472,8 @@ class SandboxRules:
                     ))  # fmt: skip
                 elif host:
                     sends.append((key, host, str(model_ref), "model"))
+        stage_route = model_route(model.body) if model is not None else (None, None)
+        found.extend(self._roster_models(stage, world, stage_route, ceiling, sends))
         capabilities = _setting(stage, "capabilities")
         for ref in capabilities if isinstance(capabilities, (list, tuple)) else ():
             if not str(ref).startswith("mcp_server:"):
@@ -493,7 +497,11 @@ class SandboxRules:
             row = secrets.get(name)
             # The line to change is where the model or capability was set, which may be a
             # profile the stage names rather than the stage itself (SD-165).
-            where, layer = setting_source(stage, field.rsplit("/", 1)[-1])
+            if field.startswith("subagents/roster:"):
+                where, phrase = roster_source(stage)
+                layer = f"the subagent profile `{field.partition(':')[2]}` in {phrase}"
+            else:
+                where, layer = setting_source(stage, field.rsplit("/", 1)[-1])
             reason = None
             if not isinstance(row, Mapping):
                 reason = "unknown"
@@ -511,13 +519,58 @@ class SandboxRules:
                     f"`secret:{name}` cannot be granted to `{stage.decl.key}`: `{reason}` "
                     f"(`{ref}`, set by {layer}, sends it to `{host}`).",
                 )  # fmt: skip
+                other = (
+                    "subagent model"
+                    if field.startswith("subagents/roster:")
+                    else f"`{field.rsplit('/', 1)[-1]}`"
+                )
                 fix = {
                     "unknown": f"The owner stores `{name}` for `{host}` (`./dev secrets push`, "
-                    f"or `access_secret_put`), or set another `{field.rsplit('/', 1)[-1]}`.",
+                    f"or `access_secret_put`), or set another {other}.",
                     "archived": f"The owner stores `{name}` again, or set another item.",
                     "host_outside_secret": f"The owner adds `{host}` to the hosts of `{name}`.",
                 }[reason]
                 found.append(replace(finding, remedy=Remedy(fix)))
+        return found
+
+    def _roster_models(
+        self,
+        stage: ResolvedStage,
+        world: CompileWorld,
+        stage_route: tuple[str | None, str | None],
+        ceiling: Sequence[str],
+        sends: list[tuple[str, str, str, str]],
+    ) -> list[DraftFinding]:
+        """GH-200: a roster profile's own model is judged as the stage's model is. A key or host
+        the stage's model does not use is added to the stage's seal, so it must be one the owner
+        stored for that host, and the host must be inside the ceiling."""
+        found: list[DraftFinding] = []
+        roster = _setting(stage, "roster")
+        for entry in roster if isinstance(roster, (list, tuple)) else ():
+            use = entry.get("use") if isinstance(entry, Mapping) else None
+            profile = world_item(world, Ref(use)) if isinstance(use, str) else None
+            settings = profile.body.get("settings") if profile is not None else None
+            ref = settings.get("model") if isinstance(settings, Mapping) else None
+            child = world_item(world, Ref(ref)) if isinstance(ref, str) else None
+            if child is None or child.body.get("kind") not in ("vendor", "gateway"):
+                continue
+            key, host = model_route(child.body)
+            what = f"`{ref}` (the subagent profile `{use}`)"
+            if key is None:
+                found.append(_key_finding(
+                    "SECRET_NOT_GRANTABLE", "no_key", roster_source(stage)[0],
+                    f"{what} names no key: a vendor or gateway model is called only with a "
+                    f"stored secret (stage `{stage.decl.key}`).",
+                ))  # fmt: skip
+                continue
+            if host is None or (key, host) == stage_route:
+                continue  # the stage's own key and host: nothing is added
+            if host != stage_route[1] and not any(host_matches(p, host) for p in ceiling):
+                found.append(_key_finding(
+                    "HOST_NOT_GRANTABLE", "ceiling", roster_source(stage)[0],
+                    f"`{host}` cannot be granted: `ceiling` ({what}).",
+                ))  # fmt: skip
+            sends.append((key, host, str(ref), f"subagents/roster:{use}"))
         return found
 
 

@@ -168,8 +168,21 @@ def materialize(
     if isinstance(cfg, EffectiveAgentConfig):
         for profile in cfg.roster:
             child_cfg = child_configuration(cfg, profile)
+            # GH-200: a profile that names its own model runs on it, with the keys the session
+            # resolved for the whole roster (`secret_names`).
+            child_model = (
+                model
+                if profile.model is None
+                else model_factory(
+                    profile.model.body,
+                    profile.name,
+                    production,
+                    vendor_models=vendor_models,
+                    keys=keys,
+                )
+            )
             native = build_child(
-                child_cfg, model, profile, TenantId(unit.tenant), caller, backend=sandbox
+                child_cfg, child_model, profile, TenantId(unit.tenant), caller, backend=sandbox
             )
             children[profile.name] = (child_cfg, native)
     broker_tools = parent_tools() if children else []

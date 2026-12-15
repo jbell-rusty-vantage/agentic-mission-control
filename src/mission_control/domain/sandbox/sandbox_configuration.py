@@ -19,6 +19,7 @@ from mission_control.domain.sandbox.sandbox_rules import (
     Recipe,
     SecretGrant,
     SizeName,
+    model_route,
     recipe_hash,
 )
 
@@ -157,8 +158,9 @@ def sandbox_lines(sandbox: SandboxConfig | None, address: str) -> tuple[str, ...
 
 
 def hosts_of(cfg: object) -> tuple[str, ...]:
-    """Every host the configuration reaches (10, 7.4): the sandbox's granted hosts and the URL
-    host of each MCP server, sorted, each once."""
+    """Every host the configuration reaches (10, 7.4): the sandbox's granted hosts, the URL
+    host of each MCP server, and the host of each roster subagent's own model where it is not
+    the stage model's (GH-200), sorted, each once."""
     from urllib.parse import urlsplit
 
     found: set[str] = set()
@@ -168,5 +170,11 @@ def hosts_of(cfg: object) -> tuple[str, ...]:
     for server in getattr(cfg, "mcp_servers", ()):
         host = urlsplit(server.url).hostname
         if host:
+            found.add(host.lower())
+    stage_model = getattr(cfg, "model", None)
+    stage_host = model_route(stage_model.body)[1] if stage_model is not None else None
+    for child in getattr(cfg, "roster", ()):
+        host = model_route(child.model.body)[1] if child.model is not None else None
+        if host and host != stage_host:
             found.add(host.lower())
     return tuple(sorted(found))

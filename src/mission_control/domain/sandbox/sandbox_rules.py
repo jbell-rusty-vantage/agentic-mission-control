@@ -12,6 +12,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
+from urllib.parse import urlsplit
 
 from mission_control.domain.engine.canonical_json import Hash, hash_canonical
 from mission_control.domain.surface.edge_types import TenantId
@@ -226,6 +227,21 @@ EVERY_HOST = "*"  # only a host ceiling holds it
 SecretState = Literal["active", "archived"]
 # The vendor's API host a `vendor` model's key is sent to (7.3, R-10-37).
 VENDOR_HOSTS: Mapping[str, str] = {"openai": "api.openai.com", "anthropic": "api.anthropic.com"}
+
+
+def model_route(body: Mapping[str, object]) -> tuple[str | None, str | None]:
+    """The key a model item is called with and the host it is sent to: a `vendor` model's
+    vendor host, a `gateway` model's URL host; a scripted model has neither (GH-200)."""
+    route = body.get("kind")
+    if route not in ("vendor", "gateway"):
+        return None, None
+    key = body.get("key")
+    if route == "vendor":
+        host = VENDOR_HOSTS.get(str(body.get("vendor")))
+    else:
+        url = body.get("base_url")
+        host = urlsplit(url).hostname if isinstance(url, str) else None
+    return (key if isinstance(key, str) else None), host
 
 
 def is_secret_name(name: object) -> bool:

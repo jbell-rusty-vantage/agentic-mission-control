@@ -38,6 +38,8 @@ The world:
 - `fit_stage`: for `fit`, the manifest pointer of the stage judged on every provider of the table;
 - `sandbox_world`: the values of 10's lookup `sandbox_rules` (`secrets`, `ceiling`, `own_hosts`), as
   `SandboxWorld` serves them; absent, no secret, the ceiling `*` and no own host.
+- `dynamic_stages: true`: the release's registrations of the later chapters as well (09's roster,
+  `call`, loops and maps), as the running service makes them.
 
 What it expects (`expect`):
 - `outcome` (`passed`, `refused`, `open`); with it, a `draft` compile's own result holds a lock
@@ -651,7 +653,7 @@ def make_compiler(case: Mapping[str, Any], seed: Path | None = None) -> Compiler
     registries = (
         registries_of_03(early)
         if case.get("compiler_only")
-        else release_registries(early, dynamic_stages=False)
+        else release_registries(early, dynamic_stages=bool(case.get("dynamic_stages")))
     )
     register(registries, registrations, before_03=False, seed=seed)
     return Compiler(registries, CelExpressionEvaluator())
