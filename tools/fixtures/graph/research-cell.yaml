@@ -1,0 +1,45 @@
+manifest_version: 1
+workflow:
+  key: research-cell
+  title: Research cell with a local checksum tool
+  transfer: {profile: transfer_profile:standard@1}
+  environment:
+    provider: provider:deep_agents@0.7.43
+    model: model:default@1
+  inputs:
+    - {name: brief, form: file, media_type: text/plain, max_bytes: 2048}
+  stages:
+    - key: scan
+      kind: agent
+      environment:
+        sandbox:
+          provider: docker
+          network: locked
+          required_tools: [python3, source-check]
+          recipe:
+            image: python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+            setup:
+              - |
+                set -eu
+                cat > /usr/local/bin/source-check <<'PY'
+                #!/usr/bin/env python3
+                import hashlib, json, pathlib, sys
+                path = pathlib.Path(sys.argv[1]).resolve(strict=True)
+                if not path.is_relative_to('/workspace') or not path.is_file():
+                    sys.exit('expected a workspace file')
+                data = path.read_bytes()
+                digest = 'sha256:' + hashlib.sha256(data).hexdigest()
+                if len(sys.argv) > 2 and sys.argv[2] != digest:
+                    sys.exit('digest mismatch')
+                print(json.dumps(dict(path=str(path), size=len(data), sha256=digest)))
+                PY
+                chmod 755 /usr/local/bin/source-check
+              - command -v source-check && python3 -V
+          workspace_layout:
+            instructions: Run source-check on each reader's handoff. Compare its digest with the receipt.
+            save_firecrawl: true
+            capture: true
+            directories: [tables]
+      instruction: Review the brief. Write a summary and submit its checksum as evidence.
+      inputs: [{name: assignment, from: inputs.brief, placement: both}]
+      outputs: [{name: summary, form: text, media_type: text/plain, max_bytes: 2048}]

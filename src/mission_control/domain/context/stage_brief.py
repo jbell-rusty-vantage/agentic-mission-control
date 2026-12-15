@@ -164,7 +164,7 @@ def stage_brief(config: WorkerConfiguration, plan: SealedPlan) -> str:
                 "and keep the verdict, citations and prose consistent."
             )
         if any(
-            source.placement == "file" and source.hash
+            source.placement in {"file", "both"} and source.hash
             for entry in plan.entries
             for source in entry.sources
         ):

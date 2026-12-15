@@ -122,7 +122,8 @@
           "enum": [
             "inline",
             "file",
-            "reference"
+            "reference",
+            "both"
           ]
         },
         "required": {
@@ -319,6 +320,15 @@
                 }
               ]
             },
+            "required_tools": {
+              "items": {
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.+-]{0,79}$",
+                "type": "string"
+              },
+              "maxItems": 32,
+              "type": "array",
+              "uniqueItems": true
+            },
             "schema_workspace": {
               "additionalProperties": false,
               "properties": {
@@ -344,6 +354,31 @@
                 "medium",
                 "large"
               ]
+            },
+            "workspace_layout": {
+              "additionalProperties": false,
+              "properties": {
+                "capture": {
+                  "type": "boolean"
+                },
+                "directories": {
+                  "items": {
+                    "pattern": "^[a-zA-Z0-9_-]{1,48}(?:/[a-zA-Z0-9_-]{1,48}){0,3}$",
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "instructions": {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                "save_firecrawl": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
             }
           },
           "type": "object"
@@ -1589,6 +1624,15 @@
                 }
               ]
             },
+            "required_tools": {
+              "items": {
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.+-]{0,79}$",
+                "type": "string"
+              },
+              "maxItems": 32,
+              "type": "array",
+              "uniqueItems": true
+            },
             "schema_workspace": {
               "additionalProperties": false,
               "properties": {
@@ -1614,6 +1658,31 @@
                 "medium",
                 "large"
               ]
+            },
+            "workspace_layout": {
+              "additionalProperties": false,
+              "properties": {
+                "capture": {
+                  "type": "boolean"
+                },
+                "directories": {
+                  "items": {
+                    "pattern": "^[a-zA-Z0-9_-]{1,48}(?:/[a-zA-Z0-9_-]{1,48}){0,3}$",
+                    "type": "string"
+                  },
+                  "maxItems": 32,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "instructions": {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                "save_firecrawl": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
             }
           },
           "type": "object"
@@ -1906,6 +1975,11 @@
     },
     "workflow_input": {
       "additionalProperties": false,
+      "if": {
+        "required": [
+          "media_type"
+        ]
+      },
       "properties": {
         "form": {
           "enum": [
@@ -1920,6 +1994,10 @@
         "max_bytes": {
           "minimum": 1,
           "type": "integer"
+        },
+        "media_type": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126}$",
+          "type": "string"
         },
         "name": {
           "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
@@ -1936,6 +2014,18 @@
       "required": [
         "name"
       ],
+      "then": {
+        "properties": {
+          "form": {
+            "const": "file"
+          },
+          "from": false,
+          "schema": false
+        },
+        "required": [
+          "form"
+        ]
+      },
       "type": "object"
     }
   },

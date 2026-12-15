@@ -18,11 +18,19 @@ import json
 import re
 import tomllib
 from collections import Counter
+from contextlib import nullcontext
 from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-BODY_KINDS = {"message", "tool_call", "output_submitted", "output_refused"}
+BODY_KINDS = {
+    "message",
+    "tool_call",
+    "subagent_call",
+    "shell",
+    "output_submitted",
+    "output_refused",
+}
 RETIRED = Path(__file__).resolve().parents[2] / "tools" / "quality" / "retired-operations.toml"
 
 
@@ -106,8 +114,12 @@ def delivery_item(run_id, row, document):
     }
 
 
-def body_text(read, run_id, row, *, transfers=None):
+def body_text(read, run_id, row, *, transfers=None, exported=None):
+    """Read once, verify contiguous pages and project the same public body to both formats."""
     body = row["body"]
+    if exported is None:
+        exported = {}
+    exported["state"] = body["state"] if body else "missing"
     if body is None:
         return "_No body recorded._"
     if body["state"] != "present":
@@ -121,6 +133,7 @@ def body_text(read, run_id, row, *, transfers=None):
             {"run_id": run_id, "address": row["address"], "offset": offset, "limit": 32000},
         )
         if page["state"] != "present":
+            exported["state"] = page["state"]
             return f"_Body {page['state']}._"
         if (
             page.get("run_id", run_id) != run_id
@@ -132,7 +145,10 @@ def body_text(read, run_id, row, *, transfers=None):
             or (not page.get("redacted") and "size" in body and page.get("size") != body["size"])
         ):
             raise ValueError("Transcript body differs from the record entry")
+        if pieces and redacted != page["redacted"]:
+            raise ValueError("Transcript redaction changed between pages")
         if page["text"] is None:
+            exported["binary"] = True
             return f"_Binary body • {page['media_type']} • {page['size']} bytes • {page['hash']}._"
         pieces.append(page["text"])
         redacted |= page["redacted"]
@@ -151,6 +167,7 @@ def body_text(read, run_id, row, *, transfers=None):
         digest = "sha256:" + hashlib.sha256(content.encode()).hexdigest()
         if digest != body["hash"]:
             raise ValueError("Transcript body bytes differ from the record")
+    exported["redacted"] = redacted
     if row["kind"] == "plan_delivered":
         summary = f"Delivery record · `{body['hash']}` · {body['state']}"
         if redacted:
@@ -161,6 +178,7 @@ def body_text(read, run_id, row, *, transfers=None):
         if transfers is not None:
             transfers.append(projected)
         content = json.dumps({k: v for k, v in projected.items() if v is not None})
+    exported["text"] = content
     if content == "":
         return "_Empty message body._" if row["kind"] == "message" else "_Empty body._"
     language = ""
@@ -182,6 +200,15 @@ def body_text(read, run_id, row, *, transfers=None):
     return f"{notice}{fence}{language}\n{rendered}\n{fence}"
 
 
+def _code(value: str) -> str:
+    """Keep file names and provider identifiers inside one Markdown code span."""
+    safe = re.sub(r"[\x00-\x1f\x7f]", lambda match: f"\\u{ord(match[0]):04x}", value)
+    if "`" not in safe:
+        return f"`{safe}`"
+    fence = "`" * (1 + max(map(len, re.findall(r"`+", safe))))
+    return f"{fence} {safe} {fence}"
+
+
 def describe(row):
     kind, facts = row["kind"], row["facts"]
     if kind == "plan_delivered":
@@ -200,6 +227,20 @@ def describe(row):
         ]
     if kind == "tool_call":
         return f"Tool `{facts['tool']}` · {facts.get('status', row['state'])}"
+    if kind == "subagent_call":
+        return f"Subagent call · {_code(facts['call_id'])} · {facts.get('status', row['state'])}"
+    if kind == "shell":
+        return (
+            f"Shell · {_code(facts['call_id'])} · exit {facts.get('exit_code')} · "
+            f"truncated {facts.get('truncated')}"
+        )
+    if kind == "skill_loaded":
+        return f"Loaded `{facts['skill']}` · {_code(facts['call_id'])}"
+    if kind == "artifact":
+        return (
+            f"Workspace file {_code(facts['path'])} · {facts['size']} bytes · "
+            f"`{facts['hash']}` · {facts['status']}"
+        )
     if kind in {"output_submitted", "output_refused"}:
         return f"{kind.replace('_', ' ').capitalize()} · `{facts['name']}`"
     if kind == "model_call":
@@ -219,6 +260,56 @@ def describe(row):
     return kind.replace("_", " ").capitalize()
 
 
+def _public_entry(run_id, row):
+    """Keep public linkage and receipt fields. Private checkpoint handles stay out."""
+    body = row.get("body") or {}
+    return {
+        "run_id": run_id,
+        **{
+            key: row[key]
+            for key in (
+                "position",
+                "address",
+                "kind",
+                "state",
+                "filled_in",
+                "reopened",
+                "abandoned_reason",
+            )
+        },
+        "facts": {
+            key: value
+            for key, value in row["facts"].items()
+            if key
+            in {
+                "role",
+                "tool",
+                "call_id",
+                "skill",
+                "status",
+                "exit_code",
+                "timeout_seconds",
+                "truncated",
+                "duration_ms",
+                "name",
+                "model",
+                "input_tokens",
+                "cache_read_tokens",
+                "output_tokens",
+                "finish_reason",
+                "gap",
+                "gap_count",
+                "settlement",
+                "owed",
+                "path",
+                "size",
+                "hash",
+            }
+        },
+        "body": {key: body[key] for key in ("state", "hash", "media_type", "size") if key in body},
+    }
+
+
 def transcript_lines(
     read,
     run_id,
@@ -230,6 +321,7 @@ def transcript_lines(
     transfers=None,
     units=None,
     on_entry=None,
+    jsonl=None,
 ):
     run = overview or read("run_show", {"run_id": run_id})
     if run["run_id"] != run_id or (receipt and receipt["run"]["run_id"] != run_id):
@@ -285,6 +377,12 @@ def transcript_lines(
         if on_entry is not None:
             on_entry(row)
         counts[kind] += 1
+        projected = _public_entry(run_id, row)
+        rendered = None
+        if kind in BODY_KINDS or kind == "plan_delivered":
+            rendered = body_text(read, run_id, row, transfers=transfers, exported=projected["body"])
+        if jsonl is not None:
+            jsonl.write(json.dumps(projected, ensure_ascii=False) + "\n")
         if kind == "point":
             continue
         session = row["address"].rsplit("/entry:", 1)[0]
@@ -297,8 +395,10 @@ def transcript_lines(
                 f"Filled in {row['filled_in']} · reopened {row['reopened']} · "
                 f"abandonment {row['abandoned_reason']}"
             )
-        if kind in BODY_KINDS or kind == "plan_delivered":
-            yield body_text(read, run_id, row, transfers=transfers)
+        if rendered is not None:
+            yield rendered
+        elif kind == "session_ended" and row["facts"].get("gap"):
+            yield f"Missing record entries · {_code(json.dumps(row['facts']['gap']))}"
         elif row.get("body") and kind in {"workspace_snapshot", "memory_opened"}:
             yield f"Record body · `{row['body']['hash']}` · {row['body']['state']}"
     yield "## Record coverage"
@@ -332,13 +432,18 @@ def export_transcript(
     transfers=None,
     units=None,
     on_entry=None,
+    jsonl=False,
 ):
-    """Replace the prior export only after all reads and writes succeed."""
+    """Stage Markdown and optional sibling JSONL until all reads and writes succeed."""
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as folder:
         path = Path(folder) / "transcript.md"
-        with path.open("w", encoding="utf-8", newline="\n") as stream:
+        records = path.with_suffix(".jsonl")
+        with (
+            path.open("w", encoding="utf-8", newline="\n") as stream,
+            records.open("w", encoding="utf-8", newline="\n") if jsonl else nullcontext() as lines,
+        ):
             for index, part in enumerate(
                 transcript_lines(
                     read,
@@ -350,9 +455,12 @@ def export_transcript(
                     transfers=transfers,
                     units=units,
                     on_entry=on_entry,
+                    jsonl=lines,
                 )
             ):
                 if index:
                     stream.write("\n")
                 stream.write(part + "\n")
+        if jsonl:
+            records.replace(destination.with_suffix(".jsonl"))
         path.replace(destination)

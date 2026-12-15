@@ -84,12 +84,20 @@ def binding_leaves(address: str, bindings: Sequence[GraphBinding]) -> list[str]:
         for index, source in enumerate(binding.sources):
             if source in ("records", "navigation"):
                 continue
-            given = binding.placements[index] if index < len(binding.placements) else None
+            position = 0 if binding.form == "collect" else index
+            given = binding.placements[position] if position < len(binding.placements) else None
             placement = given or "file"
             output = source.rsplit(".", 1)[-1]
+            folder = (
+                f"/{source.rsplit('.', 1)[0].rsplit('/', 1)[-1]}"
+                if binding.form == "collect"
+                else ""
+            )
+            path = f"/inputs/{binding.name}{folder}/{output}"
             where = {
                 "inline": "inline, in its first message",
-                "file": f"as the file /inputs/{binding.name}/{output}",
+                "file": f"as the file {path}",
+                "both": f"in its first message and as the file {path}",
                 "reference": "by reference, opened with open_reference",
             }.get(placement, placement)
             out.append(f"Stage `{address}` receives `{source}` through `{binding.name}`: {where}.")
@@ -177,19 +185,28 @@ async def prepare_seal(
             else:
                 input_refs.append(replace(prior, name=name))
     # Validate every supplied value before storing any bytes. Presence and JSON null differ.
+    decoded = {}
     for name in sorted(inputs):
         contract = resolved.inputs.outputs[name]
+        value = inputs[name]
+        # Reject a large envelope before allocating its decoded bytes. The precise check
+        # below counts raw input bytes, including the final partial base64 group.
+        if contract.media_type and contract.max_bytes is not None and isinstance(value, dict):
+            encoded = value.get("base64")
+            if isinstance(encoded, str) and len(encoded) > 4 * ((contract.max_bytes + 2) // 3):
+                return InvalidInputs((("too_large", name),))
         if contract.schema is not None and not Draft202012Validator(
             dict(contract.schema.document)
-        ).is_valid(inputs[name]):
+        ).is_valid(value):
             return InvalidInputs((("schema", name),))
-        if (
-            contract.max_bytes is not None
-            and len(input_bytes(inputs[name])[0]) > contract.max_bytes
-        ):
+        try:
+            data, media = input_bytes(value, media_type=contract.media_type)
+        except ValueError:
+            return InvalidInputs((("schema", name),))
+        if contract.max_bytes is not None and len(data) > contract.max_bytes:
             return InvalidInputs((("too_large", name),))
-    for name in sorted(inputs):
-        data, media = input_bytes(inputs[name])
+        decoded[name] = data, media
+    for name, (data, media) in decoded.items():
         digest = await blobs.put(call.tenant, data, media)
         input_refs.append(InputRef(name, digest, len(data), media))
 

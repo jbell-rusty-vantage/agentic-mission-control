@@ -14,6 +14,7 @@ from mission_control.domain.engine.compiler.registry.registered_check import (
     SettingRule,
     StaticFragment,
 )
+from mission_control.domain.sandbox.research_workspace import LAYOUT_SCHEMA
 from mission_control.domain.sandbox.sandbox_rules import (
     ENV_NAME,
     HEADER_NAME,
@@ -86,6 +87,12 @@ SCHEMA_WORKSPACE = {
         "mode": {"enum": list(MODES)},
     },
 }
+REQUIRED_TOOLS = {
+    "type": "array",
+    "maxItems": 32,
+    "uniqueItems": True,
+    "items": {"type": "string", "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.+-]{0,79}$"},
+}
 SANDBOX = {
     "type": "object",
     "additionalProperties": False,
@@ -97,6 +104,8 @@ SANDBOX = {
         "env": ENV,
         "grants": GRANTS,
         "schema_workspace": SCHEMA_WORKSPACE,
+        "workspace_layout": LAYOUT_SCHEMA,
+        "required_tools": REQUIRED_TOOLS,
     },
 }
 # The settings' values as a profile gives them (08's table of profile settings; 10, 7.2).
@@ -117,6 +126,8 @@ PROFILE_SETTINGS: Mapping[str, tuple[Mapping[str, object], frozenset[str]]] = {
     "sandbox_env": (ENV, frozenset({"harness_profile"})),
     "grants": (GRANTS, frozenset({"harness_profile", "workflow_profile"})),
     "schema_workspace": (SCHEMA_WORKSPACE, frozenset({"harness_profile", "workflow_profile"})),
+    "workspace_layout": (LAYOUT_SCHEMA, frozenset({"harness_profile", "workflow_profile"})),
+    "required_tools": (REQUIRED_TOOLS, frozenset({"harness_profile", "workflow_profile"})),
 }
 
 
@@ -153,5 +164,7 @@ SANDBOX_FRAGMENT = StaticFragment(
         SingleSetting("sandbox_env", "sandbox/env"),
         GrantsSetting("grants", "sandbox/grants"),
         SingleSetting("schema_workspace", "sandbox/schema_workspace"),
+        SingleSetting("workspace_layout", "sandbox/workspace_layout"),
+        SingleSetting("required_tools", "sandbox/required_tools"),
     ),
 )

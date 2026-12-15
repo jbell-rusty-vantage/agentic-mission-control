@@ -16,9 +16,11 @@ cells:
   receive_binary:
     level: emulated
     stability: ga
-    proof_state: documented
-    at: "2026-11-28"
-    detail: "Bytes that are not UTF-8 go in as base64; the package's edit tool refuses a binary file; qualified at the step that builds the sandbox."
+    proof_state: qualified
+    at: "2026-12-15"
+    suite: "tests/conformance/deep_agents/receive_binary"
+    run: "evidence/deep_agents/receive_binary.json"
+    detail: "The pinned graph receives the original bytes through state or ContractSandbox. The local test uses temporary files and a scripted model, and refuses a damaged file before a model call."
   inline_ceiling:
     level: native
     stability: ga

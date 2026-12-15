@@ -109,12 +109,13 @@ class InputBudget:
                 continue
             tokens = 0
             for need in stage.needs:
+                placements = stage.placements.get(need.binding, ())
+                if need.binding_form == "collect":
+                    placements = tuple(placements) * len(need.sources)
                 sizes = [
                     source.promise.max_bytes
-                    for source, placement in zip(
-                        need.sources, stage.placements.get(need.binding, ()), strict=False
-                    )
-                    if placement == "inline"
+                    for source, placement in zip(need.sources, placements, strict=False)
+                    if placement in {"inline", "both"}
                     and source.promise
                     and source.promise.max_bytes is not None
                 ]

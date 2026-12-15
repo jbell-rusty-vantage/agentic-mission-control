@@ -20,7 +20,7 @@ from mission_control_db_contract.install import (
     read_held_version,
 )
 
-TARGET = "2.1.8"
+TARGET = "2.2.1"
 EARLIER = {
     "1.0.0",
     "1.1.0",
@@ -95,6 +95,10 @@ EARLIER = {
     "2.1.5",
     "2.1.6",
     "2.1.7",
+    "2.1.8",
+    "2.1.9",
+    "2.1.10",
+    "2.2.0",
 }
 
 # The operations 2.1.0 renames, today's name to the domain name (PROPOSAL section 3). `check` folds
@@ -281,11 +285,53 @@ def rename_operations(connection: psycopg.Connection, tenant: object) -> None:
     )
 
 
+def _upgrade_record_change(connection: psycopg.Connection) -> bool:
+    """Preserve prior descriptors. Only new batches know the two optional fields."""
+    row = connection.execute("SELECT to_regclass('mission_control.record_change')").fetchone()
+    if row is None or row[0] is None:
+        return False
+    connection.execute("""ALTER TABLE mission_control.record_change
+        ADD COLUMN opened_filled boolean, ADD COLUMN withdrawn_kinds text[]""")
+    connection.execute("""CREATE INDEX record_change_withdrawal
+        ON mission_control.record_change (run_id, position) WHERE withdrawn_kinds IS NOT NULL""")
+    return True
+
+
+def _subscription_ddl(role: str, statement: str) -> bool:
+    """Limit the new relations and ACLs to the reviewed subscription objects."""
+    if role == "mc_installation":
+        return statement in {
+            "REVOKE EXECUTE ON FUNCTION mission_control.enable_agent_subscription FROM PUBLIC;",
+            "REVOKE EXECUTE ON FUNCTION mission_control.extend_agent_catalog FROM PUBLIC;",
+        }
+    return statement in {
+        "GRANT INSERT ON mission_control.agent_catalog_revision TO mc_installation;",
+        "GRANT INSERT, SELECT ON mission_control.agent_subscription_revision TO mc_installation;",
+        "GRANT INSERT ON mission_control.agent_subscription_revision TO mc_installation;",
+        "REVOKE EXECUTE ON FUNCTION mission_control.subscription_cursor FROM PUBLIC;",
+        "REVOKE EXECUTE ON FUNCTION mission_control.subscription_audience FROM PUBLIC;",
+        "REVOKE EXECUTE ON FUNCTION mission_control.read_run_subscription FROM PUBLIC;",
+        "GRANT EXECUTE ON FUNCTION mission_control.read_run_subscription TO mc_api;",
+    } or any(
+        statement.startswith(f"{prefix} mission_control.{table} ")
+        for table in ("subscription_mark", "agent_subscription_revision", "agent_catalog_revision")
+        for prefix in (
+            "CREATE TABLE",
+            "ALTER TABLE",
+            "CREATE POLICY tenant_isolation ON",
+            "CREATE POLICY installation_scope ON",
+        )
+    )
+
+
 def _patch_functions(
     connection: psycopg.Connection, versions: Path, previous: set[tuple[str, str]]
 ) -> None:
-    """Apply 2.1.x functions and exact recovery grants without replaying tenant grant renames."""
+    """Upgrade 2.1.x without replaying tenant grant renames or changing any principal."""
     recovery_acl = {
+        "REVOKE EXECUTE ON FUNCTION mission_control.launch_delegation FROM PUBLIC;",
+        "REVOKE EXECUTE ON FUNCTION mission_control.set_launch_delegation FROM PUBLIC;",
+        "GRANT EXECUTE ON FUNCTION mission_control.set_launch_delegation TO mc_api;",
         "REVOKE EXECUTE ON FUNCTION mission_control.request_effect_probe FROM PUBLIC;",
         "GRANT EXECUTE ON FUNCTION mission_control.request_effect_probe TO mc_api;",
         "REVOKE EXECUTE ON FUNCTION mission_control.request_agent_retry FROM PUBLIC;",
@@ -293,13 +339,23 @@ def _patch_functions(
     }
     connection.execute("SET LOCAL ROLE mc_owner")
     connection.execute("GRANT CREATE ON SCHEMA mission_control TO mc_installation")
+    existing_changes = not any(
+        "CREATE TABLE mission_control.record_change (" in stmt and "withdrawn_kinds" in stmt
+        for _, stmt in previous
+    ) and _upgrade_record_change(connection)
     for role, statement in _statements(versions, TARGET):
         if (role, statement) in previous:
             continue
-        if not statement.startswith("CREATE FUNCTION ") and not (
-            role == "mc_owner" and statement in recovery_acl
+        if existing_changes and statement.startswith(
+            "CREATE TABLE mission_control.record_change ("
         ):
-            raise ContractError("the 2.1.x patch supports functions and recovery grants only")
+            continue
+        if (
+            not statement.startswith("CREATE FUNCTION ")
+            and not _subscription_ddl(role, statement)
+            and not (role == "mc_owner" and statement in recovery_acl)
+        ):
+            raise ContractError(f"unexpected patch statement: {statement.splitlines()[0]}")
         connection.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
         connection.execute(statement.replace("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION", 1))
     connection.execute("SET LOCAL ROLE mc_owner")
@@ -319,7 +375,7 @@ def upgrade(connection: psycopg.Connection) -> str:
             raise ContractError(f"no upgrade to {TARGET} from {held}")
         versions = find_versions_folder()
         previous = set(_statements(versions, held))
-        if held.startswith("2.1."):
+        if held.startswith(("2.1.", "2.2.")):
             _patch_functions(connection, versions, previous)
             return "upgraded"
         # 10's login mc_exit (1.6.55): made when missing, as roles.sql makes it on a new install.
@@ -452,12 +508,17 @@ def upgrade(connection: psycopg.Connection) -> str:
         if old_find:
             connection.execute("SET LOCAL ROLE mc_installation")
             connection.execute("DROP FUNCTION mission_control.find_principal(text,text)")
+        existing_changes = _upgrade_record_change(connection)
         target = _statements(versions, TARGET)
         dropped = drop_changed_overloads(connection, target)
         for role, statement in target:
             # Reapply the ACL after CREATE and repair installs upgraded by the first release.
             recreate = regrants(statement, dropped | {"find_principal"})
             if (role, statement) in previous and not recreate:
+                continue
+            if existing_changes and statement.startswith(
+                "CREATE TABLE mission_control.record_change ("
+            ):
                 continue
             if (
                 has_commands

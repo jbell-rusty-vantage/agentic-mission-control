@@ -1,0 +1,50 @@
+manifest_version: 1
+workflow:
+  key: research-pair
+  title: Two readers and a signed synthesis
+  transfer: {profile: transfer_profile:standard@1}
+  environment:
+    provider: provider:deep_agents@0.7.43
+    model: model:gpt-6-2-sol@1
+  inputs:
+    - {name: brief, form: file, media_type: text/plain, max_bytes: 2048}
+  stages:
+    - key: lanes
+      kind: map
+      over: [{key: claims}, {key: caveats}]
+      max_items: 2
+      max_concurrency: 2
+      body:
+        - key: read
+          kind: agent
+          environment:
+            subagents:
+              roster:
+                - use: agent_profile:terra-subagent@1
+                  name: reader
+                  description: Read a local brief and return the path, size and SHA-256 of your notes.
+            sandbox:
+              provider: docker
+              network: locked
+              required_tools: [python3]
+              workspace_layout:
+                instructions: Keep the reader's notes under readers/reader/ and the verified copy in summaries/.
+          instruction: |
+            Ask reader to read the supplied brief at its bound path. Include that path in the task.
+            For claims, extract one supported assertion. For caveats, identify one gap.
+            Require a file handoff, verify its SHA-256 with Python and save a copy.
+            Submit the lane key, finding and checked digest as a single text output.
+          inputs: [{name: source, from: inputs.brief, placement: file}]
+          outputs: [{name: note, form: text, media_type: text/plain, max_bytes: 1024}]
+    - key: synthesize
+      kind: agent
+      instruction: Compare the two findings to the original brief. Submit a concise qualified claim with both digests.
+      inputs:
+        - {name: notes, from: lanes.results.note}
+        - {name: original, from: inputs.brief, placement: inline}
+      outputs: [{name: report, form: text, media_type: text/plain, max_bytes: 2048}]
+    - key: review
+      kind: checkpoint
+      packet: [synthesize.report]
+  exports:
+    - {name: report, from: synthesize.report, form: text, required: true, after: [review]}

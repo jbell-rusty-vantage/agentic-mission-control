@@ -1,0 +1,36 @@
+manifest_version: 1
+workflow:
+  key: research-media
+  title: Compare a document with a figure
+  transfer: {profile: transfer_profile:standard@1}
+  environment:
+    provider: provider:deep_agents@0.7.43
+    model: model:gpt-6-2-sol@1
+  inputs:
+    - {name: question, form: file, media_type: text/plain, max_bytes: 1024}
+    - {name: memo, form: file, media_type: application/vnd.openxmlformats-officedocument.wordprocessingml.document, max_bytes: 32768}
+    - {name: chart, form: file, media_type: image/png, max_bytes: 32768}
+  stages:
+    - key: compare
+      kind: agent
+      environment:
+        sandbox:
+          provider: docker
+          network: locked
+          required_tools: [python3]
+          workspace_layout:
+            instructions: Record the figure and document checksums in ledger/inputs.json before submitting.
+      instruction: |
+        Answer the question from the memo and chart only. Check both files using Python.
+        Note any disagreement between the two and save the reasoning summary in summaries/notes.md.
+        Submit the answer and cite the bound input paths.
+      inputs:
+        - {name: ask, from: inputs.question, placement: inline}
+        - {name: document, from: inputs.memo, placement: both}
+        - {name: figure, from: inputs.chart, placement: both}
+      outputs: [{name: report, form: text, media_type: text/plain, max_bytes: 2048}]
+    - key: review
+      kind: checkpoint
+      packet: [compare.report]
+  exports:
+    - {name: report, from: compare.report, form: text, required: true, after: [review]}

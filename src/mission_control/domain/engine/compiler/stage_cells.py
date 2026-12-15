@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
+from mission_control.domain.engine.compiler.accepted_names import find_accepted_item
 from mission_control.domain.engine.compiler.compile_types import (
     UNSTABLE,
     Address,
@@ -207,11 +208,22 @@ def judge_needs(
 ) -> None:
     """Every input of a stage, by the binding's form (A5's table)."""
     for need in needs:
+        if need.placement == "both" and consumer.kind != "agent":
+            out.drafts.append(
+                DraftFinding(
+                    "PLACEMENT_NOT_ALLOWED",
+                    "provider_cannot",
+                    join(need.where, "placement"),
+                    f"Input {need.binding} requests a file and an opening message.",
+                    "Only an agent stage receives an opening message.",
+                    Remedy("Bind this input on an agent stage or remove placement."),
+                )
+            )
         if need.sections and (
             not need.required
             or need.binding_form != "from"
             or not need.opened
-            or need.placement not in {"file", "reference"}
+            or need.placement not in {"file", "both", "reference"}
         ):
             out.drafts.append(
                 DraftFinding(
@@ -246,7 +258,7 @@ def judge_needs(
                 )
             )
         if need.opened and (
-            need.placement not in {"file", "reference"}
+            need.placement not in {"file", "both", "reference"}
             or consumer.kind != "agent"
             or consumer.cells is None
             or drop_version(consumer.cells.provider) != "provider:deep_agents"
@@ -341,7 +353,17 @@ def judge_stage(
     if isinstance(row, str):
         out.drafts.append(_no_cells(row, stage, provider, where, world.provider_table))
         return out
-    consumer = EdgeConsumer(stage.address, stage.decl.kind, row, inline_limit, where, stage.where)
+    setting = stage.environment.values.get("model")
+    model = find_accepted_item(world, Ref(str(setting.value))) if setting else None
+    consumer = EdgeConsumer(
+        stage.address,
+        stage.decl.kind,
+        row,
+        inline_limit,
+        where,
+        stage.where,
+        model=model.body if model else {},
+    )
     judge_needs(resolver, stage.needs, consumer, out)  # 2.
     for cell_name, need in list_cells_to_judge(stage):  # 3. to 5.
         found = judge_cell(

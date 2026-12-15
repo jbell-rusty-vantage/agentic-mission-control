@@ -667,7 +667,10 @@ def build_agent_config(
         # A simple inline task parameter needs no document navigation instructions.
         input_guide="evidence@1"
         if provider == "provider:deep_agents"
-        and any(b.needs or {"file", "reference"}.intersection(b.placements) for b in stage.bindings)
+        and any(
+            b.needs or {"file", "both", "reference"}.intersection(b.placements)
+            for b in stage.bindings
+        )
         else None,
     )
 

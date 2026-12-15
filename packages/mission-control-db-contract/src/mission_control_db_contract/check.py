@@ -28,7 +28,8 @@ RULES = (
 INSTALLATION_TABLES = frozenset({"work_capacity"})
 INSTALLATION_FUNCTIONS = frozenset({
     "find_ceremony_person", "issue_person_enrolment",
-    "update_person_operations", "update_person_catalog",
+    "update_person_operations", "update_person_catalog", "enable_agent_subscription",
+    "extend_agent_catalog",
     "contract_version", "create_tenant", "find_principal", "put_principal",
     "put_scoped_principal", "tenant_application", "report_capacity", "read_capacity",
     # 10: the exit serves every tenant's sandboxes and learns the tenant from its caller's address.
@@ -55,11 +56,9 @@ def run_install_check(
 ) -> list[str]:
     """Check the explicit install target against its own grant set.
 
-    The 2.1.x archives have identical table grants. Two new functions were added
-    at 2.1.5 and 2.1.7 respectively. Never infer the expected grants from what the
-    server happens to expose. Extra grants still fail, as do missing older ones.
-    The subscription is absent through 2.1.8. The generated candidate is checked
-    separately against full declarations, even while its source version is unchanged.
+    Remove only declarations introduced after the requested archive. This also
+    derives the historical table grants from the matching installer functions.
+    The server's actual grants never determine which privileges are expected.
     """
     absent: set[str] = set()
     if requested in {"2.1.0", "2.1.1", "2.1.2", "2.1.3", "2.1.4"}:
@@ -67,7 +66,11 @@ def run_install_check(
     if absent or requested in {"2.1.5", "2.1.6"}:
         absent.add("request_agent_retry")
     if absent or requested in {"2.1.7", "2.1.8"}:
-        absent.add("read_run_subscription")
+        absent.add("set_launch_delegation")
+    if requested.startswith("2.1."):
+        absent.update(("read_run_subscription", "enable_agent_subscription"))
+    if requested.startswith("2.1.") or requested == "2.2.0":
+        absent.add("extend_agent_catalog")
     functions = tuple(f for f in sources.functions if f.name not in absent)
     return run_check(connection, replace(sources, functions=functions))
 

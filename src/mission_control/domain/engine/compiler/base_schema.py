@@ -130,9 +130,15 @@ _BASE: dict[str, Any] = {
             "type": "object",
             "required": ["name"],
             "additionalProperties": False,
+            "if": {"required": ["media_type"]},
+            "then": {
+                "required": ["form"],
+                "properties": {"form": {"const": "file"}, "schema": False, "from": False},
+            },
             "properties": {
                 "name": _KEY,
                 "form": {"enum": list(INPUT_FORMS)},
+                "media_type": {"type": "string", "pattern": MEDIA_TYPE_PATTERN},
                 "schema": _REF,
                 "max_bytes": _POSITIVE,
                 "from": {"type": "string"},

@@ -106,8 +106,11 @@ async def verify_placement(run: RunContext, state: Mapping[str, Any]) -> None:
             raise ProviderRefused("INPUT_LOST", "file_delivery")
     # All present items passed before any receipt or first call. Empty plans attest their workspace.
     present = [item for item in doc["items"] if item["placement"] != "absent"]
+    # An inline copy never fulfills an explicit request to open the installed file.
     run.required_opens = tuple(
-        item for item in present if item.get("needs", {}).get("opened") is True
+        {**item, "placement": "file"} if item["placement"] == "both" else item
+        for item in present
+        if item.get("needs", {}).get("opened") is True
     )
     if any(item["placement"] not in {"file", "reference"} for item in run.required_opens):
         raise ProviderRefused("CONFIGURATION_CHANGED", "opening_placement")
@@ -281,7 +284,8 @@ async def record_open(
                     {**ref, "placement": "file", "path": granted_path, "revision_id": None}
                 )
     for item in items:
-        if item["placement"] != placement or path != item["path"]:
+        expected = "file" if item["placement"] == "both" else item["placement"]
+        if expected != placement or path != item["path"]:
             continue
         page = None
         if placement == "reference":

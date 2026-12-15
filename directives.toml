@@ -163,6 +163,7 @@ rule = "A command is accepted once, by its request id, in the database, before t
 paths = [
     "src/mission_control/application/engine/tick.py",
     "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/workspace_artifacts.py",
     "src/mission_control/application/engine/compute_activity.py",
     "src/mission_control/application/engine/covered_launch.py",
     "src/mission_control/application/engine/loop_plan.py",
@@ -226,6 +227,7 @@ paths = [
     "src/mission_control/application/ports/run_ledger_port.py",
     "src/mission_control/application/engine/tick.py",
     "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/workspace_artifacts.py",
     "src/mission_control/application/engine/compute_activity.py",
     "src/mission_control/application/engine/covered_launch.py",
     "src/mission_control/application/engine/loop_plan.py",
@@ -493,6 +495,7 @@ rule = "No bytes are read or written, and no other service is called, inside a d
 paths = [
     "src/mission_control/application/engine/tick.py",
     "src/mission_control/application/engine/session_activities.py",
+    "src/mission_control/application/engine/workspace_artifacts.py",
     "src/mission_control/application/engine/compute_activity.py",
     "src/mission_control/application/engine/covered_launch.py",
     "src/mission_control/application/engine/loop_plan.py",

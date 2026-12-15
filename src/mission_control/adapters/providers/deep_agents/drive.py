@@ -35,6 +35,7 @@ from mission_control.domain.engine.session_wire import DriveKind, ResumeClass
 from mission_control.domain.engine.unit_wire import UnitRef
 from mission_control.domain.record.entry_kinds import fault_fingerprint
 from mission_control.domain.record.entry_types import EntryActor, StoredBody
+from mission_control.domain.sandbox.research_workspace import GUIDE_PATH, layout_note, stage_layout
 from mission_control.domain.sandbox.schema_workspace import schema_note
 from mission_control.domain.surface.edge_types import TenantId
 
@@ -42,6 +43,7 @@ from .checkpoint_store import DriverSuperseded, config_for, session_config
 from .classify import classify, saved_messages
 from .delivery import opening
 from .graph_surface import DeepAgentGraph
+from .input_media import Content, record_text
 from .input_receipts import attest_restore
 from .kernel.command_boundary import command_updates
 from .mapper import StreamMapper
@@ -50,6 +52,7 @@ from .run_context import CURRENT_RUN, RunContext
 from .schema_tool import schema_files, stage_schema
 from .script_hold import wait_for_hold
 from .session_files import backend_of, place_files
+from .workspace_layout import check_tools, place_layout
 
 
 async def _record_input(
@@ -57,14 +60,15 @@ async def _record_input(
     custody: BlobBytes,
     unit: UnitRef,
     identity: str,
-    text: str,
+    text: Content,
 ) -> HumanMessage:
-    data = text.encode()
+    recorded = record_text(text)
+    data = recorded.encode()
     digest = await custody.put(TenantId(unit.tenant), data, "text/plain")
     await ctx.record.open_and_close(
         "message",
         (identity,),
-        facts={"message_id": identity, "role": "system", "chars": len(text)},
+        facts={"message_id": identity, "role": "system", "chars": len(recorded)},
         actor=EntryActor("engine", None),
         body=StoredBody(digest, len(data), "text/plain"),
     )
@@ -100,6 +104,33 @@ async def _input(
             message.additional_kwargs["mc_workspace_generation"] = str(uuid4())
             await attest_restore(run, message.additional_kwargs["mc_workspace_generation"])
         opening_messages = [message]
+        tools = getattr(getattr(run.cfg, "sandbox", None), "required_tools", ())
+        if tools:
+            availability = await check_tools(backend_of(run.spec.native), tools)
+            opening_messages.append(
+                await _record_input(
+                    ctx,
+                    run.custody,
+                    unit,
+                    f"mc:runtime:{unit.attempt}:{session.session}",
+                    availability,
+                )
+            )
+        if layout := stage_layout(run.cfg):
+            # Do not replace an upstream artifact or quietly change its receipt.
+            previous = files.pop(GUIDE_PATH, None)
+            if previous and previous.get("content") != layout.guide:
+                raise ProviderRefused("CONFIGURATION_CHANGED", "workspace_guide")
+            await place_layout(backend_of(run.spec.native), layout)
+            opening_messages.append(
+                await _record_input(
+                    ctx,
+                    run.custody,
+                    unit,
+                    f"mc:workspace:{unit.attempt}:{session.session}",
+                    layout_note(layout),
+                )
+            )
         if schema is not None:
             opening_messages.append(
                 await _record_input(

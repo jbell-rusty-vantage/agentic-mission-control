@@ -6,7 +6,7 @@ from uuid import UUID
 
 from mission_control.adapters.postgres.scope import LoginPool, Scope
 from mission_control.adapters.postgres.wrappers import functions
-from mission_control.application.people.page_acts import RightRequest
+from mission_control.application.people.page_acts import LaunchDelegationRequest, RightRequest
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.surface.edge_types import CallContext, TenantId
 
@@ -38,6 +38,26 @@ class PostgresPeople:
             dict(fields),
         )
         return cast(dict[str, JsonValue], result or {"state": "unavailable"})
+
+    async def delegation(self, call: CallContext, data: LaunchDelegationRequest) -> dict[str, Any]:
+        authority = call.authority_reader
+        if not authority.act or not authority.passkey:
+            return {"state": "unavailable"}
+        result = await functions.set_launch_delegation(
+            self.pool,
+            Scope(call.tenant, call.application),
+            call.subject,
+            UUID(authority.act),
+            UUID(authority.passkey),
+            call.operation_name(),
+            {
+                "agent": str(data.agent),
+                "agent_name": data.agent_name,
+                "action": data.action,
+                "expected_version": data.expected_version,
+            },
+        )
+        return result or {"state": "unavailable"}
 
     async def right(self, call: CallContext, data: RightRequest) -> dict[str, Any]:
         result = await functions.change_workflow_right(

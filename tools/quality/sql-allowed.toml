@@ -187,3 +187,8 @@ specification = "22-people-and-grants section 18"
 path = "tests/acceptance/operation_walks.py"
 reason = "The operation walk reads, as mc_owner and read-only, the audit row of catalog_admit, which it makes as the owner, to hold SD-136 (subject, actor chain, authority) for the admit"
 specification = "08-agent-configuration section 18.3 (SD-136; plan unit U21)"
+
+[[allowed]]
+path = "tests/acceptance/test_04_launch_delegation.py"
+reason = "The delegation walks set and read launch delegation, subscription and audit rows in the fixture tenant."
+specification = "04-launch section 18"

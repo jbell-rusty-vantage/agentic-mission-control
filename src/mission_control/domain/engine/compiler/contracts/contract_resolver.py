@@ -57,6 +57,7 @@ from mission_control.domain.engine.compiler.manifest_types import (
     drop_version,
     read_key,
 )
+from mission_control.domain.engine.compiler.media_blocks import MAX_MEDIA_BYTES, block_type
 from mission_control.domain.engine.compiler.refusal_texts import (
     LOOSENED_WHY,
     UNSTABLE_TEXT,
@@ -130,7 +131,11 @@ class PlacementStates:
 
 
 def _judge_placements(
-    promise: ResolvedOutputContract, consumer: EdgeConsumer, cells: ProviderCells
+    promise: ResolvedOutputContract,
+    consumer: EdgeConsumer,
+    cells: ProviderCells,
+    need: Need,
+    placement: Placement | None,
 ) -> PlacementStates:
     assert promise.max_bytes is not None and consumer.inline_limit_bytes is not None
     ceiling = read_cell(cells, "inline_ceiling").limit
@@ -139,7 +144,15 @@ def _judge_placements(
         if ceiling is None
         else min(consumer.inline_limit_bytes, ceiling)
     )
-    binary = promise.form == "file" and not (promise.media_type or "").startswith("text/")
+    members = (
+        [source.promise for source in need.sources if source.promise]
+        if need.binding_form == "collect" and promise.form == "collection"
+        else [promise]
+    )
+    binary = any(
+        member.form == "file" and not (member.media_type or "").startswith("text/")
+        for member in members
+    )
     file_cell = "receive_files"
     file_state = classify_cell(cells, "receive_files")
     if binary:
@@ -149,14 +162,35 @@ def _judge_placements(
     fits = (
         promise.form in ("text", "structured") or (promise.standard and promise.name == "answers")
     ) and promise.max_bytes <= inline_limit
+    # File content enters the prompt only by an explicit request. Existing defaults stay put.
+    agent = consumer.kind == "agent" and drop_version(cells.provider) == "provider:deep_agents"
+    if (
+        agent
+        and placement in {"inline", "both"}
+        and (promise.form == "file" or need.binding_form == "collect")
+    ):
+        if binary:
+            inline_limit = min(inline_limit, MAX_MEDIA_BYTES)
+        fits = promise.max_bytes <= inline_limit and all(
+            member.form in {"text", "structured"}
+            or (
+                member.form == "file"
+                and block_type((member.media_type or "").lower(), consumer.model) is not None
+            )
+            for member in members
+        )
     state: dict[str, CellState] = {
         "inline": "usable" if fits else "does_not_fit",
         "file": file_state,
+        "both": file_state if agent and fits else "does_not_fit",
         "reference": classify_cell(cells, "open_reference"),
     }
     workable = tuple(p for p in PLACEMENTS if state[p] == "usable")
     return PlacementStates(
-        state, {"file": file_cell, "reference": "open_reference"}, workable, inline_limit
+        state,
+        {"file": file_cell, "both": file_cell, "reference": "open_reference"},
+        workable,
+        inline_limit,
     )
 
 
@@ -400,6 +434,8 @@ class ContractResolver:
             set_by: dict[str, Layer] = {"checks": "built_in", "facts": "built_in"}
             form = given.form or "text"
             set_by["form"] = "workflow" if given.form else "built_in"
+            if given.media_type:
+                set_by["media_type"] = "workflow"
             required = True if given.required is None else given.required
             set_by["required"] = "workflow" if given.required is not None else "built_in"
             max_bytes = given.max_bytes
@@ -433,7 +469,7 @@ class ContractResolver:
                 profile=None,
                 form=form,
                 schema=schema,
-                media_type=None,
+                media_type=given.media_type,
                 required=required,
                 max_bytes=max_bytes,
                 checks=(),
@@ -516,7 +552,7 @@ class ContractResolver:
     ) -> EdgeResult:
         """A4's placement of one edge on a provider's cells: what each placement's cell allows,
         then the author's placement, or the fixed rule's first workable one, or the refusal."""
-        states = _judge_placements(promise, consumer, cells)
+        states = _judge_placements(promise, consumer, cells, need, placement)
         if placement is not None and placement not in states.workable:
             found.append(self._refuse_placement(promise, need, consumer, cells, placement, states))
             return EdgeResult(None, states.workable, tuple(found))
@@ -561,9 +597,16 @@ class ContractResolver:
         stage_key = read_key(need.consumer)
         if state == "does_not_fit":
             what = (
-                f"Stage `{stage_key}` places `{need.binding}` `inline`, and it does not fit: "
+                f"Stage `{stage_key}` places `{need.binding}` `{placement}`, and it does not fit: "
                 f"{self._why_not_inline(promise, states.inline_limit)}."
             )
+            if promise.form == "file" and promise.media_type:
+                what = (
+                    f"Stage `{stage_key}` cannot include `{need.binding}` "
+                    f"(`{promise.media_type}`) in its first message. "
+                    f"The model must support this media type and the file must fit "
+                    f"the {states.inline_limit:,} byte limit."
+                )
             return make_draft("PLACEMENT_NOT_ALLOWED", "does_not_fit", at, what, why, text, edit)
         what = (
             f"Stage `{stage_key}` places `{need.binding}` as a {placement}, and "
@@ -662,7 +705,7 @@ class ContractResolver:
         if placement == "inline":
             return []
         names = [cell_of[placement]]
-        if placement == "file" and cell_of["file"] == "receive_binary":
+        if placement in {"file", "both"} and cell_of["file"] == "receive_binary":
             names = ["receive_files", "receive_binary"]
         for name in names:
             stability = read_cell(cells, name).stability

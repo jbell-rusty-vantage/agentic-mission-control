@@ -35,6 +35,7 @@ from mission_control.application.access.secrets import (
 from mission_control.application.people.page_acts import (
     ActLookup,
     ActRequest,
+    LaunchDelegationRequest,
     PersonReply,
     RightRequest,
 )
@@ -375,6 +376,35 @@ ACCESS_HOST_CEILING_SHOW = OperationSpec(
 
 # ---------------------------------------------------------------- rights
 
+ACCESS_LAUNCH_DELEGATION = OperationSpec(
+    name="access_launch_delegation",
+    title="Enable or revoke uncapped paid starts for one agent",
+    status="new",
+    mode="act",
+    request=LaunchDelegationRequest,
+    reply=PersonReply,
+    callers=PERSON,
+    person_only=True,
+    needs=("fresh_passkey",),
+    signed_on_page=True,
+    surfaces=frozenset({"page"}),
+    summary="Allow unlimited starts on new seals for 24 hours or revoke future starts.",
+    field_notes={
+        "agent": "The exact agent principal.",
+        "agent_name": "The local agent name, checked against the principal.",
+        "action": "Allow uncapped paid runs for 24 hours or revoke future starts.",
+        "expected_version": "Current policy version, zero for the first grant.",
+    },
+    constraints={"expected_version": (Range(0, 2147483646),), "agent_name": (Length(1, 32),)},
+    effect="writes",
+    refuses=("TARGET_UNAVAILABLE", "CONTENT_CONFLICT"),
+    render=make_receipt_renderer("Launch delegation"),
+    resource=("principal", "agent"),
+    stores=("functions.set_launch_delegation",),
+    repeat=Repeat("state", "The same signed act returns its original receipt.", verified=False),
+    features=PEOPLE,
+)
+
 ACCESS_WORKFLOW_RIGHT = OperationSpec(
     name="access_workflow_right",
     title="Give or take a right on a workflow",
@@ -413,7 +443,8 @@ ACCESS_RECORD_GRANT = OperationSpec(
     callers=PERSON,
     person_only=True,
     needs=("self",),
-    surfaces=frozenset({"api", "cli"}),
+    optional_page_signature=True,
+    surfaces=frozenset({"api", "cli", "page"}),
     summary="Grant or revoke a reader's live subtree or finished-run archive.",
     field_notes={
         "run_id": "The run.",
@@ -479,6 +510,7 @@ SPECS = (
     ACCESS_SECRET_ARCHIVE,
     ACCESS_HOST_CEILING_SET,
     ACCESS_HOST_CEILING_SHOW,
+    ACCESS_LAUNCH_DELEGATION,
     ACCESS_WORKFLOW_RIGHT,
     ACCESS_RECORD_GRANT,
     ACCESS_REVOKE_PRINCIPAL,

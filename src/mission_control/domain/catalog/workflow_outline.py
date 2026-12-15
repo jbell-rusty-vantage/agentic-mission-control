@@ -55,6 +55,7 @@ PATTERNS: Mapping[str, tuple[str, ...]] = {
         "optional binding",
         "placement inline",
         "placement file",
+        "placement both",
         "placement reference",
         "map item",
         "loop carry",
@@ -104,9 +105,10 @@ PATTERNS: Mapping[str, tuple[str, ...]] = {
 # How an agent stage receives each input placement, as the Deep Agents provider delivers it
 # (adapters/providers/deep_agents/delivery.py). `orient` lists them beside the patterns.
 PLACEMENTS: Mapping[str, str] = {
-    "inline": "the bytes are written into the session's first message, under 'Input <binding>:'; "
-    "they count against the window",
-    "file": "the default. The bytes are written to /inputs/<binding>/<output> in the sandbox "
+    "inline": "the first message contains the text or model-supported media for this binding. "
+    "It counts against the window",
+    "both": "deliver inline and as a file. An explicit open still requires read_file",
+    "file": "the bytes are written to /inputs/<binding>/<output> in the sandbox "
     "(a collect binding adds the source stage: /inputs/<binding>/<stage>/<output>), and the first "
     "message names the path as 'File <binding>: <path>'",
     "reference": "nothing enters the window or the sandbox; the first message names a handle as "

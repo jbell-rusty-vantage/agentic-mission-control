@@ -62,6 +62,7 @@ SNAPSHOT = ROOT / ".generated" / "registry.json"  # the registry this tree serve
 DEFAULT_EVIDENCE = Path(".generated") / "runs"
 RECEIPT = "receipt.json"
 TRANSCRIPT = "transcript.md"
+TRANSCRIPT_JSONL = "transcript.jsonl"
 # Reopening bodies under the current grant is more expensive than polling the overview.
 TRANSCRIPT_INTERVAL = 15.0
 SUFFIXES = {"application/json": ".json", "text/markdown": ".md", "text/plain": ".txt"}
@@ -468,12 +469,47 @@ def output_file(stage: str, name: str, media_type: str | None) -> Path:
     return Path("outputs") / stage / f"{name}{suffix}"
 
 
+def export_workspace_file(
+    client: Client, run_id: str, folder: Path, row: dict[str, Any]
+) -> dict[str, Any]:
+    """Keep agent-supplied paths in the index only. Never recreate them on the host."""
+    facts = row["facts"]
+    address = row["address"]
+    body = row.get("body") or {}
+    data = read_body(client, run_id, address)
+    digest = sha256(data)
+    if any(meta.get("hash") != digest or meta.get("size") != len(data) for meta in (body, facts)):
+        raise Refused(f"{address}: workspace file differs from its record")
+    suffix = SUFFIXES.get(body.get("media_type"), ".bin")
+    path = Path("workspace") / (hashlib.sha256(address.encode()).hexdigest() + suffix)
+    target = folder / path
+    target.parent.mkdir(exist_ok=True)
+    if target.is_symlink() or target.parent.resolve().parent != folder.resolve():
+        raise Refused("workspace export escaped the evidence folder")
+    target.write_bytes(data)
+    return {
+        "address": address,
+        "path": facts["path"],
+        "file": path.as_posix(),
+        "status": facts["status"],
+        "recorded_hash": digest,
+        "recorded_size": len(data),
+    }
+
+
 def evidence(
-    client: Client, run_id: str, folder: Path, objective: str, receipt: Path | None
+    client: Client,
+    run_id: str,
+    folder: Path,
+    objective: str,
+    receipt: Path | None,
+    *,
+    workspace: bool = False,
 ) -> dict[str, Any]:
     run = client.call("run_show", {"run_id": run_id})
     units = list(pages(client.read, run_id, "run_units", "units"))
     outputs = []
+    artifacts = []
     transfers: list[dict[str, Any]] = []
     openings = []
     usage: Counter[str] = Counter()
@@ -486,6 +522,8 @@ def evidence(
         nonlocal entries
         review.observe(row)
         entries += 1
+        if workspace and row["kind"] == "artifact":
+            artifacts.append(export_workspace_file(client, run_id, folder, row))
         if row["kind"] == "input_opened":
             facts = row["facts"]
             openings.append(
@@ -559,6 +597,7 @@ def evidence(
         timeline=timeline,
         units=units,
         on_entry=capture,
+        jsonl=True,
     )
     written = {
         "run_id": run_id,
@@ -574,6 +613,7 @@ def evidence(
             {"address": u["address"], "status": u["status"], "reason": u["reason"]} for u in units
         ],
         "outputs": outputs,
+        "workspace": artifacts,
         "position_at_start": run.get("position"),
         "continuity": review.index(run, units, timeline),
         "transfers": transfers,
@@ -584,6 +624,8 @@ def evidence(
         "entries_read": entries,
         "transcript": TRANSCRIPT,
         "transcript_hash": sha256((folder / TRANSCRIPT).read_bytes()),
+        "transcript_jsonl": TRANSCRIPT_JSONL,
+        "transcript_jsonl_hash": sha256((folder / TRANSCRIPT_JSONL).read_bytes()),
     }
     report = review.render(written)
     (folder / "review.html").write_bytes(report)
@@ -599,11 +641,18 @@ def check_evidence(folder: Path) -> list[str]:
     output and the transcript re-hashed, and no output the receipt does not list."""
     try:
         receipt = json.loads((folder / RECEIPT).read_text(encoding="utf-8"))
-        listed = receipt["outputs"]
+        listed = [*receipt["outputs"], *receipt.get("workspace", [])]
     except (OSError, ValueError, KeyError, TypeError) as error:
         return [f"{RECEIPT} cannot be read as a receipt: {error}"]
     transcript = folder / TRANSCRIPT
     problems = []
+    if "transcript_jsonl_hash" in receipt:
+        records = folder / TRANSCRIPT_JSONL
+        if (
+            not records.is_file()
+            or sha256(records.read_bytes()) != receipt["transcript_jsonl_hash"]
+        ):
+            problems.append(f"{TRANSCRIPT_JSONL} is missing or differs from the receipt")
     if "review_hash" in receipt:
         review = folder / "review.html"
         if not review.is_file() or sha256(review.read_bytes()) != receipt["review_hash"]:
@@ -618,10 +667,11 @@ def check_evidence(folder: Path) -> list[str]:
     files = {output["file"] for output in listed}
     if len(files) != len(listed):
         problems.append("Multiple output entries name the same export file")
-    outputs = folder / "outputs"
-    for path in sorted(outputs.rglob("*") if outputs.is_dir() else []):
-        if path.is_file() and path.relative_to(folder).as_posix() not in files:
-            problems.append(f"{path.relative_to(folder).as_posix()} is not in the receipt")
+    for directory in ("outputs", "workspace"):
+        outputs = folder / directory
+        for path in sorted(outputs.rglob("*") if outputs.is_dir() else []):
+            if path.is_file() and path.relative_to(folder).as_posix() not in files:
+                problems.append(f"{path.relative_to(folder).as_posix()} is not in the receipt")
     for output in listed:
         path = folder / output["file"]
         if not path.is_file():
@@ -699,6 +749,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_evidence.add_argument("run_id", type=UUID, nargs="?")
     p_evidence.add_argument(
+        "--workspace", action="store_true", help="also reopen and verify captured workspace files"
+    )
+    p_evidence.add_argument(
         "--out", type=Path, help=f"default {DEFAULT_EVIDENCE.as_posix()}/RUN_ID"
     )
     p_evidence.add_argument(
@@ -746,12 +799,15 @@ def main(argv: list[str] | None = None) -> int:
             emit(record(client, run_id, args.kind, args.address, args.limit))
             return 0
         folder = args.out or ROOT / DEFAULT_EVIDENCE / run_id
-        written = evidence(client, run_id, folder, args.objective, args.receipt)
+        written = evidence(
+            client, run_id, folder, args.objective, args.receipt, workspace=args.workspace
+        )
         bad = [output["file"] for output in written["outputs"] if not output["matches"]]
         emit(
             {
                 "folder": str(folder),
                 "outputs": len(written["outputs"]),
+                "workspace_files": len(written["workspace"]),
                 "disagree": bad,
                 "transcript": str(folder / TRANSCRIPT),
                 "receipt": str(folder / RECEIPT),

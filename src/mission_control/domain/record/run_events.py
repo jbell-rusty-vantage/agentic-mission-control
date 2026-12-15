@@ -11,6 +11,7 @@ from typing import Literal
 PROTOCOL = "mc.subscription/1"
 PROJECTION = "run/1"
 POLICY = "person-descriptors/1"
+SUBMITTER_POLICY = "submitter-status/1"
 RETENTION = "run-history/1"
 HEADS = ("outline", "activity", "trail", "checklist", "agents", "meters", "grid", "since")
 MAX_BYTES = 1_048_576
@@ -80,6 +81,13 @@ FACTS = (
 KINDS = frozenset(fact.kind for fact in FACTS)
 ENTRY_KINDS = frozenset(fact.kind for fact in FACTS if fact.source == "record_change")
 STATUS_KINDS = KINDS - ENTRY_KINDS
+# A submitting agent may follow transitions and waits without observing command or record traffic.
+SUBMITTER_KINDS = frozenset(
+    kind
+    for kind in STATUS_KINDS
+    if kind.startswith(("launch.", "run.", "stage.", "request.", "review.", "budget.", "takeover."))
+    or kind == "approval.revoked"
+)
 
 # Protocol control messages have no journal position. They cannot enter a reducer as facts.
 CONTROLS = ("snapshot", "changes", "gap", "behind", "resync", "ack")

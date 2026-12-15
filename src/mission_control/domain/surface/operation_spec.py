@@ -148,6 +148,8 @@ class OperationSpec:
     # confirms it on the browser page with a passkey. `signed_operations` (materialize.py)
     # generates the list of these acts from this flag.
     signed_on_page: bool = False
+    # Permit an explicit passkey ceremony without removing existing person API access.
+    optional_page_signature: bool = False
 
     # -- 4. Where it appears -------------------------------------------------------------------
     # api: HTTP (the CLI and SDK ride on it); cli: a `missionctl` command; mcp: an MCP tool;

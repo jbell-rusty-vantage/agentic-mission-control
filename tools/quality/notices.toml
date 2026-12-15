@@ -11,3 +11,8 @@
 rule = "directives.touched"
 why = "startup mode (John, 2026-12-10): edits to paths that unenforced directive rows name are reported, not refused; the count of unenforced rows still only falls"
 since = "2026-12-10"
+
+[[notice]]
+rule = "names.operations"
+why = "John, 2026-12-15: the Frontier mission's schema 2.1.9 to 2.2.1 SQL (deployed on the research installation) spells operation names in launch_delegation, set_launch_delegation, enable_agent_subscription, extend_agent_catalog and decide_launch; reported until MC 2.2.2 reads them from the spec (tracked in a belllabs-design issue)"
+since = "2026-12-15"

@@ -4204,3 +4204,177 @@ class = "member"
 name = "auto"
 why = "2026-12-14, John: environment.sandbox.schema_workspace.mode is auto (slice placed under /inputs/_schema before the first turn) or tool (the agent calls schema_workspace); SANDBOX_INVALID gains unknown_schema_scope"
 added = "2026-12-14"
+
+[[name]]
+class = "member"
+name = "image"
+why = "Stage file inputs use the native image content block on supported models."
+added = "2026-12-14"
+
+[[name]]
+class = "function"
+name = "set_launch_delegation"
+why = "A person may sign a versioned, expiring launch delegation for one agent and revoke it before expiry."
+added = "2026-12-14"
+
+[[name]]
+class = "function"
+name = "launch_delegation"
+why = "A person may sign a versioned, expiring launch delegation for one agent and revoke it before expiry."
+added = "2026-12-14"
+
+[[name]]
+class = "operation"
+name = "access_launch_delegation"
+why = "A person may sign a versioned, expiring launch delegation for one agent and revoke it before expiry."
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "action"
+owner = "access_launch_delegation request"
+why = "A person may sign a versioned, expiring launch delegation for one agent and revoke it before expiry."
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "agent"
+owner = "access_launch_delegation request"
+why = "A person may sign a versioned, expiring launch delegation for one agent and revoke it before expiry."
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "agent_name"
+owner = "access_launch_delegation request"
+why = "A person may sign a versioned, expiring launch delegation for one agent and revoke it before expiry."
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "expected_version"
+owner = "access_launch_delegation request"
+why = "A person may sign a versioned, expiring launch delegation for one agent and revoke it before expiry."
+added = "2026-12-14"
+
+[[name]]
+class = "field"
+name = "receipt"
+owner = "access_launch_delegation reply"
+why = "A person may sign a versioned, expiring launch delegation for one agent and revoke it before expiry."
+added = "2026-12-14"
+
+[[name]]
+class = "table"
+name = "agent_catalog_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "tenant_id"
+owner = "agent_catalog_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "agent"
+owner = "agent_catalog_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "sponsor"
+owner = "agent_catalog_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "revision"
+owner = "agent_catalog_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "old_items"
+owner = "agent_catalog_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "new_items"
+owner = "agent_catalog_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "recorded_at"
+owner = "agent_catalog_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "table"
+name = "agent_subscription_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "tenant_id"
+owner = "agent_subscription_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "agent"
+owner = "agent_subscription_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "sponsor"
+owner = "agent_subscription_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "prior_operations"
+owner = "agent_subscription_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "new_operations"
+owner = "agent_subscription_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "field"
+name = "recorded_at"
+owner = "agent_subscription_revision"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "function"
+name = "enable_agent_subscription"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"
+
+[[name]]
+class = "function"
+name = "extend_agent_catalog"
+why = "Record subscription and catalog changes by the installer for an existing scoped agent."
+added = "2026-12-15"

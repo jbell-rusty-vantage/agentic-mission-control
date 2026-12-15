@@ -361,7 +361,13 @@ class LaunchGate:
                     view.answer,
                 )
             refusal = start_refusal(facts, view.configuration_hash, self.clock.now())
-            if refusal:
+            # The transactional gate alone can lock the sponsor's rule and check the seal.
+            policy_candidate = (
+                refusal == ("APPROVAL_REQUIRED", "pending")
+                and call.actor_chain[-1].kind == "agent"
+                and call.authority_reader.is_scoped
+            )
+            if refusal and not policy_candidate:
                 detail = {
                     **asdict(view),
                     "approved_hash": view.approval_hash,

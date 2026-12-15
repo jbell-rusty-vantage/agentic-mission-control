@@ -1,0 +1,49 @@
+{
+  "case_set": "tests/conformance/deep_agents/receive_binary",
+  "provider": "provider:deep_agents",
+  "pin": "0.7.43",
+  "cell": "receive_binary",
+  "outcome": "passed",
+  "cases": [
+    {
+      "name": "file_state",
+      "input_hash": "sha256:fac6e94869b8882e028791b0fe0a388e06e24d5a97ad90f104921cb6c3467929",
+      "outcome": "passed"
+    },
+    {
+      "name": "file_sandbox",
+      "input_hash": "sha256:a1c0c2cf8679d332d464a8f7870f5cea0afd155191cff2cce839501c90b6d9ef",
+      "outcome": "passed"
+    },
+    {
+      "name": "inline_state",
+      "input_hash": "sha256:97c8d8e09201a0d87785425b73f38d9b1aaa2d5ae06b3a532c6ddcc19cc80423",
+      "outcome": "passed"
+    },
+    {
+      "name": "inline_sandbox",
+      "input_hash": "sha256:a879590eb322b2c462cb10af25267758d3b94e22b7b2bc0a7d3c514cdc230f8f",
+      "outcome": "passed"
+    },
+    {
+      "name": "both_state",
+      "input_hash": "sha256:7cb0b078ff65f9e290de8e3f43aa55783813f78c36b186f077a58a64b4937b33",
+      "outcome": "passed"
+    },
+    {
+      "name": "both_sandbox",
+      "input_hash": "sha256:75fdca136887d86796a14146a143af4321cdeb232ff13043203ec00c16bd975b",
+      "outcome": "passed"
+    },
+    {
+      "name": "changed_file_refused",
+      "input_hash": "sha256:03f33b7b07766517370e8e459178148359b6bd839ac1d9c3ff0cd7170ffddd14",
+      "outcome": "passed"
+    }
+  ],
+  "observations": {
+    "model": "scripted",
+    "sandbox_transport": "local temporary files"
+  },
+  "ran_at": "2026-12-15T02:52:44.141677+00:00"
+}

@@ -31,5 +31,5 @@
   "compaction": true,
   "checklist": false,
   "hook_ran": true,
-  "artifact": false
+  "artifact": true
 }

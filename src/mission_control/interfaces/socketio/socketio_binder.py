@@ -1,6 +1,6 @@
 """The Socket.IO binder, served by the API process (01, 7.4, the binders; R-01-2, R-01-51).
 
-A person can subscribe to the same bounded page producer as the HTTP feed. Each
+A person or scoped submitting agent can follow the same pages as the HTTP reader. Each
 socket has one outstanding page. An acknowledgement binds its cursor and generation.
 The next read rechecks the credential and current subtree grant.
 
@@ -25,7 +25,7 @@ import socketio
 from socketio.exceptions import ConnectionRefusedError as SocketConnectionRefused
 from starlette.types import ASGIApp
 
-from mission_control.application.run.run_surface import RUN_FEED
+from mission_control.application.run.run_surface import RUN_FEED, RUN_SUBSCRIPTION
 from mission_control.domain.record.run_events import PROJECTION, PROTOCOL
 from mission_control.domain.surface.edge_types import DispatchResult, Presented, Refusal
 from mission_control.domain.surface.surface_generator import envelope
@@ -41,10 +41,12 @@ PATH = "socket.io"
 WHAT = "connect"
 _FEED = RUN_FEED.name  # the original, unversioned reader
 MAX_LIVE = 256
-MAX_PER_PERSON = 8
+MAX_PER_PRINCIPAL = 8
 
 
 class SocketIoBinder:
+    """Bind authenticated subscriptions to a single connection and generation."""
+
     def __init__(self, dispatcher: Dispatch, pages_origin: str | None = None) -> None:
         self.pages_origin = pages_origin
         self.dispatcher = dispatcher
@@ -53,9 +55,10 @@ class SocketIoBinder:
         self.server.on("subscribe", self.subscribe, namespace=NAMESPACE)
         self.server.on("disconnect", self.disconnect, namespace=NAMESPACE)
         self.feeds: dict[str, asyncio.Task[None]] = {}
-        self.people: dict[str, str] = {}
+        self.readers: dict[str, str] = {}
 
     async def connect(self, sid: str, environ: dict[str, Any], auth: Any = None) -> None:
+        """Save the verified credential for fresh dispatch on every read."""
         given = auth if isinstance(auth, dict) else {}
         token = given.get("token")
         request_id = given.get("request_id")
@@ -92,26 +95,36 @@ class SocketIoBinder:
         if isinstance(call, Refusal):
             refused = envelope(DispatchResult(request_id_used, None, (call,)))
             raise SocketConnectionRefused(call.code, refused)  # the message, then the envelope
+        caller = call.actor_chain[-1]
         await self.server.save_session(
             sid,
             {
                 "request_id": request_id_used,
                 "credential": presented,
-                "person": call.actor_chain[-1].kind == "person",
-                "principal": str(call.actor_chain[-1].principal),
+                "person": caller.kind == "person",
+                "status_reader": caller.kind == "agent"
+                and call.authority_reader.is_scoped
+                and call.authority_reader.allows(RUN_SUBSCRIPTION.name),
+                "principal": str(caller.principal),
             },
             namespace=NAMESPACE,
         )
 
     async def disconnect(self, sid: str, reason: str | None = None) -> None:
-        self.people.pop(sid, None)
+        """Stop the active generation and free its slot."""
+        self.readers.pop(sid, None)
         task = self.feeds.pop(sid, None)
         if task and task is not asyncio.current_task():
             task.cancel()
 
     async def subscribe(self, sid: str, fields: Any) -> dict[str, str]:
+        """Negotiate delivery. Only the read dispatcher can authorize a run."""
         session = await self.server.get_session(sid, namespace=NAMESPACE)
-        if not session["person"] or not isinstance(fields, dict):
+        if not isinstance(fields, dict):
+            return {"state": "unavailable"}
+        if not session["person"] and not (
+            session["status_reader"] and "protocol" in fields and fields.get("detail") == "status"
+        ):
             return {"state": "unavailable"}
         if "protocol" in fields and (
             fields["protocol"] != PROTOCOL or fields.get("projection", PROJECTION) != PROJECTION
@@ -122,11 +135,11 @@ class SocketIoBinder:
         if "protocol" in fields:
             principal = session["principal"]
             if (
-                len(self.people) >= MAX_LIVE
-                or list(self.people.values()).count(principal) >= MAX_PER_PERSON
+                len(self.readers) >= MAX_LIVE
+                or list(self.readers.values()).count(principal) >= MAX_PER_PRINCIPAL
             ):
                 return {"state": "busy"}
-            self.people[sid] = principal
+            self.readers[sid] = principal
             window = DeliveryWindow(uuid4().hex, generation)
             stream = RunSubscription(
                 self.server, self.dispatcher, sid, session["credential"], window
@@ -149,7 +162,7 @@ class SocketIoBinder:
 
         Args:
             sid: The connection holding the active generation.
-            stream: The person's bounded delivery window.
+            stream: The reader's bounded delivery window.
             fields: The negotiated target and selection.
         """
         try:
@@ -157,11 +170,12 @@ class SocketIoBinder:
         finally:
             if self.feeds.get(sid) is asyncio.current_task():
                 self.feeds.pop(sid, None)
-                self.people.pop(sid, None)
+                self.readers.pop(sid, None)
 
     async def deliver(
         self, sid: str, credential: Presented, fields: dict[str, Any], generation: str
     ) -> None:
+        """Serve the original person-only feed with its two-field callback."""
         try:
             while True:
                 result = await self.dispatcher.dispatch(

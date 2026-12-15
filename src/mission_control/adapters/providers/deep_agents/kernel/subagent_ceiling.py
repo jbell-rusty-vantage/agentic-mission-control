@@ -7,6 +7,7 @@ from langchain.agents.middleware import AgentMiddleware
 from langchain_core.messages import ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
 
+from mission_control.adapters.providers.deep_agents.child_graph import child_opening
 from mission_control.adapters.providers.deep_agents.kernel.hook_types import ToolHandler, ToolResult
 from mission_control.adapters.providers.deep_agents.run_context import CURRENT_RUN
 from mission_control.domain.engine.canonical_json import hash_canonical
@@ -47,6 +48,7 @@ class SubagentCeilingMiddleware(AgentMiddleware):
         name = reservation["name"]
         cfg, graph = children[profile]
         ctx = broker.scope(name, cfg)
+        ctx.record.patterns = parent.ctx.record.patterns
         spec = replace(
             parent.spec,
             unit=replace(parent.spec.unit, address=reservation["address"]),
@@ -67,7 +69,12 @@ class SubagentCeilingMiddleware(AgentMiddleware):
             )
         )
         try:
-            result = await handler(request)
+            description = await child_opening(
+                ctx, cfg, name, f"mc:child:{name}:1", args.get("description", "")
+            )
+            call = request.tool_call.copy()
+            call["args"] = {**args, "description": description}
+            result = await handler(request.override(tool_call=call))
             if isinstance(result, ToolMessage):
                 msg = result
             elif isinstance(result.update, dict):

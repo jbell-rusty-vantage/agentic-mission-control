@@ -126,6 +126,20 @@ transcript, every output reopened and re-hashed, and a receipt into one folder (
 around the exporter `tools/record/paid_transcript.py`). Choose a destination in the issue ledger.
 The optional priced receipt supplies the reconciled cost.
 
+`transcript.md` and `transcript.jsonl` use the same paged public reads. Each JSON line
+identifies one entry by run, position and address, including checkpoint positions without
+private handles. Look for the parent's `subagent_call` or `subagent_spawn` and `subagent_wait`
+tool calls, then follow `/sub:<name>` for the assignment, replies, tool activity and
+`skill_loaded` receipts. Shell entries pair commands with captured output. Workspace file
+entries identify the path, size, hash and authorized entry address without copying file bodies.
+Inspect missing bodies, redaction, and session gaps independently of the export hashes.
+
+The [reader profile example](../tests/conformance/providers/fixtures/terra-reader@1.yaml)
+names a model, a skill and an MCP server by exact ref. The stage must already grant those
+capabilities. Named children see skill names, descriptions and paths from their own sealed
+subset. Loading instructions requires a file read. This scopes discovery only. A shared
+sandbox still shares files and shell access. The example does not install a profile.
+
 ```text
 ./dev evidence RUN_ID --profile PROFILE --objective "What this fixture proves" --out DIR --receipt RECEIPT.json
 ```

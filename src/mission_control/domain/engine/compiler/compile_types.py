@@ -204,6 +204,7 @@ class EdgeConsumer:
     provider_where: JsonPointer
     # The stage's own pointer, which the `fit` remedy names; no address gives it (reading 28).
     stage_where: JsonPointer
+    model: Mapping[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

@@ -14,5 +14,5 @@ sees. The registry's snapshot (`.generated/registry.json`) is the published cont
 | [Launch: seal, approve and start a run](launch.md) | What will this run do and cost, and may it start? | 6 |
 | [Run: inspect a run (reads only)](run.md) | What is this run doing, and what has it produced? | 11 |
 | [Control: steer a running run](control.md) | How do I steer, stop, fork or review a run, or take over a paused workspace? | 20 |
-| [Access: people, grants and credentials](access.md) | Who may do what, with which secrets and hosts? | 10 |
+| [Access: people, grants and credentials](access.md) | Who may do what, with which secrets and hosts? | 11 |
 | [System: installation status](system.md) | Is this installation up, and which release and contract does it serve? | 1 |

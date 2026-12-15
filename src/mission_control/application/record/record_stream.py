@@ -19,6 +19,8 @@ from mission_control.domain.record.run_events import (
     PROTOCOL,
     RETENTION,
     STATUS_KINDS,
+    SUBMITTER_KINDS,
+    SUBMITTER_POLICY,
 )
 from mission_control.domain.surface.edge_types import CallContext
 
@@ -33,7 +35,7 @@ class FeedRequest:
 
 @dataclass(frozen=True)
 class SubscriptionRequest:
-    """Ask for one cut or bounded changes in the person's run projection."""
+    """Ask for one cut or bounded changes in the reader's run projection."""
 
     run_id: UUID
     protocol: str
@@ -100,6 +102,11 @@ def selection(call: CallContext, request: SubscriptionRequest) -> dict[str, Json
     if request.start == "current" and request.through is not None:
         return None
     kinds = KINDS if request.detail == "activity" else STATUS_KINDS
+    submitting = call.actor_chain[-1].kind == "agent"
+    if submitting:
+        if not call.authority_reader.is_scoped or request.detail != "status":
+            return None
+        kinds = SUBMITTER_KINDS
     if not kinds.issuperset(request.kinds) or not set(HEADS).issuperset(request.heads):
         return None
     # Replaying opens alone cannot reconstruct the currently open set at the snapshot.
@@ -113,7 +120,7 @@ def selection(call: CallContext, request: SubscriptionRequest) -> dict[str, Json
         "actors": [str(actor.principal) for actor in call.actor_chain],
         "protocol": PROTOCOL,
         "projection": PROJECTION,
-        "policy": POLICY,
+        "policy": SUBMITTER_POLICY if submitting else POLICY,
         "retention": RETENTION,
         "depth": request.depth,
         "detail": request.detail,
@@ -123,13 +130,14 @@ def selection(call: CallContext, request: SubscriptionRequest) -> dict[str, Json
 
 
 def describe_page(
-    page: Mapping[str, JsonValue], request: SubscriptionRequest
+    page: Mapping[str, JsonValue], request: SubscriptionRequest, *, submitter: bool = False
 ) -> dict[str, JsonValue]:
     """Attach a digest to each fact, independent of batching, generation or visible offsets.
 
     Args:
         page: Database projection for the authorized audience.
         request: Current display binding.
+        submitter: Enforce the narrower agent projection at the response boundary.
     """
     result: dict[str, JsonValue] = {"protocol": PROTOCOL, "projection": PROJECTION, **page}
     if page["state"] not in ("snapshot", "changes"):
@@ -138,10 +146,23 @@ def describe_page(
     result["heads"] = list[JsonValue](sorted(request.heads or HEADS))
     result["detail"] = request.detail
     items: list[JsonValue] = []
+    allowed = KINDS if request.detail == "activity" else STATUS_KINDS
+    if submitter:
+        allowed = SUBMITTER_KINDS
+    if request.kinds:
+        allowed = allowed.intersection(request.kinds)
     for row in cast(list[dict[str, JsonValue]], page["items"]):
-        if row["kind"] not in KINDS:
+        if row["kind"] not in allowed:
+            return {"state": "gap", "protocol": PROTOCOL, "projection": PROJECTION}
+        payload = row["payload"]
+        if submitter and (
+            not isinstance(payload, dict)
+            or payload.keys() != {"address", "attempt"}
+            or not isinstance(payload["address"], str)
+            or type(payload["attempt"]) is not int
+        ):
             return {"state": "gap", "protocol": PROTOCOL, "projection": PROJECTION}
         stable = {key: row[key] for key in ("id", "kind", "at", "payload")}
-        items.append({**row, "digest": hash_canonical(stable)})
+        items.append({**stable, "seq": row["seq"], "digest": hash_canonical(stable)})
     result["items"] = items
     return result

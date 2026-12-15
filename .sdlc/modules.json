@@ -364,6 +364,7 @@
     "paths": [
       "src/mission_control/domain/engine/compiler/compiler.py",
       "src/mission_control/domain/engine/compiler/input_budget.py",
+      "src/mission_control/domain/engine/compiler/media_blocks.py",
       "src/mission_control/domain/engine/compiler/accepted_names.py",
       "src/mission_control/domain/engine/compiler/base_schema.py",
       "src/mission_control/domain/engine/compiler/compile_state.py",
@@ -839,6 +840,7 @@
     "layer": "application",
     "paths": [
       "src/mission_control/application/engine/session_activities.py",
+      "src/mission_control/application/engine/workspace_artifacts.py",
       "src/mission_control/application/engine/session_collaborators.py",
         "src/mission_control/application/engine/session_window.py", "src/mission_control/application/engine/child_broker.py",
       "src/mission_control/application/engine/cited_handoff.py",
@@ -897,7 +899,7 @@
     "specification": "06-provider-port-and-deep-agents-adapter",
     "layer": "adapters",
     "paths": ["src/mission_control/adapters/providers/deep_agents/"],
-    "purpose": "The Deep Agents adapter: the twelve methods of the provider port over the pinned packages; it materializes the graph, drives its stream, maps its parts into the record, keeps its checkpoints, classifies a resume, and holds the kernel middleware and the scripted model",
+    "purpose": "The Deep Agents adapter builds the graph from pinned packages, prepares the workspace layout, delivers files and inline media, drives the stream, records events and checkpoints, and classifies a resume. It holds the kernel middleware and scripted model.",
     "tests": [
       "tests/conformance/deep_agents/",
       "tests/conformance/providers/",
@@ -1039,8 +1041,8 @@
     "name": "Sandbox rules",
     "specification": "10-sandbox-and-environment",
     "layer": "domain",
-    "paths": ["src/mission_control/domain/sandbox/sandbox_rules.py", "src/mission_control/domain/sandbox/sandbox_fragments.py", "src/mission_control/domain/sandbox/sandbox_checks.py", "src/mission_control/domain/sandbox/sandbox_configuration.py", "src/mission_control/domain/sandbox/schema_workspace.py", "src/mission_control/domain/sandbox/sandbox_provider_table.py", "src/mission_control/domain/sandbox/table_data/", "src/mission_control/domain/agents/secret_names.py"],
-    "purpose": "The sandbox's constants, sizes, recipes and ids; the key `environment.sandbox` with its seven settings, among them a stage's schema workspace (a scoped slice of a database contract's schema workspace, placed before the first turn or by the tool `schema_workspace`); the compile check `sandbox_rules` and its codes; the sandbox sealed in each agent stage's effective configuration, with FV-D263's installation default recipe; and the sandbox provider table, whose cells are qualified only by conformance evidence against the real provider.",
+    "paths": ["src/mission_control/domain/sandbox/sandbox_rules.py", "src/mission_control/domain/sandbox/sandbox_fragments.py", "src/mission_control/domain/sandbox/sandbox_checks.py", "src/mission_control/domain/sandbox/sandbox_configuration.py", "src/mission_control/domain/sandbox/schema_workspace.py", "src/mission_control/domain/sandbox/research_workspace.py", "src/mission_control/domain/sandbox/sandbox_provider_table.py", "src/mission_control/domain/sandbox/table_data/", "src/mission_control/domain/agents/secret_names.py"],
+    "purpose": "The sandbox rules check and seal each stage's environment, size, recipe, research workspace and scoped schema workspace. The installation supplies a default recipe. The sandbox provider table requires conformance evidence against the real provider.",
     "tests": ["tests/tables/compiler/", "tests/tables/agent_configuration/", "tests/tables/sandbox/", "tests/conformance/sandbox/"],
     "verify": ["./dev check", "uv run python tests/conformance/sandbox/docker_cells.py"]
   },

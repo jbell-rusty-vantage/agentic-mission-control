@@ -695,6 +695,19 @@ async def effect_intent(
     )
 
 
+async def enable_agent_subscription(
+    pool: LoginPool,
+    p_tenant: UUID | None,
+    p_sponsor: UUID | None,
+    p_agent: UUID | None,
+    p_before: list[str] | None,
+) -> Any:
+    """functions/enable_agent_subscription.sql, installation-scoped."""
+    return await call_installation_function(
+        pool, "enable_agent_subscription", (p_tenant, p_sponsor, p_agent, p_before)
+    )
+
+
 async def enrol_person_passkey(
     pool: LoginPool,
     scope: Scope,
@@ -710,6 +723,20 @@ async def enrol_person_passkey(
         scope,
         "enrol_person_passkey",
         (p_person, p_token_hash, p_credential, p_public_key, p_counter),
+    )
+
+
+async def extend_agent_catalog(
+    pool: LoginPool,
+    p_tenant: UUID | None,
+    p_sponsor: UUID | None,
+    p_agent: UUID | None,
+    p_before: list[str] | None,
+    p_after: list[str] | None,
+) -> Any:
+    """functions/extend_agent_catalog.sql, installation-scoped."""
+    return await call_installation_function(
+        pool, "extend_agent_catalog", (p_tenant, p_sponsor, p_agent, p_before, p_after)
     )
 
 
@@ -1996,6 +2023,21 @@ async def set_host_ceiling(
             p_authority,
             p_request_id,
         ),
+    )
+
+
+async def set_launch_delegation(
+    pool: LoginPool,
+    scope: Scope,
+    p_person: UUID | None,
+    p_act: UUID | None,
+    p_key: UUID | None,
+    p_operation: str | None,
+    p_fields: JsonValue | None,
+) -> Any:
+    """functions/set_launch_delegation.sql."""
+    return await call_function(
+        pool, scope, "set_launch_delegation", (p_person, p_act, p_key, p_operation, p_fields)
     )
 
 

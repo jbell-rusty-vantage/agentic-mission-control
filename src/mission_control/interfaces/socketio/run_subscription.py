@@ -80,7 +80,7 @@ class DeliveryWindow:
 
 
 class RunSubscription:
-    """Serve one person, socket and generation with no prefetch or background writer."""
+    """Serve one reader, socket and generation with no prefetch or background writer."""
 
     def __init__(
         self,

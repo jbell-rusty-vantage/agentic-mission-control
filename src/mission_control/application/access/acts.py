@@ -5,6 +5,7 @@ from mission_control.application.people.page_acts import (
     ActLookup,
     ActRequest,
     ActRows,
+    LaunchDelegationRequest,
     PersonReply,
     RightRequest,
 )
@@ -42,8 +43,15 @@ class PersonActs:
         return refusal_for(receipt, self.refusals) or PersonReply(receipt)
 
     async def show(self, call: CallContext, data: ActLookup) -> PersonReply | Refusal:
-        """Read a person’s pending act and its recorded result."""
+        """Read a personÃ¢â‚¬â„¢s pending act and its recorded result."""
         receipt = await self.rows.act(call, "show", data.id, "", {})
+        return refusal_for(receipt, self.refusals) or PersonReply(receipt)
+
+    async def change_launch_delegation(
+        self, call: CallContext, data: LaunchDelegationRequest
+    ) -> PersonReply | Refusal:
+        """Apply the exact delegation the sponsor just signed."""
+        receipt = await self.rows.delegation(call, data)
         return refusal_for(receipt, self.refusals) or PersonReply(receipt)
 
     async def change_workflow_right(

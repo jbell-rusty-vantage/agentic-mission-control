@@ -1432,7 +1432,7 @@ _PROVIDER_PAGING = Paging(
     "page", "request `limit` (1-100) and `after`; reply `page`, the standard", standard=True
 )
 # The shipped table's version: the examples show the table this release reads.
-_TABLE_VERSION = "sha256:081385743faa757bc2a86e3629ebc2f647b9d52efd52736b48d06958a6c93159"
+_TABLE_VERSION = "sha256:1e4caad10a79cbd5f2bd07370cf37a63997e3b5008205c5ba1698d3aa6aa1ac5"
 
 CATALOG_PROVIDERS = OperationSpec(
     name="catalog_providers",

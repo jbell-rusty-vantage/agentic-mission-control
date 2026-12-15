@@ -79,6 +79,15 @@ relay = _kind(
 
 _BUILT = (
     _kind(
+        "artifact",
+        "artifacts",
+        "engine",
+        ("path_hash",),
+        _facts("open", path="string", size="integer", hash="hash", status="string"),
+        body_open="stored",
+        owner="13",
+    ),
+    _kind(
         "addition",
         "people",
         "engine",
@@ -380,7 +389,6 @@ _UNBUILT: tuple[tuple[Family, str, str], ...] = (
     ("tools", "23", "knowledge_read knowledge_write"),
     ("people", "14", "request approval"),
     ("context", "11", "checklist"),
-    ("artifacts", "13", "artifact"),
 )
 ENTRY_KINDS: Mapping[str, KindSpec] = MappingProxyType(
     {

@@ -1,0 +1,8 @@
+# Example only. The stage must grant both exact refs and pin this model.
+ref: agent_profile:terra-reader@1
+body:
+  settings:
+    model: model:gpt-6-1-terra@1
+    capabilities:
+      - skill:knowledge-research@1.2.0
+      - mcp_server:firecrawl@2

@@ -70,16 +70,25 @@ class Operations:
 def signed_operations(domains: Sequence[Domain]) -> frozenset[str]:
     """Return the published names of the acts an agent may stage for a person to sign.
 
-    The list is each spec's `signed_on_page` flag, read here, so that it is never kept by hand.
+    Include mandatory and optional ceremonies declared by the operation owner.
 
     Args:
         domains: The groups of specs to read.
 
     Returns:
-        The name of every spec marked `signed_on_page`.
+        Names of the operations that accept a page signature.
     """
     return frozenset(
-        spec.name for domain in domains for spec in domain.specs if spec.signed_on_page
+        spec.name
+        for domain in domains
+        for spec in domain.specs
+        if spec.signed_on_page
+        or (
+            spec.optional_page_signature
+            and spec.person_only
+            and spec.mode == "act"
+            and "page" in spec.surfaces
+        )
     )
 
 

@@ -21,6 +21,14 @@ class ActLookup:
 
 
 @dataclass(frozen=True)
+class LaunchDelegationRequest:
+    agent: UUID
+    agent_name: str
+    action: Literal["allow_new_uncapped_paid_runs_for_24_hours", "revoke"]
+    expected_version: int
+
+
+@dataclass(frozen=True)
 class RightRequest:
     workflow_id: UUID
     person: UUID
@@ -41,5 +49,8 @@ class ActRows(Protocol):
         act_id: UUID | None,
         name: str,
         fields: Mapping[str, JsonValue],
+    ) -> Mapping[str, JsonValue]: ...
+    async def delegation(
+        self, call: CallContext, data: LaunchDelegationRequest
     ) -> Mapping[str, JsonValue]: ...
     async def right(self, call: CallContext, request: RightRequest) -> Mapping[str, JsonValue]: ...

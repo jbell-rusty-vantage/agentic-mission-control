@@ -11,7 +11,7 @@ Use the supplied Mission Control connection: MCP tools, the `missionctl` termina
 - The API takes a JSON body with the same fields as the MCP tool, the manifest as the text field `manifest` and an optional `request_id` (or the `MC-Request-Id` header). Reads go to `/v1/reads/{name}`, acts to `/v1/acts/{name}`; each operation's reference file gives its `mode` (`workflow_compose`, `workflow_fit`, `launch_submit` and `launch_start` are acts).
 - In Git Bash, put `MSYS_NO_PATHCONV=1` on the command line that runs `missionctl` (not in a child's environment) so a pointer such as `/workflow/stages/answer` is not rewritten as a Windows path.
 
-The route is **orient → find → describe → compose → submit → a person approves → start → watch**. You compose and validate as often as you need; nothing runs until a person approves. An agent can never approve.
+The route is **orient → find → describe → compose → submit → check launch authority → start → watch**. Agents cannot approve. The service requires a personal approval or a matching signed launch policy.
 
 ## Orient
 
@@ -21,7 +21,7 @@ Orientation returns these fields.
 - `counts`: each searchable kind with what a row is, its filters, an example call and how to open it;
 - the facet values: `collections`, `providers`, `servers`;
 - `patterns`: the stage-graph words a workflow or stage row carries, by group (stage kinds, activation and routing, bindings and placement, fan-out and composition, iteration and review, contracts, agents);
-- `placements`: how a stage receives an input for each placement (`inline`, `file`, `reference`, plus `select` and `absent`);
+- `placements` covers `inline`, `file`, `both`, `reference`, plus `select` and `absent`.
 - `forms`: what `submit_output` takes for each output form (`text`, `structured`, `collection`, `file`, `code_change`, `receipt`).
 
 ## Find and describe
@@ -47,7 +47,13 @@ Call `workflow_compose` with the manifest as YAML text. It runs `workflow_valida
 
 Every finding carries its manifest `line` and `column`. An unknown key names the nearest key. A missing or wrong value lists the allowed values. A refused setting names the layer that set it. Fix exactly what the finding points at, keep the brief and its controls, and compose again until the outcome is `passed`. Keep `check.workflow_id` and the hash of `check.lock`. `FORECAST_UNAVAILABLE` is a warning, not a refusal.
 
-A stage reads a workflow input with `from: inputs.<name>`. A stage without an agent profile names its own `environment.model` and `environment.capabilities` (see the manifest schema's `stage`), beside its `harness_profile`. Every workflow names a transfer profile (`transfer: {profile: transfer_profile:standard@1}`). When a downstream stage reads an upstream output, bind it with `from: <stage>.<output>` and choose a placement from `catalog_orient`'s `placements`: `inline` puts small text into the first message, `file` (the default) writes it to `/inputs/<binding>/<output>`, and `reference` keeps it out of the window behind `open_reference`. Declare each output's `form` (and `schema` where structured) so the agent knows what `submit_output` must receive.
+A stage reads a workflow input with `from: inputs.<name>` or an upstream output with `from: <stage>.<output>`. A stage without an agent profile names its own `environment.model` and `environment.capabilities` alongside its `harness_profile`. Every workflow names a transfer profile (`transfer: {profile: transfer_profile:standard@1}`). Declare each output's `form` and a `schema` for structured outputs.
+
+Choose `placement` per receiving agent. Use `inline` for text or supported media in the first message, `file` to install the bytes at `/inputs/<binding>/<output>`, or `both` to do both. Use `reference` to grant a handle for `open_reference`. Declaring a workflow input with `form: file`, `media_type: image/png` and a byte bound lets `launch_submit` accept `{"base64":"..."}` as that input's value. Check the model's native image capability and the transfer profile's inline limit. For native DOCX delivery use an OpenAI model with `api: responses`. Never send a host path as a file value.
+
+For a custom runtime, set the stage's `environment.sandbox.recipe.image` to a digest-pinned image and `recipe.setup` to ordered shell commands. Review every command with the person. Docker setup runs as root with build-time network access even when the stage runs locked. Keep secrets out. Include install and version checks. List the runtime executables under `required_tools` so a missing tool stops the first turn.
+
+For a Docker research stage, set `environment.sandbox.workspace_layout` with `instructions`, optional extra `directories`, `save_firecrawl` and `capture`. Tell readers to follow `/workspace/START_HERE.md`, use separate names in the shared sandbox and return paths, sizes and hashes. The parent verifies each handoff and submits the declared output. Saving Firecrawl text requires a separately granted MCP server. Capture defaults on for a declared layout and exposes approved folders to authorized record readers. Discuss sensitive material before enabling it. Choose a roster profile with the intended subset of the parent's skills and tools. A model pin alone supplies neither.
 
 Call `workflow_fit` with the manifest, a stage pointer such as `/workflow/stages/research` and the stamp when a provider's support for a stage is in doubt. If the stamp moved, call `catalog_orient` again and find the exact refs you chose again.
 
@@ -55,7 +61,9 @@ Call `workflow_fit` with the manifest, a stage pointer such as `/workflow/stages
 
 Call `launch_submit` with the passing manifest, the `workflow_id`, the lock hash and the inputs as one JSON object of input name to value (`--inputs '{"question": "..."}'`). Keep the returned run, approval and configuration identities. Read `launch_plan`: model, tools, outbound hosts, hooks, what each stage receives and how it is placed, and the money ceiling. An unexpected destination or broader authority needs a corrected submission or the operator's decision.
 
-Hand the person the approval id, the run id and a short account of what the plan will execute. Wait until they approve. Then call `launch_start`, within the operator's authorization. After an ambiguous transport result, read the run and retry the same action with the same request id; a refusal marked `retry_safe: false` is not retried. A run with a money ceiling (`environment.budget`) starts only under its approver's money policy: `SPONSOR_POLICY_REQUIRED` means the person sets or raises it with `control_budget`, then you start again.
+If an operator has authorized the mission and signed a 24-hour delegation for your exact agent and sponsor, use the ordinary `launch_start` after inspecting the new seal. This requires the same agent to submit and start a new top-level run after signing, with no money ceiling and no publication targets. The server checks the current rule, the actor at seal and the pending offer atomically. Keep the decision ID and verify the returned decision kind. One signature permits any number of qualifying starts until revocation or expiry. It grants no record access, release of review gates, credential renewal or publication authority. Keep independent operator checkpoints. If a start is refused, inspect the refusal and request a human decision when needed. Never retry with a different identity.
+
+For the individual approval route, hand the person the approval id, the run id and a short account of what the plan will execute. Wait until they approve. Then call `launch_start`, within the operator's authorization. After an ambiguous transport result, read the run and retry the same action with the same request id; a refusal marked `retry_safe: false` is not retried. A run with a money ceiling (`environment.budget`) starts only under its approver's money policy: `SPONSOR_POLICY_REQUIRED` means the person sets or raises it with `control_budget`, then you start again.
 
 ## Watch and verify
 

@@ -695,7 +695,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 On the command line, a reader sees:
 
 ```text
-1 provider(s) in table sha256:081385743faa…
+1 provider(s) in table sha256:1e4caad10a79…
   provider:deep_agents       pin 0.7.43     runnable     106 capabilities (absent 21, emulated 50, native 35)
 next:
   missionctl catalog provider show --provider provider:deep_agents
@@ -705,7 +705,7 @@ request id: <request id>
 Over MCP, a reader sees:
 
 ```text
-1 provider(s) in table sha256:081385743faa…
+1 provider(s) in table sha256:1e4caad10a79…
   provider:deep_agents       pin 0.7.43     runnable     106 capabilities (absent 21, emulated 50, native 35)
 next:
   catalog_provider_show provider=provider:deep_agents

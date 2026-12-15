@@ -8,6 +8,11 @@ from uuid import UUID
 
 from jsonpointer import JsonPointerException, resolve_pointer
 
+from mission_control.adapters.providers.deep_agents.input_media import (
+    Content,
+    media_block,
+    validate_inline,
+)
 from mission_control.adapters.providers.deep_agents.input_sections import (
     describe_sections,
     section_guide,
@@ -28,6 +33,7 @@ from mission_control.domain.engine.canonical_json import (
     hash_canonical,
     write_canonical,
 )
+from mission_control.domain.engine.compiler.media_blocks import MAX_MEDIA_BYTES
 from mission_control.domain.engine.sealed_plan import SealedPlan
 from mission_control.domain.surface.edge_types import TenantId
 
@@ -62,7 +68,10 @@ def workspace_path(path: str) -> bool:
         and parts[0] == "/"
         and str(PurePosixPath(path)) == path
         and "\\" not in path
-        and not any(p.startswith(".") for p in parts[1:])
+        and all(
+            not part.startswith(".") or (index == 2 and parts[1:3] == ("firecrawl", ".artifacts"))
+            for index, part in enumerate(parts)
+        )
         and parts[1] not in {"skills", "inputs", "memories", "AGENTS.md"}
     )
 
@@ -114,12 +123,14 @@ async def deliver(
         if entry.needs and entry.needs.registered_by
     }
     receipts: dict[str, bytes] = {}
+    remaining = MAX_MEDIA_BYTES
     for entry in plan.entries:
         sections = entry.needs.sections if entry.needs else ()
         if sections and (len(entry.sources) != 1 or not plan.verified_delivery):
             raise ProviderRefused("INPUT_SECTION_INVALID", "source")
         for src in entry.sources:
             index = None
+            block = None
             digest, size, media = src.hash, src.size, src.media_type
             placement = "absent" if not digest else src.placement or "file"
             source = str(src.unit) if src.unit else "inputs"
@@ -140,7 +151,13 @@ async def deliver(
                         media = "application/json"
                         size = len(raw)
                         digest = await custody.put(TenantId(spec.unit.tenant), raw, media)
-                if placement == "file":
+                if placement in {"inline", "both"}:
+                    config = getattr(spec.native, "mc_config", None)
+                    model = config.model.body if config else {}
+                    block = validate_inline(raw, media, model, remaining)
+                    if block != "text":
+                        remaining -= len(raw)
+                if placement in {"file", "both"}:
                     directory = f"/{source.rsplit('/', 1)[-1]}" if entry.form == "collect" else ""
                     path = f"/inputs/{entry.binding}{directory}/{src.output}"
                 elif placement == "reference":
@@ -150,7 +167,7 @@ async def deliver(
                 elif placement not in {"absent", "inline"}:
                     raise ValueError("unknown input placement")
             if sections:
-                if placement not in {"file", "reference"} or not digest:
+                if placement not in {"file", "both", "reference"} or not digest:
                     raise ProviderRefused("INPUT_SECTION_INVALID", "source")
                 index = describe_sections(raw, sections)
             items.append(
@@ -166,6 +183,7 @@ async def deliver(
                     "source_hash": src.hash if entry.select is not None else None,
                     "source_size": src.size if entry.select is not None else None,
                     "placement": placement,
+                    **({"block": block} if block and block != "text" else {}),
                     "path": path,
                     **({"needs": encode_value(entry.needs)} if entry.needs else {}),
                     **({"contract": encode_value(src.contract)} if src.contract else {}),
@@ -204,7 +222,7 @@ async def deliver(
 
 async def opening(
     custody: BlobBytes, session: SessionRef, document: Hash | None
-) -> tuple[str, dict[str, dict[str, str]]]:
+) -> tuple[Content, dict[str, dict[str, str]]]:
     payload = (
         json.loads(await read_input(custody, session.unit.tenant, document)) if document else {}
     )
@@ -212,6 +230,7 @@ async def opening(
         raise ProviderRefused("CONFIGURATION_CHANGED", "delivery_recipient")
     items = payload.get("items", [])
     lines = []
+    blocks: list[str | dict[str, Any]] = []
     files = (
         await restored_files(custody, session, payload["restore"]) if payload.get("restore") else {}
     )
@@ -244,9 +263,15 @@ async def opening(
                 lines.append(f"Reference {binding}: {item['path']} (open_reference)")
             continue
         data = await read_input(custody, session.unit.tenant, item["hash"])
-        if item["placement"] == "inline":
-            lines.append(f"Input {binding}:\n{data.decode()}")
-        else:
+        if item["placement"] in {"inline", "both"}:
+            if item.get("block"):
+                lines.append(f"Input {binding} ({item['media_type']}):")
+                blocks.append({"type": "text", "text": "\n\n".join(lines)})
+                lines.clear()
+                blocks.append(media_block(item, data))
+            else:
+                lines.append(f"Input {binding}:\n{data.decode()}")
+        if item["placement"] in {"file", "both"}:
             path = item["path"]
             if path in files:
                 raise ProviderRefused("CONFIGURATION_CHANGED", "input_path")
@@ -259,4 +284,8 @@ async def opening(
             except UnicodeDecodeError:
                 content = {"content": base64.b64encode(data).decode(), "encoding": "base64"}
             files[path] = content
+    if blocks:
+        if lines:
+            blocks.append({"type": "text", "text": "\n\n".join(lines)})
+        return blocks, files
     return "\n\n".join(lines) or "No inputs.", files

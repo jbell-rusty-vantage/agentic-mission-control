@@ -533,6 +533,7 @@ def to_manifest(document: Mapping[str, object]) -> Manifest:
                 name=Key(_str(w.get("name")) or str(i)),
                 form=cast(Any, form if form in INPUT_FORMS else None),
                 schema=cast(Ref | None, _str(w.get("schema"))),
+                media_type=_str(w.get("media_type")),
                 max_bytes=_int(w.get("max_bytes")),
                 from_=_str(w.get("from")),
                 required=_bool(w.get("required")),

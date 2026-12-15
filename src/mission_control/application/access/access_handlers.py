@@ -19,6 +19,7 @@ from mission_control.application.access.secrets import (
 from mission_control.application.people.page_acts import (
     ActLookup,
     ActRequest,
+    LaunchDelegationRequest,
     PersonReply,
     RightRequest,
 )
@@ -46,6 +47,12 @@ class AccessHandlers:
     async def access_act_show(self, call: CallContext, request: ActLookup) -> PersonReply | Refusal:
         """Read a staged act for the signed-in person."""
         return await self.acts.show(call, request)
+
+    async def access_launch_delegation(
+        self, call: CallContext, request: LaunchDelegationRequest
+    ) -> PersonReply | Refusal:
+        """Enable or revoke the displayed agent's launch authority."""
+        return await self.acts.change_launch_delegation(call, request)
 
     async def access_workflow_right(
         self, call: CallContext, request: RightRequest
@@ -86,7 +93,7 @@ class AccessHandlers:
     async def access_record_grant(
         self, call: CallContext, request: RecordGrantRequest
     ) -> RecordReply | Refusal:
-        """Change a reader’s grant on the record."""
+        """Change a readerÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s grant on the record."""
         return await self.grants.change(call, request)
 
     async def access_revoke_principal(
@@ -110,6 +117,7 @@ DOMAIN = Domain(
     services={
         "access_request": ACTS + "request",
         "access_act_show": ACTS + "show",
+        "access_launch_delegation": ACTS + "change_launch_delegation",
         "access_workflow_right": ACTS + "change_workflow_right",
         "access_secret_put": SECRETS + "put",
         "access_secret_list": SECRETS + "list_page",

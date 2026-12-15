@@ -1,6 +1,6 @@
 {
-  "version": "2.1.8",
-  "cut_at": "2026-12-13T09:44:47Z",
+  "version": "2.2.1",
+  "cut_at": "2026-12-15T05:49:28Z",
   "specifications": [
     {
       "key": "00-canon-and-provenance",
@@ -46,7 +46,7 @@
   "sources": [
     {
       "path": "declarations.toml",
-      "sha256": "e898c7af4fd3f35847bb6153a0c3295562e2d315484bd79bbc7d226c28267c50"
+      "sha256": "ac8cd94ace3ce8b80b4dde320e6a81d46a149c277041f3daa759207527461a12"
     },
     {
       "path": "functions/accept_command.sql",
@@ -174,7 +174,7 @@
     },
     {
       "path": "functions/contract_version.sql",
-      "sha256": "c64a10a8b8b476efc944cc843094ba4f475f377f2bbebadc7ae7bf456bf1f4d1"
+      "sha256": "d964543df1323a9540ddc6683f43fcf68f649d31a8f24f72eb6b3b2cb79a2a5c"
     },
     {
       "path": "functions/copy_provider_point.sql",
@@ -201,8 +201,16 @@
       "sha256": "dd5e0a7a01b980fbe2ed73a1bf2ce518886adc496132d0a0732c49949a5cb16c"
     },
     {
+      "path": "functions/enable_agent_subscription.sql",
+      "sha256": "48bca0d7432db159ef1c3c93f7b180dc3ee0ed78dc40c93288bc6c146b7dd22a"
+    },
+    {
       "path": "functions/enrol_person_passkey.sql",
       "sha256": "b252f5f5858e6b71dc2c47985593dd86ab8af2a6b6a592089dbe087ca4ffdecb"
+    },
+    {
+      "path": "functions/extend_agent_catalog.sql",
+      "sha256": "9d5edc41c797941c6e050bab5aadc4709ce1fd6456b87029ea06ea07430d3dcd"
     },
     {
       "path": "functions/extend_container_limit.sql",
@@ -354,7 +362,7 @@
     },
     {
       "path": "functions/read_run_subscription.sql",
-      "sha256": "f4d4d745d5c3c5f4122f2a83e340bdd38932801cb0fd85ba931866667457ae35"
+      "sha256": "2c9cd3eac9b30ee0d23a362d2514993c8a31ca37095d766185560a159fa93205"
     },
     {
       "path": "functions/read_sandbox_exit.sql",
@@ -473,6 +481,10 @@
       "sha256": "883b6c88e6d89cc1c66e89c38c9471e0422be814a5dcc6d78fc84b01f7727701"
     },
     {
+      "path": "functions/set_launch_delegation.sql",
+      "sha256": "b97e1d16c3085fc7c54ce38669b902442c4facef515ef0756d475b3cef75bfaa"
+    },
+    {
       "path": "functions/set_record_grant.sql",
       "sha256": "432ee797d39504b239808b8810cdc28c897128a5b24dc4f4ebbffdbea7b15281"
     },
@@ -510,7 +522,7 @@
     },
     {
       "path": "functions/update_person_operations.sql",
-      "sha256": "8071ec0920465b4689c4d032bfdd8b345801402019cf6b7a910ee416417ad13d"
+      "sha256": "576bbede2370cfccb796b328aced495f88823d0a2361d283ff330ec3f477c008"
     },
     {
       "path": "functions/workflow_person_right.sql",
@@ -574,11 +586,11 @@
     },
     {
       "path": "internal/decide_launch.sql",
-      "sha256": "3bd09145c5694ee7b6d41f97037a0691f088733127a3ca3ecf6e84efd2dc9aad"
+      "sha256": "047945e5a6be80fb806520ddedc87514f76c8c3b575c561498d8d81ba11f7b6d"
     },
     {
       "path": "internal/decide_results.sql",
-      "sha256": "fda1f5c56296eef70000bb060c4e7b55ad696c970469d2e44d216c3ea2089f39"
+      "sha256": "e3bb46873785b10b08977b4f85d354e72125b299012f405bfe5a0d7827c6cc67"
     },
     {
       "path": "internal/freeze_export_selections.sql",
@@ -587,6 +599,10 @@
     {
       "path": "internal/increase_run_money.sql",
       "sha256": "54f3f51f3f170a3cc4cd2bba1b5e5a77ac183f0fad9a32bf245e2b53740a684c"
+    },
+    {
+      "path": "internal/launch_delegation.sql",
+      "sha256": "058f22d3d9647bd18f20d77cebed156314d7d77caccb346ddbf53bcdd052f5ce"
     },
     {
       "path": "internal/link_fork_heads.sql",
@@ -662,7 +678,7 @@
     },
     {
       "path": "internal/subscription_audience.sql",
-      "sha256": "c0758bc2f5d0f897a95ec7eab7ac159a79eece479187f8fba78872b913f8c325"
+      "sha256": "8fc83877e1fed6160995f2554f77859c75d1aa000e43ba8cfba783bf38cda03a"
     },
     {
       "path": "internal/subscription_cursor.sql",
@@ -815,6 +831,14 @@
     {
       "path": "tables/addressed_command.sql",
       "sha256": "64ed759d250df3a491e6d171276b784cbad7f05f968565d09e509155f648d3de"
+    },
+    {
+      "path": "tables/agent_catalog_revision.sql",
+      "sha256": "fc4714980cc88c0e2f17590609e607b1c099cafe6e75938928d3b1d53b1e6c6d"
+    },
+    {
+      "path": "tables/agent_subscription_revision.sql",
+      "sha256": "aea2cde1096477e94f9049fdf91c268171bb864ce0dad63256bcdbb1435b3865"
     },
     {
       "path": "tables/approval.sql",
@@ -1144,7 +1168,7 @@
     },
     {
       "path": "generated/schema.sql",
-      "sha256": "0b21e7916a497f32bf90b931e5a876c05329b5b1d0b823d5471e37e09390c0ce"
+      "sha256": "99b453ee619d3362c728429e7c2dc60a3c1655179af8666fdf5b0b88882a4e1a"
     },
     {
       "path": "generated/wrappers/__init__.py",
@@ -1152,7 +1176,7 @@
     },
     {
       "path": "generated/wrappers/functions.py",
-      "sha256": "4962fa3b7df8403d7f28760d0a39a9eaa6aaa2791d2c41da1995ee316617c8ae"
+      "sha256": "0ca995996b46e5a17951a6818c7fd619f6d4e925747198ab1b983482fc4c2c2a"
     },
     {
       "path": "generated/wrappers/reads.py",

@@ -25,6 +25,7 @@ from mission_control.adapters.providers.deep_agents.session_files import (
 from mission_control.adapters.providers.deep_agents.session_files import (
     workspace_files as workspace_files_of,
 )
+from mission_control.adapters.providers.deep_agents.workspace_layout import TOOL_CALL_ID
 from mission_control.application.ports.provider_port import KeepBlock
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_types import Content, EntryActor
@@ -38,7 +39,11 @@ class CommandBoundaryMiddleware(AgentMiddleware):
             await asyncio.to_thread(
                 notebook.require_agent, run.workspace_generation, run.notebook_epoch
             )
-        result = await handler(request)
+        token = TOOL_CALL_ID.set(request.tool_call.get("id"))
+        try:
+            result = await handler(request)
+        finally:
+            TOOL_CALL_ID.reset(token)
         call = request.tool_call
         if call["name"] in {"read_file", "open_reference"} and call["id"]:
             messages = (

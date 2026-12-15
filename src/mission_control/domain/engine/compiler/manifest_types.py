@@ -23,7 +23,7 @@ InputForm = Literal["text", "structured", "file"]
 GatedToolClass = Literal[
     "shell", "file_tools", "mcp_tools", "host_tools", "network", "computer_use"
 ]
-Placement = Literal["inline", "file", "reference"]
+Placement = Literal["inline", "file", "reference", "both"]
 Severity = Literal["block", "warn"]
 RouteMode = Literal["exclusive", "multi"]
 JoinWord = Literal["all", "any", "first", "all_settled"]
@@ -96,6 +96,9 @@ class WorkflowInput:
     from_: str | None = None  # written `from`; only `previous.<export>`
     required: bool | None = None
     owned: Owned = field(default_factory=dict)
+    media_type: str | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
 
 
 @dataclass(frozen=True)

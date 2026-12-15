@@ -21,7 +21,7 @@ from mission_control.application.record.record_stream import (
     selection,
 )
 from mission_control.application.refusals import RefusalFactory
-from mission_control.application.run.run_surface import RUN_SPEND
+from mission_control.application.run.run_surface import RUN_SPEND, RUN_SUBSCRIPTION
 from mission_control.domain.record.entry_address import parse_read_address
 from mission_control.domain.surface.edge_types import CallContext, Refusal
 
@@ -86,7 +86,7 @@ class RunReader:
         """Use one authorized fold for the live and recovery transports.
 
         Args:
-            call: Verified person and tenant.
+            call: Verified reader and tenant.
             request: Projection selection and optional fixed upper bound.
         """
         prefix = read_prefix(request.path)
@@ -95,7 +95,15 @@ class RunReader:
         view = selection(call, request)
         if view is None:
             return RecordReply(receipt={"state": "unsupported"})
-        view["budget_operation"] = RUN_SPEND.name
+        submitter = call.actor_chain[-1].kind == "agent"
+        if submitter:
+            # Never borrow the represented person's record rights. The store matches this
+            # operation against both the current principal and the original seal.
+            if not call.authority_reader.allows(RUN_SUBSCRIPTION.name):
+                return self.refusals.make("TARGET_UNAVAILABLE")
+            view["status_operation"] = RUN_SUBSCRIPTION.name
+        else:
+            view["budget_operation"] = RUN_SPEND.name
         page = await self.record.subscription_page(
             BlobScope(call.tenant, call.application),
             request.run_id,
@@ -107,7 +115,9 @@ class RunReader:
             request.start == "history",
             request.limit,
         )
-        return refusal_for(page, self.refusals) or RecordReply(receipt=describe_page(page, request))
+        return refusal_for(page, self.refusals) or RecordReply(
+            receipt=describe_page(page, request, submitter=submitter)
+        )
 
     async def read_review_round(
         self, call: CallContext, request: PacketRequest

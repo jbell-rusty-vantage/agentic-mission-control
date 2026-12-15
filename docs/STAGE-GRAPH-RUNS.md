@@ -44,6 +44,132 @@ Each run directory contains the checked manifest and lock, the launch plan, the 
 
 The target receives an `Idempotency-Key` header and a JSON body containing `key`, `input_hash`, `target`, `run_id`, `address` and `inputs`. Its status probe is a GET to the same endpoint with a `key` query parameter and the same header. Both successful responses return `state: confirmed`, the matching key and input hash, and, for a receipt-producing target, nonempty `operation_id` and `destination` strings. Persist the target result before acknowledging the POST so recovery can retrieve the original observation.
 
+## Give a stage a file, inline context or both
+
+Declare the file once and choose where each receiving agent gets it. This fragment uses a model
+with native image inputs. A downstream binding can also use `from: producer.output` to select
+an accepted file revision. A stage without a binding receives neither copy through this route.
+
+```yaml
+workflow:
+  transfer: {profile: "transfer_profile:standard@1"}
+  inputs:
+    - {name: chart, form: file, media_type: image/png, max_bytes: 32768}
+  stages:
+    - key: review
+      kind: agent
+      instruction: Describe the chart and cite its file path.
+      inputs:
+        - {name: figure, from: inputs.chart, placement: both}
+```
+
+Supply `{"inputs":{"chart":{"base64":"..."}}}` in the launch request with standard padded base64
+for the actual bytes. The author supplies the media type in the manifest. The service checks
+`max_bytes` after decoding and seals the byte hash. It never opens a caller's local path or
+fetches a URL. A typed `text/*` file also accepts a UTF-8 string. Existing untyped inputs
+keep their string and JSON behavior.
+
+| Placement | Opening message | Installed file |
+| --- | --- | --- |
+| `file` | Names the path | `/inputs/figure/chart` |
+| `inline` | Includes text or a media block | None |
+| `both` | Includes content and names the path | `/inputs/figure/chart` |
+| `reference` | Grants an `open_reference` handle | None |
+
+Use `needs: {opened: true}` with `both` when submission must follow a recorded file read.
+The opening message alone cannot satisfy that requirement. Delivery receipts identify the
+stage, plan, source hash, media type, placement and file path. Transcript text shows each
+media block's digest and size. The model message and graph checkpoint retain the actual block.
+
+The transfer profile's inline limit and the stage's `context.budget.inputs_inline` apply
+to `inline` and `both`. Each opening also allows at most 5 MiB of binary media in total.
+The catalog item and SDK route determine which blocks the adapter can send.
+
+- UTF-8 text, JSON and XML use text blocks. PNG, JPEG, WebP, GIF and PDF require
+  `features.image_inputs: native` on hosted models.
+- [OpenAI Responses file inputs](https://developers.openai.com/api/docs/guides/file-inputs)
+  also support DOCX, XLSX, PPTX, DOC, XLS, PPT, ODT, RTF, Pages and Keynote in this adapter.
+  For DOCX use `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
+  The service passes the original bytes to the provider. Its document extraction can omit
+  embedded images. Bind those images separately when they matter.
+- [Anthropic PDF inputs](https://platform.claude.com/docs/en/build-with-claude/pdf-support)
+  and images use native content blocks. OpenAI Chat Completions and compatible gateways
+  can send WAV or MP3 when the model declares `features.audio_inputs: native`.
+
+Unsupported inline media fails the placement check. Invalid signatures or a runtime media
+limit breach stop delivery before the first model call. Choose `file` for an opaque attachment
+that the agent should process with sandbox tools.
+
+## Build tools and prepare a research workspace
+
+Put the runtime in the stage's `environment.sandbox`. The recipe pins the base image by digest
+and runs an ordered list of shell commands. Use one multiline command when steps share shell
+state. The Docker builder runs as root and can reach package sources. A locked stage has no
+network after startup. Keep credentials out of the recipe, pin packages and verify downloaded
+content. The cache key covers the tenant and recipe, including the setup text. A URL alone
+does not pin its contents. Use a new recipe for changes.
+
+```yaml
+environment:
+  sandbox:
+    provider: docker
+    network: locked
+    recipe:
+      image: python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+      setup:
+        - |
+          set -eu
+          printf '%s\n' '#!/bin/sh' 'exec python3 -m json.tool "$@"' > /usr/local/bin/check-json
+          chmod 755 /usr/local/bin/check-json
+        - printf '{}' | check-json
+    required_tools: [python3, check-json]
+    workspace_layout:
+      instructions: Validate receipts using check-json. Include the source hash in each summary.
+      directories: [tables]
+      save_firecrawl: true
+      capture: true
+```
+
+The image must provide sh, python3, tar, timeout, mkdir and chown before setup. Install extra
+runtimes in setup or choose a compatible base image containing them. A failed setup step
+aborts preparation. The first turn checks the named executables on PATH as the stage user
+(10001), including on a cache hit. Put version checks and import tests in setup.
+See [a recipe that creates source-check](../tools/fixtures/graph/research-cell.yaml).
+
+The optional Docker layout works alongside `schema_workspace`. With a layout, the opening
+message points at `/workspace/START_HERE.md`. The guide includes your instructions. It directs
+the parent to verify each reader's file, size and SHA-256. Named children share the stage
+sandbox and use `readers/<name>/` by convention. Use separate stages for filesystem isolation.
+Place intermediate work under `summaries/` and final files under `outputs/`. Always submit
+the declared output. Downstream stages receive accepted bindings, never an implicit copy of
+the previous stage's disk.
+
+With `save_firecrawl: true`, successful calls through the granted Firecrawl MCP server save
+the returned text under `firecrawl/.artifacts/` and one JSON receipt under `ledger/`.
+The receipt carries the requested URL without query or fragment when available, the call ID,
+path, size and SHA-256. Raw responses can still contain sensitive data. The setting does
+not grant a server or intercept independent shell downloads. Saving is off by default.
+
+With a layout, capture defaults on. Authorized record readers can inspect `artifact` entries
+and `workspace-manifest.json` after teardown. The index covers the guide and regular files
+in the listed directories, excluding hidden paths except for the managed Firecrawl folder.
+It omits inputs, installed programs, skills and process state. Capture publishes up to 256
+files, 8 MiB each and 32 MiB total. Check for redaction, omissions, a partial index or an
+unavailable workspace. Interrupted attempts get a best-effort inspection. A worker loss can
+leave no index. Use `capture: false` to skip this evidence copy. Other output and continuation
+rules still apply.
+
+```powershell
+.\dev.ps1 record $runId --kind artifact --profile $reader
+.\dev.ps1 evidence $runId --workspace --out $newFolder --profile $reader
+.\dev.ps1 evidence --check $newFolder
+```
+
+Use a fresh private export folder. The receipt maps original paths and entry addresses to
+local files named by address digest. Missing permission or a digest mismatch stops the
+workspace export. Omit `--workspace` for a transcript, review and submitted outputs alone.
+For lifecycle notifications see [run subscriptions](run-subscription.md).
+
 ## Compose without launching
 
 `workflow_compose` is the authoring command. An agent or a person sends a manifest, as multipart part

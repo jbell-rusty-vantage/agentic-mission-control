@@ -13,8 +13,9 @@
 | [`access_secret_archive`](#access_secret_archive) | act | destructive | person only | api, cli, mcp | Archive a secret: its value is purged and its name kept. It stops working at the next boundary. |
 | [`access_host_ceiling_set`](#access_host_ceiling_set) | act | writes | person only | api, cli, mcp | Set the tenant's host ceiling: the hosts no grant may pass, or `*` for every public host. |
 | [`access_host_ceiling_show`](#access_host_ceiling_show) | read | reads | agent, person | api, cli, mcp | Show the tenant's host ceiling. |
+| [`access_launch_delegation`](#access_launch_delegation) | act | writes | person only | page | Allow unlimited starts on new seals for 24 hours or revoke future starts. |
 | [`access_workflow_right`](#access_workflow_right) | act | writes | person only | page | Change one person's review, read or steer right on the displayed workflow. |
-| [`access_record_grant`](#access_record_grant) | act | writes | person only | api, cli | Grant or revoke a reader's live subtree or finished-run archive. |
+| [`access_record_grant`](#access_record_grant) | act | writes | person only | api, cli, page | Grant or revoke a reader's live subtree or finished-run archive. |
 | [`access_revoke_principal`](#access_revoke_principal) | act | destructive | person only | api, cli, mcp | Cut off a principal's credentials for subsequent requests. |
 
 ---
@@ -250,6 +251,36 @@ Host ceiling: 2 host(s)
   api.anthropic.com
 request id: <request id>
 ```
+
+---
+
+## access_launch_delegation
+
+**Enable or revoke uncapped paid starts for one agent.** Allow unlimited starts on new seals for 24 hours or revoke future starts.
+
+- **Mode / effect:** act / writes
+- **Who:** person only. Needs: a passkey confirmation on its page
+- **CLI:** not a `missionctl` command
+- **MCP tool:** not an MCP tool
+- **Acts on:** a principal, named by `agent`
+- **Database contract:** `functions.set_launch_delegation`
+- **Repeating it** (by state): The same signed act returns its original receipt.
+
+| Request field | Type | Required | Limits | What it means |
+| --- | --- | --- | --- | --- |
+| `agent` | string | yes | - | The exact agent principal. |
+| `agent_name` | string | yes | a text of 1 to 32 characters | The local agent name, checked against the principal. |
+| `action` | one of `allow_new_uncapped_paid_runs_for_24_hours`, `revoke` | yes | - | Allow uncapped paid runs for 24 hours or revoke future starts. |
+| `expected_version` | integer | yes | an integer from 0 to 2,147,483,646 | Current policy version, zero for the first grant. |
+
+Reply fields: `receipt`
+
+| Can refuse with | Meaning | Fix |
+| --- | --- | --- |
+| `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
+| `CONTENT_CONFLICT` | This id or ref already names different content. | Send the same content again to repeat the act, or a new id for new content. |
+
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, CONFIRMATION_REQUIRED, CLIENT_CONTRACT_CHANGED, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 ---
 

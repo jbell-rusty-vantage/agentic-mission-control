@@ -374,6 +374,15 @@ class SandboxRules:
                 )
             )
         key = str(_value(stage, "sandbox_provider") or self.default_provider)
+        if _value(stage, "workspace_layout") is not None and key != "docker":
+            out.append(
+                _finding(
+                    "SANDBOX_ABILITY_ABSENT",
+                    "files_in_out",
+                    stage,
+                    f"Stage `{address}` requires Docker for managed workspace files.",
+                )
+            )
         entry = sandbox_providers().get(key)
         if entry is None:
             out.append(

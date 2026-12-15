@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Awaitable, Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -33,7 +34,7 @@ from mission_control.domain.record.entry_types import Content, EntryActor, Entry
 if TYPE_CHECKING:
     from mission_control.application.ports.provider_port import RecordSink
 
-from .mapper import StreamMapper
+from .mapper import StreamMapper, shell_reply, shell_request, tool_kind
 
 type RecoveredEntry = tuple[str, EntryKey, dict[str, JsonValue], Content]
 
@@ -77,14 +78,22 @@ def facts_from_history(messages: Sequence[BaseMessage]) -> Iterator[RecoveredEnt
         if isinstance(message, ToolMessage):
             call = calls.get(message.tool_call_id)
             if call:
+                kind = tool_kind(call["name"])
+                if kind == "shell":
+                    opened = shell_request(message.tool_call_id, call["args"], None)
+                    closed, body = shell_reply(call["args"], message)
+                    yield kind, (message.tool_call_id,), {**opened, **closed}, body
+                    continue
+                arguments = message.response_metadata.get("mc_effective_arguments", call["args"])
                 yield (
-                    "tool_call",
+                    kind,
                     (message.tool_call_id,),
                     {
                         "call_id": message.tool_call_id,
                         **(
                             {"external_usage": message.artifact["mc_metered_usage"]}
-                            if isinstance(message.artifact, dict)
+                            if kind == "tool_call"
+                            and isinstance(message.artifact, dict)
                             and "mc_metered_usage" in message.artifact
                             and message.status != "error"
                             else {}
@@ -93,7 +102,7 @@ def facts_from_history(messages: Sequence[BaseMessage]) -> Iterator[RecoveredEnt
                         "status": "error" if message.status == "error" else "ok",
                     },
                     Content(
-                        write_canonical({"arguments": call["args"], "result": message.content}),
+                        write_canonical({"arguments": arguments, "result": message.content}),
                         "application/json",
                     ),
                 )
@@ -119,7 +128,7 @@ def facts_from_history(messages: Sequence[BaseMessage]) -> Iterator[RecoveredEnt
 async def gaps(messages: Sequence[BaseMessage], record: RecordSink) -> list[RecoveredEntry]:
     entries = list(facts_from_history(messages))
     has: dict[str, EntryRow] = {}
-    for kind in ("message", "tool_call"):
+    for kind in dict.fromkeys(entry[0] for entry in entries):
         keys = [entry[1] for entry in entries if entry[0] == kind]
         if keys:
             has.update(await record.entries(kind, keys))
@@ -274,6 +283,7 @@ async def _fill(
     record: RecordSink,
     missing: list[RecoveredEntry],
     state: StateSnapshot,
+    sandbox: str | None = None,
 ) -> None:
     if not missing:
         return
@@ -294,6 +304,27 @@ async def _fill(
                 # Visit only ancestors of this head, from newest to oldest.
                 first_seen[entry] = when
     for kind, key, facts, body in missing:
+        if kind == "shell":
+            # Unlike other calls, shell requires bodies in both phases.
+            await record.open(
+                kind,
+                key,
+                facts={
+                    "call_id": facts["call_id"],
+                    "sandbox": sandbox or "",
+                    "timeout_seconds": facts["timeout_seconds"],
+                },
+                body=Content(json.loads(body.data)["command"].encode(), "text/plain"),
+                filled_in=True,
+                time=first_seen[kind, key],
+            )
+            await record.close(
+                kind,
+                key,
+                facts={"exit_code": facts["exit_code"], "truncated": facts["truncated"]},
+                body=body,
+            )
+            continue
         await record.open_and_close(
             kind,
             key,
@@ -381,7 +412,9 @@ async def classify(
     missing = await gaps(own_messages, ctx.record)
     if mapper is not None and klass == "waiting" and ancestors:
         mapper.release_anchor = ancestors[0].handle["checkpoint_id"]
-    await _fill(graph.aget_state, ancestors, ctx.record, missing, state)
+    await _fill(
+        graph.aget_state, ancestors, ctx.record, missing, state, mapper.sandbox if mapper else None
+    )
     point_gaps = await missing_points(ancestors, ctx.record)
     for key, handle_point, when, step in point_gaps:
         await ctx.record.open_and_close(

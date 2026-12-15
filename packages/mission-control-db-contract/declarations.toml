@@ -1072,6 +1072,28 @@ logins = ["mc_api"]
 reads = ["run","entry","record_change","record_resume","run_journal"]
 writes = {record_resume=["insert","update"]}
 
+[table.agent_catalog_revision]
+scope = "tenant"
+reason = ""
+
+[function.extend_agent_catalog]
+scope = "installation"
+reason = "Offline compare-and-swap of a scoped submitter's research profiles and skills within its enrolled sponsor's existing catalog"
+logins = []
+reads = ["principal","person_passkey","agent_subscription_revision"]
+writes = {principal=["update"],agent_catalog_revision=["insert"]}
+
+[table.agent_subscription_revision]
+scope = "tenant"
+reason = ""
+
+[function.enable_agent_subscription]
+scope = "installation"
+reason = "Offline installer adds only submitter status for an explicitly reviewed agent and enrolled sponsor"
+logins = []
+reads = ["principal","person_passkey"]
+writes = {principal=["update"],agent_subscription_revision=["insert"]}
+
 [table.subscription_mark]
 scope = "tenant"
 reason = ""
@@ -1087,7 +1109,7 @@ writes = {subscription_mark=["insert","update"]}
 scope = "tenant"
 reason = ""
 logins = []
-reads = ["run","principal","record_reader_grant","approval"]
+reads = ["run","principal","record_reader_grant","approval","record_change","effective_run_configuration","workflow"]
 writes = {}
 
 [function.read_run_subscription]
@@ -1164,6 +1186,20 @@ scope = "tenant"
 reason = ""
 logins = ["mc_api"]
 reads = ["workflow", "principal", "workflow_right"]
+writes = {}
+
+[function.set_launch_delegation]
+scope = "tenant"
+reason = ""
+logins = ["mc_api"]
+reads = ["person_page_act", "person_passkey", "principal", "launch_policy_rule"]
+writes = {launch_policy_rule=["insert", "update"]}
+
+[function.launch_delegation]
+scope = "tenant"
+reason = ""
+logins = []
+reads = []
 writes = {}
 
 [function.change_workflow_right]

@@ -603,8 +603,7 @@ RUN_SUBSCRIPTION = OperationSpec(
     mode="read",
     request=SubscriptionRequest,
     reply=RecordReply,
-    callers=PERSON,
-    person_only=True,
+    callers=PEOPLE_AND_AGENTS,
     surfaces=frozenset({"api", "socketio"}),
     summary="Read a current snapshot, a history page or changes in the same authorized scope.",
     field_notes={
@@ -614,7 +613,7 @@ RUN_SUBSCRIPTION = OperationSpec(
         "path": "Decoded structural segments. Keep a slash in an item key in one segment.",
         "depth": "Maximum address depth below the path.",
         "kinds": "Distinct durable kinds within the selected detail. Include closes with opens.",
-        "detail": "Status excludes the record. Activity includes permitted entry transitions.",
+        "detail": "Agents must select status. Activity requires a person with record access.",
         "heads": "Distinct views to rebuild from scoped history.",
         "start": "Current open items, retained history or resume from a cursor.",
         "cursor": "The committed opaque mark, required only for resume.",

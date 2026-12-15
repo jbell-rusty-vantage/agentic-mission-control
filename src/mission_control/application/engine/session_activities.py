@@ -26,6 +26,7 @@ from mission_control.application.engine.session_definitions import check_session
 from mission_control.application.engine.session_window import SessionWindowKeeper
 from mission_control.application.engine.standard_revisions import write_standards
 from mission_control.application.engine.unit_services import UnitServices
+from mission_control.application.engine.workspace_artifacts import INDEX, capture_workspace
 from mission_control.application.people.secrets_module import SecretResolver, SecretUnavailable
 from mission_control.application.ports.blob_custody_port import BlobScope
 from mission_control.application.ports.faults import ServiceUnavailable, StoreUnavailable
@@ -44,7 +45,10 @@ from mission_control.application.ports.provider_port import (
 )
 from mission_control.application.ports.remote_server_port import RemoteServerProbe
 from mission_control.application.ports.run_ledger_port import LedgerRefusal
-from mission_control.application.ports.sandbox_provisioner_port import SandboxProvisionerPort
+from mission_control.application.ports.sandbox_provisioner_port import (
+    SandboxGone,
+    SandboxProvisionerPort,
+)
 from mission_control.application.record.blob_custody import BlobCustody, BlobLost
 from mission_control.application.record.session_recorder import RecordSink, SessionRecorder
 from mission_control.domain.agents.agent_configuration import (
@@ -77,6 +81,7 @@ from mission_control.domain.engine.session_wire import (
 from mission_control.domain.engine.unit_wire import UnitRef, UnitStart
 from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_types import Content, EntryKey, EntryRow, StoredBody
+from mission_control.domain.sandbox.research_workspace import stage_layout
 from mission_control.domain.search.provider_table import ProviderTable
 from mission_control.domain.surface.edge_types import TenantId
 
@@ -694,12 +699,16 @@ class SessionActivities:
             adapter = self.providers[state.provider]
             row = await self.units.read_plan(state.unit)
             files = await adapter.collect(self.session_ref(state))
+            configuration = await self.configuration(state)
+            layout = stage_layout(configuration)
+            if layout and layout.capture:
+                await capture_workspace(self.sink(state), self.custody, layout, files)
             names = row.plan.get("standard_outputs")
             if isinstance(names, list) and all(isinstance(n, str) for n in names):
                 await write_standards(
                     self.record,
                     self.sink(state),
-                    await self.configuration(state),
+                    configuration,
                     [str(n) for n in names],
                     files,
                 )
@@ -730,6 +739,8 @@ class SessionActivities:
         gap: tuple[str, ...] = ()
         if state.provider and state.session_ref:
             ref = self.session_ref(state)
+            if state.stop or close.settlement in {"stopped", "fault", "refused", "uncertain"}:
+                await self._capture_interrupted(state, sink, self.providers[state.provider], ref)
             if state.session == 1:
                 row = await self.units.read_plan(state.unit)
                 variant = row.plan.get("fork_variant")
@@ -755,6 +766,27 @@ class SessionActivities:
             keys.pop()
         await sink.open_and_close("session_ended", (state.unit.attempt, state.session), facts=facts)
         await sink.flush()
+
+    async def _capture_interrupted(
+        self, state: SessionState, sink: RecordSink, adapter: ProviderPort, ref: SessionRef
+    ) -> None:
+        """Attempt a final inspection when the normal collection activity was skipped."""
+        try:
+            layout = stage_layout(await self.configuration(state))
+        except ProviderRefused:
+            return
+        if (
+            not layout
+            or not layout.capture
+            or await sink.entry("artifact", (hash_bytes(INDEX.encode()),))
+        ):
+            return
+        try:
+            async with asyncio.timeout(15):
+                files = await adapter.collect(ref)
+        except (ProviderRefused, BlobLost, SandboxGone, RuntimeError, OSError, ValueError):
+            files = None
+        await capture_workspace(sink, self.custody, layout, files)
 
     async def teardown(self, state: SessionState) -> None:
         await self.units.read_gate(state.unit)

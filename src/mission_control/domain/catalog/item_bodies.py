@@ -167,8 +167,8 @@ def _model(file: ItemFile, production: bool) -> None:
     features = b["features"]
     if not isinstance(features, dict):
         _fail("/features")
-    _keys(features, " ".join(MODEL_FEATURES), parent="/features")
-    for name in MODEL_FEATURES:
+    _keys(features, " ".join(MODEL_FEATURES), "audio_inputs", parent="/features")
+    for name in features:
         if features[name] not in ("native", "emulated", "absent"):
             _fail("/features/" + name)
 

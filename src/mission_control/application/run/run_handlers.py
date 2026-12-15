@@ -75,7 +75,7 @@ class RunHandlers:
         """Read one negotiated snapshot or change page.
 
         Args:
-            call: Verified person and tenant.
+            call: Verified reader and tenant.
             request: Run and projection selection.
         """
         return await self.reader.read_subscription(call, request)

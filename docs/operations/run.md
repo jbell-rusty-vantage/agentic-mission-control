@@ -9,7 +9,7 @@
 | [`run_show`](#run_show) | read | reads | agent, person | api, cli, mcp | Show one run: status, result, position, unit counts, waits and publications. |
 | [`run_units`](#run_units) | read | reads | agent, person | api, cli, mcp | List a run's units in address order with status, wait reason, release result and seven times. |
 | [`run_feed`](#run_feed) | read | reads | agent, person | api, cli, mcp, socketio | Read a scoped snapshot of a run, or resume its ordered changes from a cursor. |
-| [`run_subscription`](#run_subscription) | read | reads | person only | api, socketio | Read a current snapshot, a history page or changes in the same authorized scope. |
+| [`run_subscription`](#run_subscription) | read | reads | agent, person | api, socketio | Read a current snapshot, a history page or changes in the same authorized scope. |
 | [`run_entries`](#run_entries) | read | reads | agent, person | api, cli, mcp | List the entries under an address of a run in position order, with excerpts, one page at a time. |
 | [`run_entry`](#run_entry) | read | reads | agent, person | api, cli, mcp | Open one entry's body by its address, one slice at a time. |
 | [`run_output`](#run_output) | read | reads | agent, person | api, cli, mcp | Read the custody, checks and decision position of one exact output revision. |
@@ -143,7 +143,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 **Read a versioned run subscription.** Read a current snapshot, a history page or changes in the same authorized scope.
 
 - **Mode / effect:** read / reads
-- **Who:** person only
+- **Who:** agent, person
 - **CLI:** not a `missionctl` command
 - **MCP tool:** not an MCP tool
 - **HTTP:** `POST /v1/reads/run_subscription`
@@ -159,7 +159,7 @@ Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_I
 | `path` | list of string | no | a list of 0 to 600 items | Decoded structural segments. Keep a slash in an item key in one segment. |
 | `depth` | integer | no | an integer from 0 to 1,200 | Maximum address depth below the path. |
 | `kinds` | list of string | no | a list of 0 to 100 items | Distinct durable kinds within the selected detail. Include closes with opens. |
-| `detail` | one of `status`, `activity` | no | - | Status excludes the record. Activity includes permitted entry transitions. |
+| `detail` | one of `status`, `activity` | no | - | Agents must select status. Activity requires a person with record access. |
 | `heads` | list of string | no | a list of 0 to 8 items | Distinct views to rebuild from scoped history. |
 | `start` | one of `current`, `history`, `resume` | no | - | Current open items, retained history or resume from a cursor. |
 | `cursor` | string or null | no | - | The committed opaque mark, required only for resume. |
@@ -174,7 +174,7 @@ Reply fields: `receipt`
 | `ADDRESS_INVALID` | The address is not an address of the kind this read takes. | Give an address inside the run, as list_units names it: a unit `research`, an attempt `research/attempt:1`, a session `research/attempt:1/session:1` for run_entries; an entry `research/attempt:1/session:1/entry:4` for run_entry. |
 | `TARGET_UNAVAILABLE` | It names nothing you may act on: it does not exist, has ended, or your grant does not reach it. | Read what you may act on again and name it as that read shows it. |
 
-Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, PERSON_ONLY, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
+Plus the edge's own, on every call: UNAUTHENTICATED, KIND_NOT_ALLOWED, REQUEST_INVALID, STORE_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR.
 
 **Example: Current run snapshot** (expect: reply)
 

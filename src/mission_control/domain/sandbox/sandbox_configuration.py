@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import cast
 
 from mission_control.domain.engine.canonical_json import Hash
+from mission_control.domain.sandbox.research_workspace import WorkspaceLayout, layout_setting
 from mission_control.domain.sandbox.sandbox_provider_table import named_recipes
 from mission_control.domain.sandbox.sandbox_rules import (
     NetworkRule,
@@ -60,6 +61,8 @@ SETTINGS = (
     "sandbox_env",
     "grants",
     "schema_workspace",
+    "workspace_layout",
+    "required_tools",
 )
 PLAN_COMMAND_CHARS = 200
 
@@ -81,6 +84,12 @@ class SandboxConfig:
     # The stage's schema workspace (schema_workspace.py); the seal writes its bundle's digest.
     schema_workspace: SchemaWorkspace | None = field(
         default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    workspace_layout: WorkspaceLayout | None = field(
+        default=None, metadata={"canonical_default": True, "omit_default": True}
+    )
+    required_tools: tuple[str, ...] = field(
+        default=(), metadata={"canonical_default": True, "omit_default": True}
     )
 
     @property
@@ -145,6 +154,8 @@ def stage_sandbox(
         {str(k): str(v) for k, v in sorted(env.items())} if isinstance(env, Mapping) else {},
         default,
         schema_setting(_value(values, "schema_workspace")),
+        layout_setting(_value(values, "workspace_layout")),
+        tuple(cast(Sequence[str], _value(values, "required_tools") or ())),
     )
 
 
@@ -173,6 +184,17 @@ def sandbox_lines(sandbox: SandboxConfig | None, address: str) -> tuple[str, ...
             + "."
         )
     lines.extend(schema_lines(sandbox.schema_workspace, address))
+    if sandbox.required_tools:
+        lines.append(
+            "Required executables before the first turn: " + ", ".join(sandbox.required_tools) + "."
+        )
+    if layout := sandbox.workspace_layout:
+        lines.append(
+            f"Stage `{address}` uses /workspace/START_HERE.md ({layout.digest}). "
+            f"Folders: {', '.join(layout.directories)}. "
+            f"Save Firecrawl results: {layout.save_firecrawl}. "
+            f"Expose workspace artifacts to authorized record readers: {layout.capture}."
+        )
     return tuple(lines)
 
 

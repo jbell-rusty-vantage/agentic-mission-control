@@ -16,6 +16,7 @@ DECLARE
   v_effective text;
   v_changed integer;
   v_parent mission_control.launch_decision%ROWTYPE;
+  v_policy mission_control.launch_policy_rule%ROWTYPE;
 BEGIN
   -- Guard 1.
   IF p_decision_id IS NULL OR p_audit_id IS NULL OR p_subject_id IS NULL
@@ -64,11 +65,33 @@ BEGIN
     RETURN;
   END IF;
   -- Guard 4 is the offer's, from build step 13.
-  -- Guard 5: the decision order of A5 step 3 d. At build step 2 only `person` can pass.
+  -- An explicit answer takes precedence. Never apply a policy to a refused or revoked run.
   -- reading: "the run's sealed hash" is the run's configuration_hash, the effective run configuration's whole hash
   SELECT * INTO v_a FROM mission_control.approval a WHERE a.run_id = p_run_id AND a.kind = 'one_start';
   IF FOUND THEN
     v_effective := mission_control.approval_effective_state(v_a.kind, v_a.state, v_a.lapses_at, now());
+  END IF;
+  IF v_effective='pending' AND p_operation='launch_start'
+     AND operation_granted_in(p_authority->'operations',p_operation) THEN
+    v_policy:=mission_control.launch_delegation(p_run_id,p_subject_id,p_actor_chain,p_authority);
+    IF v_policy.rule_id IS NOT NULL THEN
+      -- Close the unanswered offer without inventing a human answer.
+      UPDATE mission_control.approval SET state='lapsed' WHERE id=v_a.id AND state='pending';
+      IF NOT FOUND THEN RAISE EXCEPTION 'launch offer changed' USING ERRCODE='40001'; END IF;
+      INSERT INTO mission_control.launch_decision(id,tenant_id,run_id,kind,configuration_hash,
+        rule_id,policy_version,sponsor_id,request_id)
+        VALUES(p_decision_id,current_tenant(),p_run_id,'policy',v_hash,
+          v_policy.rule_id,v_policy.version,p_subject_id,p_request_id);
+      INSERT INTO mission_control.principal(id,tenant_id,kind,issuer,issuer_subject,written_by,created_at)
+        VALUES(p_run_id,current_tenant(),'run','mission-control/run',p_run_id::text,'start_run',now());
+      PERFORM mission_control.write_audit_row(p_audit_id,p_operation,p_request_id,p_subject_id,p_actor_chain,
+        p_authority,p_decision_id,v_policy.rule_id,v_policy.version,'started',
+        jsonb_build_object('run_id',p_run_id,'configuration_hash',v_hash,'act',v_policy.conditions->>'act'),NULL);
+      PERFORM mission_control.append_event(p_run_id,'','launch.decided','',0,
+        jsonb_build_object('launch_decision',p_decision_id,'rule_id',v_policy.rule_id,'policy_version',v_policy.version));
+      RETURN QUERY SELECT false,p_decision_id,'policy'::text,p_subject_id;
+      RETURN;
+    END IF;
   END IF;
   IF v_effective IS DISTINCT FROM 'approved' OR v_a.configuration_hash IS DISTINCT FROM v_hash THEN
     -- A5 step 3 f: start_refusal, from the run's one-start approval.

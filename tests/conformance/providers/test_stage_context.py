@@ -129,7 +129,7 @@ def prepare(fixture, placement="file", *, describe=True, opened=None):
     fixture.comp = compose_step_two(fixture.cfg, SealedPlanRow(raw, digest, "config", 2))
 
 
-@pytest.mark.parametrize("placement", ["inline", "file", "reference"])
+@pytest.mark.parametrize("placement", ["inline", "file", "both", "reference"])
 def test_sealed_choice_reaches_only_its_receiver(placement):
     fixture = configured([], 2)
     prepare(fixture, placement)
@@ -149,8 +149,8 @@ def test_sealed_choice_reaches_only_its_receiver(placement):
         assert "private body" not in text + brief and "other.report" not in text + brief
         if placement == "inline":
             assert text == 'Input evidence:\n"selected evidence"'
-        assert ("selected evidence" in text) == (placement == "inline")
-        assert ("selected evidence" in str(files)) == (placement == "file")
+        assert ("selected evidence" in text) == (placement in {"inline", "both"})
+        assert ("selected evidence" in str(files)) == (placement in {"file", "both"})
         with pytest.raises(ProviderRefused):
             await opening(fixture.custody, replace(spec.ref, session=2), delivery.document)
         document = json.loads(fixture.custody.blobs[delivery.document])
@@ -188,8 +188,9 @@ def test_reference_pages_round_trip_without_splitting_text_or_opening_past_eof(d
 
 @pytest.mark.parametrize("empty_read", [False, True])
 @pytest.mark.parametrize("extra_lookup", [False, True])
+@pytest.mark.parametrize("placement", ["file", "both"])
 def test_required_open_refuses_a_guess_then_allows_a_separate_read_and_submit(
-    empty_read, extra_lookup
+    empty_read, extra_lookup, placement
 ):
     read = {"tool_calls": [{"name": "read_file", "args": {"file_path": "/inputs/evidence/report"}}]}
     first = (
@@ -214,7 +215,7 @@ def test_required_open_refuses_a_guess_then_allows_a_separate_read_and_submit(
     fixture = case([*first, *wrong, submit("guessed"), read, *wrong, submit("selected evidence")])
     if extra_lookup:
         fixture.cfg = replace(fixture.cfg, input_guide="evidence@1")
-    prepare(fixture, opened=True)
+    prepare(fixture, placement, opened=True)
     assert "open every delivered member" in fixture.comp.standing
     original = fixture.ctx.entries
 

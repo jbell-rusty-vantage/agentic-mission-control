@@ -14,6 +14,8 @@ from mission_control.domain.agents.remote_definitions import definitions_hash
 from mission_control.domain.catalog.catalog_items import ToolDefinition, parse_ref
 from mission_control.domain.surface.edge_types import TenantId
 
+from .workspace_layout import save_firecrawl
+
 
 def _tool(
     tenant: TenantId, server: ConfigMcpServer, definition: ToolDefinition, caller: RemoteToolCaller
@@ -22,9 +24,10 @@ def _tool(
         result = await caller.call(tenant, server.url, server.headers, definition.name, arguments)
         if result.is_error:
             raise ToolException(result.text)
+        saved = await save_firecrawl(server.name, definition.name, arguments, result.text)
         meter = server.metering
         if meter is None or definition.name != meter["tool"]:
-            return result.text, None
+            return result.text, {"workspace_path": saved} if saved else None
         try:
             usage = json.loads(result.text)["usage"]
             receipt, quantity = usage["receipt"], usage["quantity"]

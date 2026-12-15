@@ -82,12 +82,101 @@ def reference() -> str:
         "",
         f"Request `{events.PROTOCOL}` and projection `{events.PROJECTION}` on "
         "`POST /v1/reads/run_subscription` or subscribe on the default Socket.IO namespace. "
-        "Omitting the protocol on the socket selects the original run feed. A server with "
-        "only the released database contract returns unsupported for the new reader.",
+        "Omitting the protocol selects the original person-only socket feed. The versioned "
+        "reader requires the matching API and database functions. The retained 2.1.8 installation "
+        "has only the original feed. Keep that client and server paired. Its two-field callback "
+        "and cursors are incompatible with this protocol.",
+        "",
+        "## Follow one mission",
+        "",
+        "From the Mission Control checkout, choose the intended missionctl profile file and "
+        "a new log in an existing private directory. Give each reader and run its own file "
+        "and run one writer per file.",
+        "",
+        "### Retained 2.1.8 status polling",
+        "",
+        "```powershell",
+        r".\.venv\Scripts\python.exe -B tools/record/poll_status.py $runId "
+        "--profile-file $profileFile --log $logFile --once",
+        "```",
+        "",
+        "Omit `--once` to poll every five seconds until the run ends or Ctrl+C. "
+        "This separate client uses only `run_show` and paged `run_units` under the "
+        "selected profile's existing view permissions. It never switches accounts. "
+        "ATTENTION marks observed waits, holds, failures and the end. Each changed "
+        "observation is saved with a local UTC timestamp. The reads are separate and "
+        "can miss transitions. Mismatched counts skip a poll. There is no event history "
+        "or cursor, and visibility establishes no record permission.",
+        "",
+        "Repeat with the same file to compare against the last saved observation. "
+        "The view fingerprint binds the server and profile path. The service verifies "
+        "the credential on every read. Use a new log if the identity at that path changes. "
+        "Keep observation logs separate from subscription logs.",
+        "",
+        "### Versioned subscription",
+        "",
+        "```powershell",
+        r".\.venv\Scripts\python.exe -B tools/record/watch_run.py $runId "
+        "--profile-file $profileFile --log $logFile",
+        "```",
+        "",
+        "The watcher replays HTTP history to a fixed cut, then follows the same selection "
+        "over Socket.IO until run.ended or Ctrl+C. Use `--once` for HTTP replay alone. "
+        "Each JSONL line saves one metadata page and its cursor before acknowledgement. "
+        "Repeat the command after a disconnect or credential renewal for the same identity. "
+        "A gap, expired mark, changed scope or corrupt log stops the watcher. Confirm access "
+        "before replaying into a new private file. Protect prior logs as sensitive metadata.",
+        "",
+        "Look for stage.ready, stage.admitted (running), stage.accepted, stage.failed and "
+        "run.ended. ATTENTION marks waits, holds and failures, with a terminal bell for live "
+        "alerts. Replayed waits may already be resolved. A wait alone does not identify a "
+        "person gate. Inspect the current stage through a separately authorized read. "
+        "No notification approves, resumes or starts work.",
+        "",
+        "### Inspect recent changes",
+        "",
+        "From the checkout, read the last two minutes even if no watcher was running.",
+        "",
+        "```powershell",
+        r".\.venv\Scripts\python.exe -B -m tools.record.recent_run $runId "
+        "--profile-file $profileFile --seconds 120",
+        "```",
+        "",
+        "Use `--since` and `--until` with ISO timestamps including offsets for an absolute "
+        "interval. The start is inclusive and the end exclusive. Event time selects rows and "
+        "sequence orders them. Use `--stage` for an address and its descendants, repeat "
+        "`--kind` to filter, and set `--limit` from 1 to 100 for the most recent matches. "
+        "Counts include omitted matches. A separate current-state read covers the whole run "
+        "and may have advanced since the event cut.",
+        "",
+        "Pass `--cache $logFile` to read a private, complete watcher log from sequence one. "
+        "The reader validates it and asks the server to resume before showing any events. "
+        "It never writes to the log. Without a cache it reads from the beginning. After "
+        "100 new pages the reader stops without claiming coverage. Use the watcher to catch "
+        "up, then inspect again. A zero count covers only the selected status events through "
+        "the reported sequence. A gap or refusal gives no answer. Recheck access before "
+        "rebuilding an expired cache in a new file.",
         "",
         "## Authority and recovery",
         "",
         f"Policy `{events.POLICY}` requires a person and current record permission. "
+        "Before approval this can be the workflow owner, the represented person who sealed "
+        "the run or a person holding an explicit live record grant covering the selection. "
+        "The local installation owner can be a different identity. The approver route alone "
+        "starts after approval.",
+        "",
+        f"Policy `{events.SUBMITTER_POLICY}` requires a scoped agent with the explicit "
+        "`run_subscription` operation both at seal time and now. The verified agent and "
+        "represented person must match the launch audit and both must remain authorized. "
+        "Include this read in the approved operation set before submitting a new mission. "
+        "Renew the same identity with unchanged grants. A replacement agent cannot inherit "
+        "the old run. No record, budget, body or action permission follows from this read.",
+        "",
+        "Agents must send `detail: status`. Omit kinds for all allowed transitions or select "
+        "a subset of " + ", ".join(f"`{kind}`" for kind in sorted(events.SUBMITTER_KINDS)) + ". "
+        "The agent payload contains only address and attempt. The subscribe response "
+        "negotiates transport. An unauthorized run yields an unavailable gap before delivery.",
+        "",
         "Keep each user, run, decoded path and normalized selection in a separate cache. "
         "Each item has a scope-local id, kind, timestamp, payload and digest. Hash the "
         "canonical JSON of id, kind, at and payload with SHA-256. Treat reuse with a changed "

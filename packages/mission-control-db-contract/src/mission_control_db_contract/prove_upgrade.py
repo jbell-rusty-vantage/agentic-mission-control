@@ -208,7 +208,7 @@ def prove_upgrade(root: Path) -> None:
     for version in sorted(EARLIER):
         with disposable_database(root) as db:
             install(db, {}, version)
-            if version.startswith("2.1."):
+            if version.startswith(("2.1.", "2.2.")):
                 if issues := run_install_check(db, sources, version):
                     raise ContractError(f"fresh install {version}: " + "; ".join(issues))
                 with db.transaction(force_rollback=True):

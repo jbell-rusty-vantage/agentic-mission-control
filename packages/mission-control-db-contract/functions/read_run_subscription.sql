@@ -1,4 +1,4 @@
--- Person-only, read-only projection. Keep the released read_run_feed and record_resume intact.
+-- People require record permission. The submitting agent has a separate status-only audience.
 CREATE FUNCTION mission_control.read_run_subscription(p_run uuid,p_reader uuid,p_prefix text,p_view jsonb,p_cursor uuid,p_through uuid,p_history boolean,p_limit integer)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 DECLARE
@@ -18,10 +18,11 @@ DECLARE
   items_ jsonb;
   more_ boolean;
   money_ boolean;
+  submitter_ boolean:=coalesce(p_view->>'policy'='submitter-status/1',false);
 BEGIN
   IF p_limit NOT BETWEEN 1 AND 100 OR p_limit IS NULL OR p_prefix IS NULL OR p_view IS NULL
      OR jsonb_typeof(p_view->'kinds') IS DISTINCT FROM 'array' THEN RETURN NULL; END IF;
-  IF NOT record_permitted(p_run,p_reader,p_prefix) THEN RETURN NULL; END IF;
+  IF NOT submitter_ AND NOT record_permitted(p_run,p_reader,p_prefix) THEN RETURN NULL; END IF;
   audience_:=subscription_audience(p_run,p_reader,p_prefix,p_view);
   IF audience_ IS NULL THEN RETURN NULL; END IF;
   IF p_cursor IS NOT NULL THEN
@@ -39,7 +40,7 @@ BEGIN
   start_:=subscription_cursor(p_run,p_reader,audience_,0,0);
   SELECT salt INTO salt_ FROM subscription_mark WHERE id=start_ AND tenant_id=current_tenant();
   IF salt_ IS NULL THEN RETURN jsonb_build_object('state','gap'); END IF;
-  money_:=budget_authorized(p_run,p_reader,p_view->>'budget_operation');
+  money_:=NOT submitter_ AND budget_authorized(p_run,p_reader,p_view->>'budget_operation');
 
   -- H, open states and the suffix share a statement snapshot. Neither the private
   -- journal position nor the per-session entry ordinal belongs to this projection.
@@ -62,13 +63,14 @@ BEGIN
            FROM money_posting m WHERE m.run_id=p_run AND m.tenant_id=c.tenant_id AND m.position=c.position
            HAVING count(*)>0) END)) AS payload
     FROM record_change c JOIN entry e ON e.id=c.entry_id AND e.run_id=c.run_id AND e.tenant_id=c.tenant_id
-    WHERE c.tenant_id=current_tenant() AND c.run_id=p_run AND c.position>after_
+    WHERE NOT submitter_ AND c.tenant_id=current_tenant() AND c.run_id=p_run AND c.position>after_
       AND (bound_ IS NULL OR c.position<=bound_)
       AND e.kind<>'reasoning' AND e.data_class IS NULL AND e.terms IS NULL
       AND c.descriptor->>'kind'<>'reasoning' AND NOT c.descriptor ?| ARRAY['class','terms']
     UNION ALL
     SELECT j.position,j.body->>'address',j.event_type,j.event_type='stage.admitted',
       to_jsonb(to_char(j.at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+      CASE WHEN submitter_ THEN jsonb_build_object('attempt',j.body->'attempt') ELSE
       jsonb_strip_nulls(jsonb_build_object('attempt',j.body->'attempt',
         'command',CASE WHEN j.event_type IN ('command.accepted','command.refused','command.applied') AND
            j.body#>>'{ids,kind}' IN ('pause','resume','stop','tell','interrupt','relay','add_context','raise_budget')
@@ -76,9 +78,11 @@ BEGIN
         'generation',CASE WHEN jsonb_typeof(j.body#>'{ids,generation}')='number' THEN j.body#>'{ids,generation}' END,
         'exchange',CASE WHEN jsonb_typeof(j.body#>'{ids,exchange}')='number' THEN j.body#>'{ids,exchange}' END,
         'revision',CASE WHEN j.event_type='output.edited' THEN j.body#>'{ids,revision_id}' END,
-        'parent',CASE WHEN j.event_type='output.edited' THEN j.body#>'{ids,parent}' END))
+        'parent',CASE WHEN j.event_type='output.edited' THEN j.body#>'{ids,parent}' END)) END
     FROM run_journal j
     WHERE j.tenant_id=current_tenant() AND j.run_id=p_run AND j.position>after_
+      AND (NOT submitter_ OR split_part(j.event_type,'.',1) IN
+           ('launch','run','stage','request','review','budget','takeover','approval'))
       AND (bound_ IS NULL OR j.position<=bound_) AND j.event_type IN (
         -- BEGIN GENERATED JOURNAL KINDS
         'agent.retry_requested',
@@ -147,7 +151,7 @@ BEGIN
            ORDER BY position),'[]'::jsonb)
     INTO h_,high_,last_,current_,more_,items_ FROM page;
 
-  IF NOT record_permitted(p_run,p_reader,p_prefix)
+  IF (NOT submitter_ AND NOT record_permitted(p_run,p_reader,p_prefix))
      OR subscription_audience(p_run,p_reader,p_prefix,p_view) IS DISTINCT FROM audience_ THEN RETURN NULL; END IF;
   IF snapshot_ THEN last_:=h_; current_:=high_; END IF;
   next_:=subscription_cursor(p_run,p_reader,audience_,current_,last_);

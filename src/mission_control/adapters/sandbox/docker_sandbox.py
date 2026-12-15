@@ -69,7 +69,54 @@ def err(e):
     if isinstance(e, IsADirectoryError): return "is_directory"
     if isinstance(e, PermissionError): return "permission_denied"
     return "invalid_path"
-if mode == "put":
+if mode == "layout":
+    # Native, descriptor-relative operations. Never follow a reader-created symlink,
+    # replace a different file or open a device as an ordinary attachment.
+    import stat
+    spec = json.load(sys.stdin)
+    flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
+    def directory(path):
+        fd = os.open("/workspace", flags)
+        try:
+            for part in path:
+                if part in ("", ".", "..") or "/" in part or "\\" in part:
+                    raise ValueError("invalid component")
+                try:
+                    os.mkdir(part, dir_fd=fd)
+                except FileExistsError:
+                    pass
+                child = os.open(part, flags, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            return fd
+        except BaseException:
+            os.close(fd)
+            raise
+    for folder in spec["directories"]:
+        os.close(directory(folder.split("/")))
+    for path, raw in spec["files"]:
+        *parents, name = path.split("/")
+        if name in ("", ".", "..") or "\\" in name:
+            raise ValueError("invalid file")
+        data = base64.b64decode(raw, validate=True)
+        fd = directory(parents)
+        try:
+            try:
+                target = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                                 0o600, dir_fd=fd)
+            except FileExistsError:
+                target = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+                with os.fdopen(target, "rb") as stream:
+                    regular = stat.S_ISREG(os.fstat(target).st_mode)
+                    if not regular or stream.read(len(data)+1) != data:
+                        raise ValueError("workspace collision")
+            else:
+                with os.fdopen(target, "wb") as stream:
+                    stream.write(data)
+        finally:
+            os.close(fd)
+    json.dump(True, sys.stdout)
+elif mode == "put":
     out = []
     for path, data in json.load(sys.stdin)["files"]:
         try:
@@ -97,7 +144,8 @@ elif mode == "list":
     root = sys.argv[2]
     found = []
     for base, dirs, names in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") or
+                         (base == "/workspace/firecrawl" and d == ".artifacts"))
         for name in sorted(names):
             if not name.startswith("."):
                 p = os.path.join(base, name)
@@ -219,6 +267,17 @@ class DockerHandle:
     def list_files(self, root: str) -> Sequence[tuple[str, int]]:
         found = cast(list[list[object]], self._script(["list", root], {}))
         return [(str(p), int(cast(int, s))) for p, s in found]
+
+    def place_layout(self, directories: Sequence[str], files: Sequence[tuple[str, bytes]]) -> None:
+        """Create managed workspace entries without replacing prior work on replay."""
+        request = {
+            "directories": list(directories),
+            "files": [[path, base64.b64encode(data).decode()] for path, data in files],
+        }
+        try:
+            self._script(["layout"], request)
+        except DockerFailed as error:
+            raise ValueError("sandbox refused workspace files") from error
 
 
 class DockerSandbox:

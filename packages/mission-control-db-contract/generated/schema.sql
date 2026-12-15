@@ -463,6 +463,55 @@ CREATE POLICY installation_scope ON mission_control.addressed_command FOR ALL
   TO mc_installation
   USING (true) WITH CHECK (true);
 -- role: mc_owner
+CREATE TABLE mission_control.agent_catalog_revision (
+  tenant_id uuid NOT NULL,
+  agent uuid NOT NULL REFERENCES mission_control.principal(id),
+  sponsor uuid NOT NULL REFERENCES mission_control.principal(id),
+  revision bigint GENERATED ALWAYS AS IDENTITY,
+  old_items text[] NOT NULL,
+  new_items text[] NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id,agent,revision),
+  CONSTRAINT agent_catalog_revision_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+-- role: mc_owner
+ALTER TABLE mission_control.agent_catalog_revision ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.agent_catalog_revision FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.agent_catalog_revision FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.agent_catalog_revision FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
+CREATE TABLE mission_control.agent_subscription_revision (
+  tenant_id uuid NOT NULL,
+  agent uuid NOT NULL REFERENCES mission_control.principal(id),
+  sponsor uuid NOT NULL REFERENCES mission_control.principal(id),
+  prior_operations text[] NOT NULL,
+  new_operations text[] NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, agent),
+  CONSTRAINT agent_subscription_revision_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES mission_control.tenant (id)
+);
+-- role: mc_owner
+ALTER TABLE mission_control.agent_subscription_revision ENABLE ROW LEVEL SECURITY;
+-- role: mc_owner
+ALTER TABLE mission_control.agent_subscription_revision FORCE ROW LEVEL SECURITY;
+-- role: mc_owner
+CREATE POLICY tenant_isolation ON mission_control.agent_subscription_revision FOR ALL
+  TO mc_owner, mc_api, mc_decider, mc_unit, mc_dispatcher, mc_views, mc_drainer, mc_ingress, mc_exit
+  USING (tenant_id = mission_control.current_tenant())
+  WITH CHECK (tenant_id = mission_control.current_tenant());
+-- role: mc_owner
+CREATE POLICY installation_scope ON mission_control.agent_subscription_revision FOR ALL
+  TO mc_installation
+  USING (true) WITH CHECK (true);
+-- role: mc_owner
 CREATE TABLE mission_control.workflow (
   id uuid NOT NULL,
   tenant_id uuid NOT NULL,
@@ -2932,6 +2981,7 @@ DECLARE
   v_effective text;
   v_changed integer;
   v_parent mission_control.launch_decision%ROWTYPE;
+  v_policy mission_control.launch_policy_rule%ROWTYPE;
 BEGIN
   -- Guard 1.
   IF p_decision_id IS NULL OR p_audit_id IS NULL OR p_subject_id IS NULL
@@ -2980,11 +3030,33 @@ BEGIN
     RETURN;
   END IF;
   -- Guard 4 is the offer's, from build step 13.
-  -- Guard 5: the decision order of A5 step 3 d. At build step 2 only `person` can pass.
+  -- An explicit answer takes precedence. Never apply a policy to a refused or revoked run.
   -- reading: "the run's sealed hash" is the run's configuration_hash, the effective run configuration's whole hash
   SELECT * INTO v_a FROM mission_control.approval a WHERE a.run_id = p_run_id AND a.kind = 'one_start';
   IF FOUND THEN
     v_effective := mission_control.approval_effective_state(v_a.kind, v_a.state, v_a.lapses_at, now());
+  END IF;
+  IF v_effective='pending' AND p_operation='launch_start'
+     AND operation_granted_in(p_authority->'operations',p_operation) THEN
+    v_policy:=mission_control.launch_delegation(p_run_id,p_subject_id,p_actor_chain,p_authority);
+    IF v_policy.rule_id IS NOT NULL THEN
+      -- Close the unanswered offer without inventing a human answer.
+      UPDATE mission_control.approval SET state='lapsed' WHERE id=v_a.id AND state='pending';
+      IF NOT FOUND THEN RAISE EXCEPTION 'launch offer changed' USING ERRCODE='40001'; END IF;
+      INSERT INTO mission_control.launch_decision(id,tenant_id,run_id,kind,configuration_hash,
+        rule_id,policy_version,sponsor_id,request_id)
+        VALUES(p_decision_id,current_tenant(),p_run_id,'policy',v_hash,
+          v_policy.rule_id,v_policy.version,p_subject_id,p_request_id);
+      INSERT INTO mission_control.principal(id,tenant_id,kind,issuer,issuer_subject,written_by,created_at)
+        VALUES(p_run_id,current_tenant(),'run','mission-control/run',p_run_id::text,'start_run',now());
+      PERFORM mission_control.write_audit_row(p_audit_id,p_operation,p_request_id,p_subject_id,p_actor_chain,
+        p_authority,p_decision_id,v_policy.rule_id,v_policy.version,'started',
+        jsonb_build_object('run_id',p_run_id,'configuration_hash',v_hash,'act',v_policy.conditions->>'act'),NULL);
+      PERFORM mission_control.append_event(p_run_id,'','launch.decided','',0,
+        jsonb_build_object('launch_decision',p_decision_id,'rule_id',v_policy.rule_id,'policy_version',v_policy.version));
+      RETURN QUERY SELECT false,p_decision_id,'policy'::text,p_subject_id;
+      RETURN;
+    END IF;
   END IF;
   IF v_effective IS DISTINCT FROM 'approved' OR v_a.configuration_hash IS DISTINCT FROM v_hash THEN
     -- A5 step 3 f: start_refusal, from the run's one-start approval.
@@ -3146,8 +3218,12 @@ BEGIN
            AND settled_at IS NOT NULL AND decided_at IS NULL;
       END IF;
 
-      IF v_new_status IS DISTINCT FROM v_old_status
-         AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'cancelled') THEN
+      IF v_new_status = 'running' AND v_old_status IN ('paused', 'waiting')
+         AND v_d->>'cause' = 'condition' THEN
+        PERFORM mission_control.append_event(p_run_id, p_scope, 'stage.resumed', v_address, v_attempt,
+                                             '{}'::jsonb);
+      ELSIF v_new_status IS DISTINCT FROM v_old_status
+         AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'paused', 'cancelled') THEN
         v_ids := '{}'::jsonb;
         IF v_d->'witness' IS NOT NULL AND v_d->'witness' <> 'null'::jsonb THEN
           v_ids := v_ids || jsonb_build_object('activation', v_d->'witness');
@@ -3343,6 +3419,51 @@ BEGIN
 END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.increase_run_money FROM PUBLIC;
+-- role: mc_owner
+CREATE FUNCTION mission_control.launch_delegation(p_run uuid,p_person uuid,p_actor_chain jsonb,p_authority jsonb)
+RETURNS mission_control.launch_policy_rule LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+DECLARE
+  agent_ uuid := (p_actor_chain->-1->>'principal')::uuid;
+  rule_ text := 'delegate-' || left(encode(sha256(convert_to(p_person::text || ':' || agent_::text,'UTF8')),'hex'),48);
+  grant_ launch_policy_rule%ROWTYPE;
+  at_ timestamptz;
+BEGIN
+  IF jsonb_array_length(p_actor_chain)<>1 OR p_actor_chain->0->>'kind' IS DISTINCT FROM 'agent'
+     OR p_authority->>'grant' IS DISTINCT FROM 'scoped'
+     OR NOT coalesce(operation_granted_in(p_authority->'operations','launch_start'),false)
+    THEN RETURN NULL; END IF;
+  SELECT * INTO grant_ FROM launch_policy_rule WHERE tenant_id=current_tenant() AND rule_id=rule_
+    AND written_by=p_person AND NOT retired AND effect='permit' AND action='launch'
+    AND principals=jsonb_build_array(agent_) AND resource->>'workflow'='new_seals_by_agent'
+    AND conditions#>>'{fields,action}'='allow_new_uncapped_paid_runs_for_24_hours'
+    FOR UPDATE;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  at_:=clock_timestamp();
+  IF grant_.written_at>at_ OR at_>=grant_.written_at+interval '24 hours' OR NOT EXISTS (
+    SELECT FROM effective_run_configuration c JOIN run r ON r.id=c.run_id AND r.tenant_id=c.tenant_id
+    JOIN workflow w ON w.id=c.workflow_id AND w.tenant_id=c.tenant_id
+    JOIN approval a ON a.run_id=r.id AND a.tenant_id=r.tenant_id AND a.kind='one_start'
+    JOIN audit_row ar ON ar.request_id=a.request_id AND ar.tenant_id=a.tenant_id AND ar.operation='launch_submit'
+    JOIN principal p ON p.id=p_person AND p.tenant_id=c.tenant_id AND p.kind='person'
+    JOIN principal g ON g.id=agent_ AND g.tenant_id=c.tenant_id AND g.kind='agent'
+    WHERE c.tenant_id=current_tenant() AND c.run_id=p_run AND c.sealed_by=p_person AND w.owner_id=p_person
+      AND c.sealed_at>=grant_.written_at AND c.sealed_at<=at_ AND r.parent_run_id IS NULL
+      AND r.status='pending' AND c.hash=r.configuration_hash AND a.configuration_hash=c.hash
+      AND a.state='pending' AND a.answer IS NULL AND a.lapses_at>at_ AND a.opened_by=p_person
+      AND ar.inputs->>'workflow_id'=c.workflow_id::text AND ar.inputs->>'lock_hash'=c.lock_hash
+      AND ar.subject_id=p_person AND ar.outcome='sealed' AND ar.actor_chain=p_actor_chain
+      AND ar.authority->>'grant'='scoped' AND operation_granted_in(ar.authority->'operations','launch_start')
+      AND operation_granted_in(ar.authority->'operations','launch_submit')
+      AND p.operations @> ARRAY['access_launch_delegation','launch_approve','launch_submit','launch_start']
+      AND g.operations @> ARRAY['launch_submit','launch_start'] AND p.revoked_at IS NULL AND g.revoked_at IS NULL
+      AND (p.expires_at IS NULL OR p.expires_at>at_) AND (g.expires_at IS NULL OR g.expires_at>at_)
+      AND (c.graph::jsonb#>>'{ceilings,run_usd_micros}') IS NULL
+      AND NOT jsonb_path_exists(c.graph::jsonb,'$.exports[*].publish[*]')
+  ) THEN RETURN NULL; END IF;
+  RETURN grant_;
+END $$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.launch_delegation FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.link_fork_heads(p_run uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
@@ -3933,7 +4054,7 @@ RETURNS bytea LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
   SELECT sha256(convert_to(jsonb_build_array(
     current_tenant(),r.id,r.workflow_id,r.configuration_hash,p_reader,p_prefix,p_view,
     p.created_at,p.operations,p.expires_at,
-    budget_authorized(r.id,p_reader,p_view->>'budget_operation'),
+    (p_view->'kinds' ? 'entry.closed' AND budget_authorized(r.id,p_reader,p_view->>'budget_operation')),
     -- Terms may arrive on close. Retire the affected projection even when the
     -- close itself must be omitted. Never rotate an unrelated sibling's marks.
     (SELECT max(c.position) FROM record_change c
@@ -3946,11 +4067,27 @@ RETURNS bytea LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mission_con
        FROM record_reader_grant g WHERE g.run_id=r.id AND g.tenant_id=r.tenant_id
        AND g.reader=p_reader AND g.purpose='live'
        AND (g.prefix='' OR g.prefix=p_prefix OR starts_with(p_prefix,g.prefix||'/'))),
+    -- A direct reader can follow launch.waiting across their own approval. Readers
+    -- relying on approval still lose their marks when that authority changes.
     (SELECT jsonb_agg(a.id ORDER BY a.id) FROM approval a WHERE a.tenant_id=r.tenant_id
+       AND p_reader NOT IN (w.owner_id,cfg.sealed_by)
        AND a.run_id=r.id AND a.answered_by=p_reader AND a.state IN ('approved','used'))
   )::text,'UTF8'))
-  FROM run r JOIN principal p ON p.id=p_reader AND p.tenant_id=r.tenant_id AND p.kind='person'
+  FROM run r JOIN principal p ON p.id=p_reader AND p.tenant_id=r.tenant_id
+  JOIN effective_run_configuration cfg ON cfg.run_id=r.id AND cfg.tenant_id=r.tenant_id
+  JOIN workflow w ON w.id=r.workflow_id AND w.tenant_id=r.tenant_id
   WHERE r.tenant_id=current_tenant() AND r.id=p_run
+    AND ((p.kind='person' AND p_view->>'policy'='person-descriptors/1')
+      OR (p.kind='agent' AND p_view->>'policy'='submitter-status/1'
+        AND p_view->>'detail'='status' AND p_view->'actors'=jsonb_build_array(p_reader)
+        -- Match the presenting agent and its operation at seal time and now. This
+        -- predicate checks the submitted run, granting no right to perform an act.
+        AND steering_authorized(r.id,p_reader,p_view->>'status_operation')
+        AND EXISTS (SELECT 1 FROM principal represented
+          WHERE represented.id=cfg.sealed_by AND represented.tenant_id=r.tenant_id AND represented.kind='person'
+            AND represented.id::text=p_view->>'subject' AND represented.revoked_at IS NULL
+            AND (represented.expires_at IS NULL OR represented.expires_at>now())
+            AND (represented.operations IS NULL OR p_view->>'status_operation'=ANY(represented.operations)))))
 $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.subscription_audience FROM PUBLIC;
@@ -5986,7 +6123,7 @@ CREATE FUNCTION mission_control.contract_version() RETURNS text
 LANGUAGE plpgsql IMMUTABLE SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
 BEGIN
-  RETURN '2.1.8';
+  RETURN '2.2.1';
 END
 $$;
 -- role: mc_installation
@@ -6246,6 +6383,36 @@ BEGIN
 END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.effect_intent FROM PUBLIC;
+-- role: mc_installation
+CREATE FUNCTION mission_control.enable_agent_subscription(p_tenant uuid,p_sponsor uuid,p_agent uuid,p_before text[]) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+DECLARE
+  sponsor_ principal%ROWTYPE;
+  agent_ principal%ROWTYPE;
+  next_ text[];
+BEGIN
+  SELECT * INTO sponsor_ FROM principal WHERE tenant_id=p_tenant AND id=p_sponsor
+    AND kind='person' AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())
+    AND 'run_subscription'=ANY(operations) AND EXISTS (
+      SELECT FROM person_passkey WHERE tenant_id=p_tenant AND person=p_sponsor) FOR SHARE;
+  IF NOT FOUND THEN RETURN 'unavailable'; END IF;
+  SELECT * INTO agent_ FROM principal WHERE tenant_id=p_tenant AND id=p_agent AND kind='agent'
+    AND issuer=sponsor_.issuer AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())
+    AND written_by='installer' AND 'launch_submit'=ANY(operations)
+    AND operations <@ sponsor_.operations AND catalog_items <@ sponsor_.catalog_items FOR UPDATE;
+  IF NOT FOUND OR p_before IS NULL OR 'run_subscription'=ANY(p_before)
+    OR array_position(p_before,NULL) IS NOT NULL THEN RETURN 'unavailable'; END IF;
+  SELECT array_agg(op ORDER BY op COLLATE "C") INTO next_
+    FROM unnest(array_append(p_before,'run_subscription')) op;
+  IF agent_.operations=next_ THEN RETURN 'unchanged'; END IF;
+  IF agent_.operations<>p_before THEN RETURN 'conflict'; END IF;
+  UPDATE principal SET operations=next_ WHERE tenant_id=p_tenant AND id=p_agent;
+  INSERT INTO agent_subscription_revision(tenant_id,agent,sponsor,prior_operations,new_operations)
+    VALUES(p_tenant,p_agent,p_sponsor,p_before,next_);
+  RETURN 'updated';
+END $$;
+-- role: mc_installation
+REVOKE EXECUTE ON FUNCTION mission_control.enable_agent_subscription FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.enrol_person_passkey(p_person uuid,p_token_hash text,p_credential text,p_public_key text,p_counter bigint) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
@@ -6259,6 +6426,39 @@ BEGIN
 END $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.enrol_person_passkey FROM PUBLIC;
+-- role: mc_installation
+CREATE FUNCTION mission_control.extend_agent_catalog(p_tenant uuid,p_sponsor uuid,p_agent uuid,p_before text[],p_after text[]) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+DECLARE
+  sponsor_ principal%ROWTYPE;
+  prior_ text[];
+BEGIN
+  SELECT * INTO sponsor_ FROM principal WHERE tenant_id=p_tenant AND id=p_sponsor
+    AND kind='person' AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())
+    AND catalog_items IS NOT NULL AND EXISTS (
+      SELECT FROM person_passkey WHERE tenant_id=p_tenant AND person=p_sponsor)
+    AND EXISTS (SELECT FROM agent_subscription_revision
+      WHERE tenant_id=p_tenant AND sponsor=p_sponsor AND agent=p_agent) FOR SHARE;
+  IF NOT FOUND OR p_before IS NULL OR p_after IS NULL OR cardinality(p_after)>128
+    OR NOT p_before <@ p_after OR NOT p_after <@ sponsor_.catalog_items
+    OR p_after IS DISTINCT FROM ARRAY(SELECT DISTINCT item COLLATE "C" FROM unnest(p_after) item ORDER BY 1)
+    OR EXISTS (SELECT FROM unnest(p_after) item WHERE item IS NULL OR
+      (NOT item=ANY(p_before) AND item !~ '^(skill|agent_profile):[a-z0-9][a-z0-9_-]{0,127}$'))
+  THEN RETURN 'unavailable'; END IF;
+  SELECT catalog_items INTO prior_ FROM principal WHERE tenant_id=p_tenant AND id=p_agent
+    AND kind='agent' AND issuer=sponsor_.issuer AND written_by='installer'
+    AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())
+    AND operations <@ sponsor_.operations AND 'launch_submit'=ANY(operations) FOR UPDATE;
+  IF NOT FOUND OR prior_ IS NULL THEN RETURN 'unavailable'; END IF;
+  IF prior_=p_after THEN RETURN 'unchanged'; END IF;
+  IF prior_<>p_before THEN RETURN 'conflict'; END IF;
+  UPDATE principal SET catalog_items=p_after WHERE id=p_agent AND tenant_id=p_tenant;
+  INSERT INTO agent_catalog_revision(tenant_id,agent,sponsor,old_items,new_items)
+    VALUES(p_tenant,p_agent,p_sponsor,prior_,p_after);
+  RETURN 'updated';
+END $$;
+-- role: mc_installation
+REVOKE EXECUTE ON FUNCTION mission_control.extend_agent_catalog FROM PUBLIC;
 -- role: mc_owner
 CREATE FUNCTION mission_control.extend_container_limit(p_run_id uuid,p_address text,p_position bigint,p_limit integer,p_actor uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
@@ -7782,10 +7982,11 @@ DECLARE
   items_ jsonb;
   more_ boolean;
   money_ boolean;
+  submitter_ boolean:=coalesce(p_view->>'policy'='submitter-status/1',false);
 BEGIN
   IF p_limit NOT BETWEEN 1 AND 100 OR p_limit IS NULL OR p_prefix IS NULL OR p_view IS NULL
      OR jsonb_typeof(p_view->'kinds') IS DISTINCT FROM 'array' THEN RETURN NULL; END IF;
-  IF NOT record_permitted(p_run,p_reader,p_prefix) THEN RETURN NULL; END IF;
+  IF NOT submitter_ AND NOT record_permitted(p_run,p_reader,p_prefix) THEN RETURN NULL; END IF;
   audience_:=subscription_audience(p_run,p_reader,p_prefix,p_view);
   IF audience_ IS NULL THEN RETURN NULL; END IF;
   IF p_cursor IS NOT NULL THEN
@@ -7803,7 +8004,7 @@ BEGIN
   start_:=subscription_cursor(p_run,p_reader,audience_,0,0);
   SELECT salt INTO salt_ FROM subscription_mark WHERE id=start_ AND tenant_id=current_tenant();
   IF salt_ IS NULL THEN RETURN jsonb_build_object('state','gap'); END IF;
-  money_:=budget_authorized(p_run,p_reader,p_view->>'budget_operation');
+  money_:=NOT submitter_ AND budget_authorized(p_run,p_reader,p_view->>'budget_operation');
 
   -- H, open states and the suffix share a statement snapshot. Neither the private
   -- journal position nor the per-session entry ordinal belongs to this projection.
@@ -7826,13 +8027,14 @@ BEGIN
            FROM money_posting m WHERE m.run_id=p_run AND m.tenant_id=c.tenant_id AND m.position=c.position
            HAVING count(*)>0) END)) AS payload
     FROM record_change c JOIN entry e ON e.id=c.entry_id AND e.run_id=c.run_id AND e.tenant_id=c.tenant_id
-    WHERE c.tenant_id=current_tenant() AND c.run_id=p_run AND c.position>after_
+    WHERE NOT submitter_ AND c.tenant_id=current_tenant() AND c.run_id=p_run AND c.position>after_
       AND (bound_ IS NULL OR c.position<=bound_)
       AND e.kind<>'reasoning' AND e.data_class IS NULL AND e.terms IS NULL
       AND c.descriptor->>'kind'<>'reasoning' AND NOT c.descriptor ?| ARRAY['class','terms']
     UNION ALL
     SELECT j.position,j.body->>'address',j.event_type,j.event_type='stage.admitted',
       to_jsonb(to_char(j.at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+      CASE WHEN submitter_ THEN jsonb_build_object('attempt',j.body->'attempt') ELSE
       jsonb_strip_nulls(jsonb_build_object('attempt',j.body->'attempt',
         'command',CASE WHEN j.event_type IN ('command.accepted','command.refused','command.applied') AND
            j.body#>>'{ids,kind}' IN ('pause','resume','stop','tell','interrupt','relay','add_context','raise_budget')
@@ -7840,9 +8042,11 @@ BEGIN
         'generation',CASE WHEN jsonb_typeof(j.body#>'{ids,generation}')='number' THEN j.body#>'{ids,generation}' END,
         'exchange',CASE WHEN jsonb_typeof(j.body#>'{ids,exchange}')='number' THEN j.body#>'{ids,exchange}' END,
         'revision',CASE WHEN j.event_type='output.edited' THEN j.body#>'{ids,revision_id}' END,
-        'parent',CASE WHEN j.event_type='output.edited' THEN j.body#>'{ids,parent}' END))
+        'parent',CASE WHEN j.event_type='output.edited' THEN j.body#>'{ids,parent}' END)) END
     FROM run_journal j
     WHERE j.tenant_id=current_tenant() AND j.run_id=p_run AND j.position>after_
+      AND (NOT submitter_ OR split_part(j.event_type,'.',1) IN
+           ('launch','run','stage','request','review','budget','takeover','approval'))
       AND (bound_ IS NULL OR j.position<=bound_) AND j.event_type IN (
         -- BEGIN GENERATED JOURNAL KINDS
         'agent.retry_requested',
@@ -7911,7 +8115,7 @@ BEGIN
            ORDER BY position),'[]'::jsonb)
     INTO h_,high_,last_,current_,more_,items_ FROM page;
 
-  IF NOT record_permitted(p_run,p_reader,p_prefix)
+  IF (NOT submitter_ AND NOT record_permitted(p_run,p_reader,p_prefix))
      OR subscription_audience(p_run,p_reader,p_prefix,p_view) IS DISTINCT FROM audience_ THEN RETURN NULL; END IF;
   IF snapshot_ THEN last_:=h_; current_:=high_; END IF;
   next_:=subscription_cursor(p_run,p_reader,audience_,current_,last_);
@@ -9394,6 +9598,59 @@ $$;
 -- role: mc_owner
 REVOKE EXECUTE ON FUNCTION mission_control.set_host_ceiling FROM PUBLIC;
 -- role: mc_owner
+CREATE FUNCTION mission_control.set_launch_delegation(p_person uuid,p_act uuid,p_key uuid,p_operation text,p_fields jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
+DECLARE
+  tenant_ uuid := current_tenant();
+  agent_ uuid := (p_fields->>'agent')::uuid;
+  rule_ text := 'delegate-' || left(encode(sha256(convert_to(p_person::text || ':' || agent_::text,'UTF8')),'hex'),48);
+  prior_ launch_policy_rule%ROWTYPE;
+  started_ timestamptz;
+  expires_ timestamptz;
+  enabling_ boolean := p_fields->>'action'='allow_new_uncapped_paid_runs_for_24_hours';
+  version_ integer;
+  result_ jsonb;
+BEGIN
+  IF p_operation IS DISTINCT FROM 'access_launch_delegation' OR agent_ IS NULL OR
+     (p_fields->>'action') NOT IN ('allow_new_uncapped_paid_runs_for_24_hours','revoke') OR
+     enabling_ IS NULL OR jsonb_typeof(p_fields->'expected_version') IS DISTINCT FROM 'number' OR
+     NOT EXISTS (SELECT FROM person_page_act a
+       JOIN person_passkey k ON k.id=a.passkey AND k.person=a.person AND k.tenant_id=a.tenant_id
+       JOIN principal p ON p.id=a.person AND p.tenant_id=a.tenant_id
+       WHERE a.tenant_id=tenant_ AND a.id=p_act AND a.person=p_person AND a.passkey=p_key
+         AND a.operation=p_operation AND a.fields=p_fields AND a.expires_at>clock_timestamp()
+         AND p.kind='person' AND p.revoked_at IS NULL AND (p.expires_at IS NULL OR p.expires_at>clock_timestamp())
+         AND p_operation=ANY(p.operations) AND (NOT enabling_ OR
+           (a.creator=agent_ AND p.operations @> ARRAY['launch_approve','launch_submit','launch_start'])))
+    THEN RETURN NULL; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(rule_,0));
+  SELECT conditions->'receipt' INTO result_ FROM launch_policy_rule
+   WHERE tenant_id=tenant_ AND rule_id=rule_ AND written_by=p_person AND conditions->>'act'=p_act::text;
+  IF FOUND THEN RETURN result_; END IF;
+  SELECT * INTO prior_ FROM launch_policy_rule WHERE tenant_id=tenant_ AND rule_id=rule_
+    ORDER BY version DESC LIMIT 1 FOR UPDATE;
+  version_:=coalesce(prior_.version,0)+1;
+  IF (p_fields->>'expected_version')::integer IS DISTINCT FROM version_-1 OR
+     (NOT enabling_ AND (prior_.effect IS DISTINCT FROM 'permit' OR prior_.retired))
+    THEN RETURN '{"state":"conflict"}'::jsonb; END IF;
+  IF NOT EXISTS (SELECT FROM principal WHERE tenant_id=tenant_ AND id=agent_ AND kind='agent'
+    AND issuer_subject='agent:'||(p_fields->>'agent_name') AND (NOT enabling_ OR
+      (revoked_at IS NULL AND (expires_at IS NULL OR expires_at>clock_timestamp())
+       AND operations @> ARRAY['launch_submit','launch_start','access_request']))) THEN RETURN NULL; END IF;
+  started_:=clock_timestamp();
+  expires_:=CASE WHEN enabling_ THEN started_+interval '24 hours' ELSE started_ END;
+  result_:=jsonb_build_object('state',CASE WHEN enabling_ THEN 'enabled' ELSE 'revoked' END,
+    'rule_id',rule_,'version',version_,'agent',agent_,'sponsor',p_person,'signed_at',started_,'expires_at',expires_);
+  UPDATE launch_policy_rule SET retired=true WHERE tenant_id=tenant_ AND rule_id=rule_ AND NOT retired;
+  INSERT INTO launch_policy_rule(tenant_id,rule_id,version,effect,principals,action,resource,conditions,written_by,written_at)
+    VALUES(tenant_,rule_,version_,CASE WHEN enabling_ THEN 'permit' ELSE 'deny' END,
+      jsonb_build_array(agent_),'launch','{"workflow":"new_seals_by_agent","versions":[null,null]}'::jsonb,
+      jsonb_build_object('act',p_act,'receipt',result_,'fields',p_fields),p_person,started_);
+  RETURN result_;
+END $$;
+-- role: mc_owner
+REVOKE EXECUTE ON FUNCTION mission_control.set_launch_delegation FROM PUBLIC;
+-- role: mc_owner
 CREATE FUNCTION mission_control.set_record_grant(p_run_id uuid,p_person uuid,p_reader uuid,p_prefix text,p_enabled boolean,p_purpose text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp AS $$
 BEGIN
@@ -9862,7 +10119,7 @@ BEGIN
  SELECT operations INTO old_ops FROM principal p WHERE p.id=p_person AND p.tenant_id=p_tenant
  AND p.kind='person' AND p.revoked_at IS NULL AND EXISTS(SELECT 1 FROM person_passkey WHERE person=p.id) FOR UPDATE;
  IF NOT FOUND OR old_ops IS NULL OR p_before IS NULL OR p_after IS NULL OR cardinality(p_after)>128 OR
-  p_after IS DISTINCT FROM ARRAY(SELECT DISTINCT op FROM unnest(p_after) op ORDER BY op COLLATE "C") OR
+  p_after IS DISTINCT FROM ARRAY(SELECT DISTINCT op COLLATE "C" FROM unnest(p_after) op ORDER BY 1) OR
   EXISTS(SELECT FROM unnest(p_after) op WHERE op IS NULL OR op !~ '^[a-z][a-z0-9_]{0,63}$')
  THEN RETURN 'unavailable'; END IF;
  IF old_ops=p_after THEN RETURN 'unchanged'; END IF;
@@ -10010,6 +10267,8 @@ GRANT EXECUTE ON FUNCTION mission_control.seal_configuration TO mc_api;
 GRANT EXECUTE ON FUNCTION mission_control.set_catalog_item_state TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.set_host_ceiling TO mc_api;
+-- role: mc_owner
+GRANT EXECUTE ON FUNCTION mission_control.set_launch_delegation TO mc_api;
 -- role: mc_owner
 GRANT EXECUTE ON FUNCTION mission_control.set_record_grant TO mc_api;
 -- role: mc_owner
@@ -10240,6 +10499,10 @@ GRANT EXECUTE ON FUNCTION mission_control.read_sandbox_exit TO mc_exit;
 GRANT EXECUTE ON FUNCTION mission_control.read_secrets TO mc_exit;
 -- role: mc_owner
 GRANT SELECT ON mission_control.host_ceiling TO mc_exit;
+-- role: mc_owner
+GRANT INSERT ON mission_control.agent_catalog_revision TO mc_installation;
+-- role: mc_owner
+GRANT INSERT, SELECT ON mission_control.agent_subscription_revision TO mc_installation;
 -- role: mc_owner
 GRANT INSERT ON mission_control.person_catalog_revision TO mc_installation;
 -- role: mc_owner

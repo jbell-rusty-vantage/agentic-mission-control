@@ -4,8 +4,8 @@
 -- reading: a decision whose attempt row is missing (cause settlement or condition) raises UNIT_UNKNOWN, which
 -- names "a unit or an attempt the run does not hold".
 -- reading: a `skip` checks that its unit exists in the scope (UNIT_UNKNOWN), as a `decide` does.
--- reading: a `decide` writes a `stage.<status>` event for a new status of ready, accepted, rejected, failed,
--- waiting and cancelled, the six 05 names; no event for any other status at step 2 (a `skip` writes its own).
+-- A condition returning an existing attempt to running is a resume. Initial admission
+-- and skipping have separate writers. A repeated observation is not a transition.
 CREATE FUNCTION mission_control.decide_results(p_run_id uuid, p_scope text, p_decisions jsonb) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = mission_control, pg_temp
 AS $$
@@ -96,8 +96,12 @@ BEGIN
            AND settled_at IS NOT NULL AND decided_at IS NULL;
       END IF;
 
-      IF v_new_status IS DISTINCT FROM v_old_status
-         AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'cancelled') THEN
+      IF v_new_status = 'running' AND v_old_status IN ('paused', 'waiting')
+         AND v_d->>'cause' = 'condition' THEN
+        PERFORM mission_control.append_event(p_run_id, p_scope, 'stage.resumed', v_address, v_attempt,
+                                             '{}'::jsonb);
+      ELSIF v_new_status IS DISTINCT FROM v_old_status
+         AND v_new_status IN ('ready', 'accepted', 'rejected', 'failed', 'waiting', 'paused', 'cancelled') THEN
         v_ids := '{}'::jsonb;
         IF v_d->'witness' IS NOT NULL AND v_d->'witness' <> 'null'::jsonb THEN
           v_ids := v_ids || jsonb_build_object('activation', v_d->'witness');

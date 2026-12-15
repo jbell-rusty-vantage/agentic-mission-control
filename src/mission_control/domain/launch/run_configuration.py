@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from collections.abc import Mapping
 from typing import Literal, Protocol, cast
@@ -74,7 +75,22 @@ def check_inputs(
     return tuple(issues)
 
 
-def input_bytes(value: JsonValue) -> tuple[bytes, str]:
+def input_bytes(value: JsonValue, *, media_type: str | None = None) -> tuple[bytes, str]:
+    """Decode a typed file envelope only for a file with an explicit media contract."""
+    if media_type is not None:
+        if isinstance(value, str) and media_type.lower().startswith("text/"):
+            return value.encode(), media_type
+        if not isinstance(value, dict) or set(value) != {"base64"}:
+            raise ValueError("expected a base64 file")
+        encoded = value["base64"]
+        if not isinstance(encoded, str):
+            raise ValueError("expected a base64 string")
+        data = base64.b64decode(encoded, validate=True)
+        if base64.b64encode(data).decode() != encoded:
+            raise ValueError("noncanonical base64")
+        if media_type.lower().startswith("text/"):
+            data.decode()
+        return data, media_type
     if isinstance(value, str):
         return value.encode("utf-8"), "text/plain; charset=utf-8"
     return canonical_bytes(value), "application/json"

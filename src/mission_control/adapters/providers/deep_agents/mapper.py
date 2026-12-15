@@ -12,7 +12,9 @@ from langchain_core.messages import AIMessage, AIMessageChunk, ToolCall, ToolMes
 from mission_control.application.ports.provider_port import PointHandle
 from mission_control.domain.agents.agent_configuration import ConfigSkill
 from mission_control.domain.engine.canonical_json import write_canonical
+from mission_control.domain.json_value import JsonValue
 from mission_control.domain.record.entry_types import CatalogUse, Content, EntryCause
+from mission_control.domain.sandbox.sandbox_rules import DEFAULT_COMMAND_SECONDS
 
 if TYPE_CHECKING:
     from mission_control.application.ports.provider_port import RecordSink
@@ -34,6 +36,33 @@ def tool_kind(name: str) -> str:
     }:
         return name
     return "tool_call"
+
+
+def shell_request(
+    identity: str, arguments: Mapping[str, Any], sandbox: str | None
+) -> dict[str, JsonValue]:
+    """Build the shell opening shared by streamed calls and checkpoint recovery."""
+    return {
+        "call_id": identity,
+        "sandbox": sandbox or "",
+        "timeout_seconds": int(arguments.get("timeout") or DEFAULT_COMMAND_SECONDS),
+    }
+
+
+def shell_reply(
+    arguments: Mapping[str, Any], message: ToolMessage
+) -> tuple[dict[str, JsonValue], Content]:
+    """Keep the command alongside the output because the close replaces the opening body."""
+    artifact = message.artifact if isinstance(message.artifact, dict) else {}
+    return {
+        "exit_code": artifact.get("exit_code") if message.status != "error" else None,
+        "truncated": bool(artifact.get("truncated", False)),
+    }, Content(
+        write_canonical(
+            {"command": str(arguments.get("command", "")), "output": str(message.content)}
+        ),
+        "application/json",
+    )
 
 
 @dataclass
@@ -80,22 +109,25 @@ class StreamMapper:
             self.calls[identity] = PendingCall(kind, monotonic_ns(), tool)
         return self.calls[identity]
 
-    async def pending_call(self, call: ToolCall) -> None:
+    async def pending_call(self, call: ToolCall, *, registered: bool = True) -> None:
+        """Record dispatch, keeping invalid child tool attempts separate from delegations."""
         identity = call.get("id")
         if not identity:
             return
+        if not registered:
+            await self.sink.open(
+                "tool_call", (identity,), facts={"call_id": identity, "tool": call["name"]}
+            )
+            self.calls[identity] = PendingCall(
+                "tool_call", monotonic_ns(), call["name"], call["args"]
+            )
+            return
         if call["name"] == "execute" and identity not in self.calls:
-            from mission_control.domain.sandbox.sandbox_rules import DEFAULT_COMMAND_SECONDS
-
             args = call["args"]
             await self.sink.open(
                 "shell",
                 (identity,),
-                facts={
-                    "call_id": identity,
-                    "sandbox": self.sandbox or "",
-                    "timeout_seconds": int(args.get("timeout") or DEFAULT_COMMAND_SECONDS),
-                },
+                facts=shell_request(identity, args, self.sandbox),
                 body=Content(str(args.get("command", "")).encode(), "text/plain"),
             )
             self.calls[identity] = PendingCall("shell", monotonic_ns(), "execute", args)
@@ -103,6 +135,14 @@ class StreamMapper:
         pending = await self._open_call(identity, call["name"])
         if pending is not None:
             pending.arguments = call["args"]
+
+    async def open_message(self, identity: str) -> None:
+        """Open a streamed message or a complete child reply exactly once."""
+        if identity not in self.pending:
+            await self.sink.open(
+                "message", (identity,), facts={"message_id": identity, "role": "agent"}
+            )
+            self.pending.add(identity)
 
     async def close_message(self, message: AIMessage) -> None:
         if not message.id or isinstance(message, AIMessageChunk):
@@ -147,69 +187,59 @@ class StreamMapper:
                     for call in message.tool_calls:
                         await self.pending_call(call)
                 elif isinstance(message, ToolMessage):
-                    pending = self.calls.pop(message.tool_call_id, None)
-                    if pending is None:
-                        continue
-                    arguments = message.response_metadata.get(
-                        "mc_effective_arguments", pending.arguments
-                    )
-                    if pending.kind == "shell":
-                        artifact = message.artifact if isinstance(message.artifact, dict) else {}
-                        await self.sink.close(
-                            "shell",
-                            (message.tool_call_id,),
-                            facts={
-                                "exit_code": artifact.get("exit_code")
-                                if message.status != "error"
-                                else None,
-                                "truncated": bool(artifact.get("truncated", False)),
-                            },
-                            # One body is kept for an entry (07): the close's replaces the
-                            # open's, so it holds the command (7.11's open body) beside the
-                            # output the session received (lead's reading, owner to confirm).
-                            body=Content(
-                                write_canonical(
-                                    {
-                                        "command": str(
-                                            (pending.arguments or {}).get("command", "")
-                                        ),
-                                        "output": str(message.content),
-                                    }
-                                ),
-                                "application/json",
-                            ),
-                        )
-                        continue
-                    payload = write_canonical({"arguments": arguments, "result": message.content})
-                    await self.sink.close(
-                        pending.kind,
-                        (message.tool_call_id,),
-                        facts={
-                            "status": "error" if message.status == "error" else "ok",
-                            **(
-                                {"external_usage": message.artifact["mc_metered_usage"]}
-                                if isinstance(message.artifact, dict)
-                                and "mc_metered_usage" in message.artifact
-                                and message.status != "error"
-                                else {}
-                            ),
-                            "duration_ms": (monotonic_ns() - pending.started) // 1_000_000,
-                        },
-                        body=Content(payload, "application/json"),
-                    )
+                    await self.close_tool(message)
 
-                    if pending.tool == "read_file" and message.status != "error":
-                        path = (arguments or {}).get("file_path")
-                        skill = self.skills.get(path) if isinstance(path, str) else None
-                        if skill:
-                            await self.sink.open_and_close(
-                                "skill_loaded",
-                                (message.tool_call_id,),
-                                facts={"skill": skill.ref, "call_id": message.tool_call_id},
-                                uses=(CatalogUse(skill.ref, skill.hash),),
-                            )
+    async def close_tool(self, message: ToolMessage) -> None:
+        """Pair a streamed or directly dispatched tool result with its opening."""
+        pending = self.calls.pop(message.tool_call_id, None)
+        if pending is None:
+            return
+        arguments = message.response_metadata.get("mc_effective_arguments", pending.arguments)
+        if pending.kind == "shell":
+            facts, body = shell_reply(pending.arguments or {}, message)
+            await self.sink.close("shell", (message.tool_call_id,), facts=facts, body=body)
+            return
+        payload = write_canonical({"arguments": arguments, "result": message.content})
+        await self.sink.close(
+            pending.kind,
+            (message.tool_call_id,),
+            facts={
+                "status": "error" if message.status == "error" else "ok",
+                **(
+                    {"external_usage": message.artifact["mc_metered_usage"]}
+                    if isinstance(message.artifact, dict)
+                    and "mc_metered_usage" in message.artifact
+                    and message.status != "error"
+                    else {}
+                ),
+                "duration_ms": (monotonic_ns() - pending.started) // 1_000_000,
+            },
+            body=Content(payload, "application/json"),
+        )
+
+        if (
+            pending.tool == "read_file"
+            and message.status != "error"
+            and message.content
+            and not str(message.content).startswith(("Error:", "Permission denied"))
+        ):
+            path = (arguments or {}).get("file_path")
+            skill = self.skills.get(path) if isinstance(path, str) else None
+            if skill:
+                await self.sink.open_and_close(
+                    "skill_loaded",
+                    (message.tool_call_id,),
+                    facts={"skill": skill.ref, "call_id": message.tool_call_id},
+                    uses=(CatalogUse(skill.ref, skill.hash),),
+                )
 
     async def part(self, part: Mapping[str, Any]) -> None:
+        # Native task streams belong to ChildRecordMiddleware. Checkpoints still
+        # belong to the enclosing graph's durable recovery tree.
+        if part["type"] in {"messages", "updates"} and any(
+            node.startswith("tools:") for node in part.get("ns", ())
+        ):
+            return
         data = part["data"]
         if part["type"] == "updates":
             await self._updates(data)
@@ -240,8 +270,4 @@ class StreamMapper:
                 identity, name = fragment.get("id"), fragment.get("name")
                 if identity and name:
                     await self._open_call(identity, name, _metadata.get("langgraph_step"))
-            if chunk.id not in self.pending:
-                await self.sink.open(
-                    "message", (chunk.id,), facts={"message_id": chunk.id, "role": "agent"}
-                )
-                self.pending.add(chunk.id)
+            await self.open_message(chunk.id)
