@@ -344,6 +344,35 @@ def find_exit_user() -> str | None:
     return f"{os.getuid()}:{os.getgid()}"
 
 
+def _public_build_client(env: dict[str, str], folder: str) -> dict[str, str]:
+    """Use a fresh Docker CLI config for public base images on the same local engine.
+
+    Some Docker Desktop installations need the platform config to select the
+    original named pipe or discover Compose. Never switch contexts to build.
+    """
+
+    def query(client: dict[str, str], *args: str) -> str:
+        result = subprocess.run(
+            ["docker", *args], env=client, capture_output=True, text=True, check=False, timeout=25
+        )
+        return result.stdout.strip() if result.returncode == 0 else ""
+
+    endpoint = ("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+    local = query(env, *endpoint)
+    if not local.startswith(("unix:///", "npipe:////./pipe/")):
+        raise StackError("cloud build requires a local engine")
+    isolated = {**env, "DOCKER_CONFIG": folder}
+    if query(isolated, *endpoint) != local:
+        return env
+    if not query(isolated, "compose", "version") or not query(isolated, "buildx", "version"):
+        return env
+    identity = ("info", "--format", "{{.ID}}")
+    expected = query(env, *identity)
+    if not expected or query(isolated, *identity) != expected:
+        raise StackError("cloud build engine identity changed")
+    return isolated
+
+
 def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     project = read_project()
     config = find_compose_file()
@@ -353,7 +382,12 @@ def compose(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     command.extend(["--env-file", str(find_generated_folder(ROOT) / "local.env"), *args])
     user = find_exit_user()
     env = None if user is None else {**os.environ, "MC_EXIT_USER": user}
-    done = subprocess.run(command, capture_output=True, text=True, check=False, env=env)
+    if project.startswith("mc-disposable-") and "--build" in args:
+        with tempfile.TemporaryDirectory(prefix="mc-public-build-") as folder:
+            client = _public_build_client(env or dict(os.environ), folder)
+            done = subprocess.run(command, capture_output=True, text=True, check=False, env=client)
+    else:
+        done = subprocess.run(command, capture_output=True, text=True, check=False, env=env)
     if check and done.returncode != 0:
         raise StackError(f"docker compose {' '.join(args)} failed: {done.stderr.strip()}")
     return done

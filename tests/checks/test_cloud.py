@@ -107,6 +107,36 @@ def test_do_not_allocate_or_resume_on_a_reserved_ks_port(monkeypatch):
             cloud_stack._check_ports(task, {**env, key: value})
 
 
+@pytest.mark.parametrize(
+    ("other_socket", "plugins", "temporary"),
+    [(False, True, True), (False, False, False), (True, True, False)],
+)
+def test_public_image_build_keeps_the_local_engine(monkeypatch, other_socket, plugins, temporary):
+    def query(command, *, env, **kwargs):
+        isolated = env.get("DOCKER_CONFIG") == "temporary"
+        if command[1] == "context":
+            value = "unix:///other" if isolated and other_socket else "unix:///socket"
+        elif command[1] == "info":
+            value = "engine"
+        else:
+            value = "version" if plugins else ""
+        return SimpleNamespace(returncode=0, stdout=value)
+
+    monkeypatch.setattr(cloud_stack.stack.subprocess, "run", query)
+    env = {"DOCKER_CONFIG": "desktop"}
+    client = cloud_stack.stack._public_build_client(env, "temporary")
+    assert client["DOCKER_CONFIG"] == ("temporary" if temporary else "desktop")
+    assert env == {"DOCKER_CONFIG": "desktop"}
+
+
+def test_build_does_not_cross_engines(monkeypatch):
+    outputs = ["unix:///socket", "unix:///socket", "compose", "buildx", "one", "two"]
+    run = Mock(side_effect=[SimpleNamespace(returncode=0, stdout=x) for x in outputs])
+    monkeypatch.setattr(cloud_stack.stack.subprocess, "run", run)
+    with pytest.raises(cloud_stack.stack.StackError, match="identity"):
+        cloud_stack.stack._public_build_client({}, "temporary")
+
+
 def test_fixed_step_code_omits_stack_diagnostics():
     error = cloud_stack.stack.StackError("docker compose up --detach --build failed: never-return")
     assert cloud.stack_failure(error) == "EXIT_BUILD_OR_START_FAILED"
