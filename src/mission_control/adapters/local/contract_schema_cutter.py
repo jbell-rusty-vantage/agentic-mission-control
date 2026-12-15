@@ -26,7 +26,9 @@ CUT_SECONDS = 120
 class ContractSchemaCutter:
     def __init__(self, root: Path, node: str | None = None) -> None:
         self.root = root
-        self.node = node or shutil.which("node")
+        # Resolved once at start: a version manager's PATH entry can be a link of one shell only.
+        found = shutil.which("node")
+        self.node = node or (str(Path(found).resolve()) if found else None)
 
     def scopes(self) -> frozenset[str]:
         folder = self.root / "workspace-scopes"
