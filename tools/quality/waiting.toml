@@ -228,7 +228,7 @@ step = 14
 owner = "02"
 
 [[waiting]]
-path = ".claude"
+path = ".claude/error-solutions"
 step = 14
 owner = "02"
 

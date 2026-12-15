@@ -1,5 +1,7 @@
 # AI Engineer cloud inspection
 
+This page covers hosted inspection. Use [the isolated development runbook](CLOUD.md) for Claude Code and Codex tasks. Leave hosted credentials out of those tasks.
+
 From the Mission Control runtime checkout run `./dev aieng profile` to see the selected project, storage plane, logical installation and Temporal namespace. In PowerShell use `.\dev.ps1`. These developer commands use the runtime's pinned environment. The coordinator continues to operate runs through `missionctl`.
 
 | Question | Command | Evidence |

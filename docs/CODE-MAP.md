@@ -295,7 +295,7 @@ Read and change tenant catalog items (ItemStore), search them (CatalogSearch), c
 
 - Specification: `08-agent-configuration`
 - Layer: application
-- Paths: `src/mission_control/application/catalog/`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/ports/import_source_port.py`, `src/mission_control/adapters/local/import_sources.py`, `src/mission_control/application/workflow/seed_items/`
+- Paths: `src/mission_control/application/catalog/`, `src/mission_control/adapters/postgres/postgres_catalog.py`, `src/mission_control/application/ports/catalog_port.py`, `src/mission_control/application/ports/import_source_port.py`, `src/mission_control/adapters/local/import_sources.py`, `src/mission_control/adapters/local/provider_proxy.py`, `src/mission_control/application/workflow/seed_items/`
 - Tests: `tests/tables/catalog/`, `tests/checks/test_catalog_import.py`, `tests/acceptance/test_08_agent_configuration.py`
 - Verify: `./dev check`, `./dev accept 08-agent-configuration`
 

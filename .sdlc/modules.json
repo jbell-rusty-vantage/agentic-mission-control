@@ -418,6 +418,7 @@
       "src/mission_control/application/ports/catalog_port.py",
       "src/mission_control/application/ports/import_source_port.py",
       "src/mission_control/adapters/local/import_sources.py",
+      "src/mission_control/adapters/local/provider_proxy.py",
       "src/mission_control/application/workflow/seed_items/"
     ],
     "purpose": "Read and change tenant catalog items (ItemStore), search them (CatalogSearch), copy a configured source's skills in as pinned, unadmitted versions (CatalogImport, from the sources file MC_IMPORT_SOURCES_FILE), let a person admit a version (ItemStore.admit), show what each provider of the loaded provider table can do (ProviderCatalog), load shipped versions at startup (SeedLoader) and approve pinned MCP tool definitions.",

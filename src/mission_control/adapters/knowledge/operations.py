@@ -110,8 +110,11 @@ class KnowledgeOperations:
         self.kid = key["kid"]
 
     def credential(
-        self, operation: str, origin: dict[str, Any], dispatch: str, effect: dict[str, Any]
+        self, operation: str, origin: dict[str, Any], dispatch: str, effect: dict[str, Any] | None
     ) -> str:
+        """Issue a native credential. Only descriptor discovery may omit the effect."""
+        if (effect is None) != (operation == "knowledge.describe"):
+            raise KnowledgeFailure("SCOPE_DENIED")
         now = int(datetime.now(UTC).timestamp())
         claims = {
             "typ": "ks-knowledge-operation+jwt",
@@ -127,7 +130,9 @@ class KnowledgeOperations:
             "binding": self.route["binding"],
             "origin": origin,
             "operations": [operation],
-            "effect": {k: effect[k] for k in ("effectKey", "boundEffectDigest")},
+            "effect": None
+            if effect is None
+            else {k: effect[k] for k in ("effectKey", "boundEffectDigest")},
             "dispatchId": dispatch,
             "recovery": None,
         }

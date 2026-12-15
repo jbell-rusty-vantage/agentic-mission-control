@@ -1,5 +1,7 @@
 # Mission Control
 
+For the isolated AI Engineer backend on Claude Code or Codex, open [mc-cloud](.agents/skills/mc-cloud/SKILL.md) and [the runbook](docs/CLOUD.md) first. From a multi-repository parent, explicitly read each checkout's guide. Only the fixed, free verification walk uses a synthetic test reviewer. Stop a user launch at the human approval boundary.
+
 Use [private GitHub Issues](https://github.com/jbell-rusty-vantage/belllabs-design/issues) for internal work. All planning, triage, review and wayfinding skills use the [configured tracker and labels](docs/agents/issue-tracker.md). Keep this target when running setup. Never infer it from the implementation remote. See the [workspace alias register](../../belllabs-design/TRACKER.md).
 
 For the local clarity refactor use `.scratch/operation-domains/plan/NEXT-SESSION.md` and current STATE. [Shared sprint index](../../belllabs-design/platform/sprints/UNITS.md) · [Output evidence](../../belllabs-design/platform/sprints/OUTPUTS.md). Keep each operation traceable from user action to decision, effect, receipt and proof. Use the [shared goals](../../belllabs-design/platform/sprints/README.md) to resolve reversible gaps. Reserve real deep missions for F01–02.

@@ -11,6 +11,8 @@ output's bytes are in object storage. Each agent runtime plugs in behind one pro
 
 Built and maintained by [John Overton Bell](https://github.com/jbell-rusty-vantage).
 
+For the four-clone AI Engineer backend on Claude Code and Codex, start with [the shared cloud procedure](docs/CLOUD.md) and [MC agent instructions](.agents/skills/mc-cloud/SKILL.md). The default quota check needs no vendor keys.
+
 ## Where it stands
 
 The code is being rebuilt to its specifications, issue by issue (`MCB-<n>`), on `main`. What is built and proven:

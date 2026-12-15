@@ -17,10 +17,11 @@ import argparse
 import sys
 import tomllib
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.dev.runs import NotReady, Refused, emit, open_client  # noqa: E402
+from tools.dev.runs import Client, NotReady, Refused, emit, open_client  # noqa: E402
 
 MAP = ROOT / "deployments" / "local" / "secrets.toml"
 ENV = ROOT / ".env"
@@ -39,6 +40,41 @@ def read_env(path: Path) -> dict[str, str]:
             value = value[1:-1]
         values[key.strip()] = value
     return values
+
+
+def import_secrets(
+    client: Client,
+    stored: dict[str, Any],
+    mapping: dict[str, Any],
+    env: dict[str, str],
+    names: list[str],
+    *,
+    replace: bool = False,
+) -> tuple[list[dict[str, Any]], bool]:
+    """Import named tenant secrets from an already scoped source, returning names and hosts only."""
+    report: list[dict[str, Any]] = []
+    failed = False
+    for name in names or sorted(mapping):
+        entry = mapping[name]
+        if name in stored and stored[name]["state"] == "active" and not replace:
+            report.append({"name": name, "result": "present"})
+            continue
+        value = env.get(entry["env"], "")
+        if not value:
+            report.append({"name": name, "result": f"missing {entry['env']} in the env file"})
+            failed = True
+            continue
+        hosts = list(entry["hosts"])
+        reply = client.call("access_secret_put", {"name": name, "value": value, "hosts": hosts})
+        report.append(
+            {
+                "name": name,
+                "result": "created" if reply["created"] else "replaced",
+                "from": entry["env"],
+                "hosts": reply["hosts"],
+            }
+        )
+    return report, failed
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -65,27 +101,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"not in {args.map.name}: {', '.join(unknown)}", file=sys.stderr)
             return 2
         env = read_env(args.env_file)
-        report, failed = [], False
-        for name in args.names or sorted(mapping):
-            entry = mapping[name]
-            if name in stored and stored[name]["state"] == "active" and not args.replace:
-                report.append({"name": name, "result": "present"})
-                continue
-            value = env.get(entry["env"], "")
-            if not value:
-                report.append({"name": name, "result": f"missing {entry['env']} in the env file"})
-                failed = True
-                continue
-            hosts = list(entry["hosts"])
-            reply = client.call("access_secret_put", {"name": name, "value": value, "hosts": hosts})
-            report.append(
-                {
-                    "name": name,
-                    "result": "created" if reply["created"] else "replaced",
-                    "from": entry["env"],
-                    "hosts": reply["hosts"],
-                }
-            )
+        report, failed = import_secrets(
+            client, stored, mapping, env, args.names, replace=args.replace
+        )
         emit(report)
         return 1 if failed else 0
     except Refused as error:

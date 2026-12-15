@@ -66,6 +66,7 @@ import socket
 import string
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -160,11 +161,12 @@ def name_login_setting(login: str) -> str:
 
 def write_private(path: Path, text: str) -> None:
     """Write under a temporary name, then rename, so a file that exists is whole; 0600 on POSIX."""
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_text(text, encoding="utf-8", newline="\n")
-    if os.name == "posix":
-        temporary.chmod(0o600)
-    temporary.replace(path)
+    with tempfile.NamedTemporaryFile(
+        mode="w", dir=path.parent, encoding="utf-8", newline="\n", delete_on_close=False
+    ) as stream:
+        stream.write(text)
+        stream.close()
+        Path(stream.name).replace(path)
 
 
 def make_random_text(length: int, alphabet: str) -> str:
@@ -188,7 +190,7 @@ def choose_port(default: int, taken: set[int]) -> int:
     raise StackError(f"no free port from {default} to {default + 199}")
 
 
-def write_generated_files(folder: Path) -> None:
+def write_generated_files(folder: Path, *, synthetic: bool = False) -> None:
     """The five files of a first run, written before the services start (02, 7.4; 07, 7.7)."""
     folder.mkdir(parents=True, exist_ok=True)
     taken: set[int] = set()
@@ -238,15 +240,16 @@ def write_generated_files(folder: Path) -> None:
     local_env = "# Written by the first ./dev up (02, 7.4). Never committed.\n" + "".join(
         f"{key}={value}\n" for key, value in settings.items()
     )
+    subject = "cloud-reviewer" if synthetic else "john"
     seed = (
         f"installation: {INSTALLATION}\n"
         "tenant:\n"
         f"  id: {uuid.uuid4()}\n"
         "  application: ai-engineer\n"
-        "  slug: john\n"
+        f"  slug: {subject}\n"
         "owner:\n"
         f"  principal: {uuid.uuid4()}\n"
-        "  subject: john\n"
+        f"  subject: {subject}\n"
     )
     write_private(
         key_file, json.dumps({"access_key_id": key_id, "secret_access_key": secret}) + "\n"
@@ -1227,7 +1230,8 @@ def restart(process: str, settings: list[str]) -> int:
     return 0
 
 
-async def _read_temporal_version(address: str) -> str:
+async def read_temporal_version(address: str) -> str:
+    """Ask the selected Temporal service for its actual version."""
     from temporalio.api.workflowservice.v1 import GetSystemInfoRequest
     from temporalio.client import Client
 
@@ -1256,7 +1260,7 @@ def print_versions() -> int:
             postgresql = connection.execute("SHOW server_version").fetchone()
             contract = read_held_version(connection)
         temporal = asyncio.run(
-            asyncio.wait_for(_read_temporal_version(env["MC_TEMPORAL_ADDRESS"]), 5)
+            asyncio.wait_for(read_temporal_version(env["MC_TEMPORAL_ADDRESS"]), 5)
         )
         head_bucket(env)
     except Exception as error:  # any failure is "not up", and is named

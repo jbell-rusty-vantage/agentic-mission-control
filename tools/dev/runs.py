@@ -113,14 +113,19 @@ class Client:
         )
 
     def call(
-        self, operation: str, fields: Mapping[str, Any], document: bytes | None = None
+        self,
+        operation: str,
+        fields: Mapping[str, Any],
+        document: bytes | None = None,
+        *,
+        request_id: str | None = None,
     ) -> dict[str, Any]:
         # The route of an operation is its mode's, as the API binder builds it (01, A3).
         mode = self.modes.get(operation)
         if mode is None:
             raise NotReady(f"{operation} is not in {SNAPSHOT}: ./dev docs --snapshot")
         family = "reads" if mode == "read" else "acts"
-        headers = {"MC-Request-Id": uuid4().hex}
+        headers = {"MC-Request-Id": request_id or uuid4().hex}
         try:
             if document is None:
                 response = self.http.post(

@@ -288,7 +288,12 @@ def run_entry_point(
         write_refusals(refused)
         return 1
     try:
-        return asyncio.run(serve(read_settings(process, environment)))
+        settings = read_settings(process, environment)
+        if settings.provider_proxy is not None:
+            # Only the selected external clients may consume this route.
+            for key in ("HTTPS_PROXY", "SSL_CERT_FILE", "https_proxy"):
+                os.environ.pop(key, None)
+        return asyncio.run(serve(settings))
     except RefusedToStart as error:
         write_refusals(error.refusals, error.request_id)
         return 1

@@ -1,4 +1,8 @@
 .env
+**/.env*
+**/.generated
+**/.missionctl
+**/.belllabs
 .git
 .mypy_cache
 .pytest_cache
