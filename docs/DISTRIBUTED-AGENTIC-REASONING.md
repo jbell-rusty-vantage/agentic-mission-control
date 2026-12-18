@@ -103,6 +103,8 @@ sub-tasks in parallel only where they do not depend on each other, and record wh
 the plumbing rungs, and reserve real models for the rungs that test quality. Record every number so a later run can be
 compared without repeating the spend.
 
+Sessions helping each other through a shared board is a separate experiment: see [SHARED-WORKSPACE-BOARD](SHARED-WORKSPACE-BOARD.md).
+
 ## Open questions
 
 - What is the current maximum number of concurrent agent sessions and what limits it?
