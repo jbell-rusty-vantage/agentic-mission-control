@@ -46,6 +46,8 @@ Each run directory contains the checked manifest and lock, the launch plan, the 
 
 The target receives an `Idempotency-Key` header and a JSON body containing `key`, `input_hash`, `target`, `run_id`, `address` and `inputs`. Its status probe is a GET to the same endpoint with a `key` query parameter and the same header. Both successful responses return `state: confirmed`, the matching key and input hash, and, for a receipt-producing target, nonempty `operation_id` and `destination` strings. Persist the target result before acknowledging the POST so recovery can retrieve the original observation.
 
+For how long sessions are compacted and a plan to compare strategies, see [CONTEXT-COMPACTION](CONTEXT-COMPACTION.md). For large parallel runs and distributed reasoning, see [DISTRIBUTED-AGENTIC-REASONING](DISTRIBUTED-AGENTIC-REASONING.md). For watching and steering stage sessions from a client, see [CLIENT-SURFACES](CLIENT-SURFACES.md).
+
 ## Give a stage a file, inline context or both
 
 Declare the file once and choose where each receiving agent gets it. This fragment uses a model
